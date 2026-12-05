@@ -3,16 +3,16 @@
 .phone {
   --bg: #FFFFFF;
   --surface: #FFFFFF;
-  --ink: #17171A;
+  --ink: #111111;
   --muted: #8B8B92;
-  --line: #EBEBEF;
-  --accent: #E2673C;
-  --accent-soft: #FDEDE6;
+  --line: #EDEDEF;
+  --accent: #FF5A1F;
+  --accent-soft: #FFF1EB;
   --on-accent: #FFFFFF;
   --done: #2F9E6A;
   --done-soft: #DDF1E6;
   --page-bg: #F2F2F5;
-  --fill: #F5F5F7;
+  --fill: #F4F4F5;
   --radius: 20px;
   --radius-sm: 14px;
   --title-weight: 800;
