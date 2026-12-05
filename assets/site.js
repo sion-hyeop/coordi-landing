@@ -331,7 +331,12 @@
       <g id="inkGrid"></g>
       <path id="inkPen" fill="none" stroke="#2f6fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
       <circle id="inkHold" r="0" fill="none" stroke="#2f6fd0" stroke-width="2" opacity="0"/>
-      <text id="inkNote" x="196" y="214" font-size="15" fill="#d6402b" font-weight="600" opacity="0"></text>`;
+      <defs><clipPath id="inkNoteClip"><rect id="inkNoteMask" x="0" y="170" width="0" height="70"/></clipPath></defs>
+      <g transform="rotate(-4 196 212)">
+        <text id="inkNote" x="196" y="214" font-size="25" fill="#d6402b" clip-path="url(#inkNoteClip)"
+          style="font-family:'Nanum Pen Script',cursive"></text>
+      </g>
+      <circle id="inkNib" r="2.6" fill="#d6402b" opacity="0"/>`;
     // a strip of chart at the bottom
     const grid = svg.querySelector('#inkGrid');
     for (let r = 0; r < 3; r++) for (let c = 0; c < 13; c++) {
@@ -342,14 +347,39 @@
     }
     const hl = svg.querySelector('#inkHl'), pen = svg.querySelector('#inkPen'), hold = svg.querySelector('#inkHold');
     const print = svg.querySelector('#inkPrint'), note = svg.querySelector('#inkNote');
+    const mask = svg.querySelector('#inkNoteMask'), nib = svg.querySelector('#inkNib');
+    // write the note like a hand: glyph by glyph, a little uneven in speed, with the pen tip
+    // moving along (the group is tilted, so the tip follows the same tilt)
+    const tilt = (x, y) => { const a = (-4 * Math.PI) / 180, dx = x - 196, dy = y - 212; return [196 + dx * Math.cos(a) - dy * Math.sin(a), 212 + dx * Math.sin(a) + dy * Math.cos(a)]; };
+    const setMask = (x) => { mask.setAttribute('x', 190); mask.setAttribute('width', Math.max(0, x - 190)); };
+    async function writeNote(alive) {
+      try { await document.fonts.load("25px 'Nanum Pen Script'"); } catch (e) { /* fall back */ }
+      const n = note.getNumberOfChars();
+      setMask(190); nib.setAttribute('opacity', 1);
+      for (let i = 0; i < n && alive(); i++) {
+        const a = note.getStartPositionOfChar(i).x, b = note.getEndPositionOfChar(i).x;
+        const ch = note.textContent[i];
+        if (ch === ' ') { setMask(b); await sleep(140); continue; }
+        const steps = 5 + Math.round(Math.random() * 3);
+        for (let k = 1; k <= steps && alive(); k++) {
+          const x = a + ((b - a) * k) / steps;
+          setMask(x);
+          const [px, py] = tilt(x, 214 - 8 + Math.sin(k * 1.7 + i) * 6);
+          nib.setAttribute('cx', px.toFixed(1)); nib.setAttribute('cy', py.toFixed(1));
+          await sleep(22 + Math.random() * 18);
+        }
+        await sleep(40 + Math.random() * 70); // the pen lifts between letters
+      }
+      setMask(400); nib.setAttribute('opacity', 0);
+    }
     const texts = () => { print.textContent = t('inkPrint'); note.textContent = t('inkNote'); };
     listeners.push(texts); texts();
     // a hand-drawn line from under the chart strip, ending near the note
     const wobble = (k) => { const x = 24 + k * 160, y = 196 + Math.sin(k * 9) * 3 + Math.sin(k * 23) * 1.4 - k * 4; return [x, y]; };
     const drawHl = (w) => { hl.innerHTML = `<rect x="20" y="40" width="${w}" height="22" rx="4" fill="var(--hl)" style="mix-blend-mode:multiply" opacity=".85"/>`; };
-    if (reduce) { drawHl(print.getComputedTextLength() + 10); pen.setAttribute('d', 'M24 196 L184 192'); note.setAttribute('opacity', 1); return; }
+    if (reduce) { drawHl(print.getComputedTextLength() + 10); pen.setAttribute('d', 'M24 196 L184 192'); setMask(400); return; }
     whileVisible(svg, async (alive) => {
-      hl.innerHTML = ''; pen.setAttribute('d', ''); note.setAttribute('opacity', 0); hold.setAttribute('opacity', 0);
+      hl.innerHTML = ''; pen.setAttribute('d', ''); setMask(190); nib.setAttribute('opacity', 0); hold.setAttribute('opacity', 0);
       await sleep(500);
       // highlighter goes behind the print
       const full = print.getComputedTextLength() + 10;
@@ -365,7 +395,7 @@
       hold.setAttribute('opacity', 0);
       pen.setAttribute('d', `M24 ${ey.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}`);
       await sleep(400);
-      note.setAttribute('opacity', 1);
+      await writeNote(alive);
       await sleep(2600);
     });
   })();
