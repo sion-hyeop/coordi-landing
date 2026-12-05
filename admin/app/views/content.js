@@ -17,6 +17,9 @@ export function render(el, params, ctx) {
 
 function videoEmbed(v, preview) {
   if (!v || !v.id) return html`<div class="video youtube"><div class="video-ph">${icon('video')}영상이 없어요</div></div>`;
+  if (v.kind === 'r2') {
+    return html`<div class="video tiktok"><video src="${v.url}" poster="${v.thumb || ''}" controls playsinline preload="metadata" style="width:100%;height:100%;background:#000;object-fit:contain"></video></div>`;
+  }
   const tiktok = v.kind === 'tiktok';
   if (preview) {
     return html`<div class="video ${tiktok ? 'tiktok' : 'youtube'}"><div class="video-ph"><div>${icon('video')}<p>${tiktok ? 'TikTok' : 'YouTube'} 영상 · ${v.id}</p><p class="small">미리보기에서는 영상 플레이어를 불러오지 않아요</p></div></div></div>`;
@@ -26,6 +29,21 @@ function videoEmbed(v, preview) {
     : `https://www.youtube.com/embed/${encodeURIComponent(v.id)}`;
   return html`<div class="video ${tiktok ? 'tiktok' : 'youtube'}"><iframe src="${src}" title="게시물 영상" loading="lazy"
     allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+}
+
+const videoLabel = (k) => ({ tiktok: 'TikTok', youtube: 'YouTube', r2: '업로드 영상 (R2)' })[k] || k;
+
+/** The pattern file: a PDF in R2 (download through the file server) or a link. */
+function fileCell(file) {
+  if (!file) return html`<span class="muted">없음</span>`;
+  if (typeof file === 'string') return html`<a href="${file}" target="_blank" rel="noopener">파일 열기 ${icon('external')}</a>`;
+  const out = [];
+  if (file.r2Key) {
+    const mb = file.size ? ` · ${(file.size / 1048576).toFixed(1)}MB` : '';
+    out.push(html`<button class="btn btn-tertiary btn-sm" type="button" id="dl-pattern">PDF 내려받기</button> <span class="muted small">${file.name || ''}${mb}</span>`);
+  }
+  if (file.fileUrl) out.push(html`<a href="${file.fileUrl}" target="_blank" rel="noopener">링크 열기 ${icon('external')}</a>`);
+  return html`${out}`;
 }
 
 const coverCell = (p) => {
@@ -80,7 +98,7 @@ async function list(el, ctx, alive) {
           <td>${coverCell(p)}</td>
           <td class="l"><a class="title-cell" href="#/content/${encodeURIComponent(p.id)}">${p.title || '(제목 없음)'}</a>
             ${p.sample ? badge('샘플', 'gray') : ''}
-            <span class="sub">${[p.category, DIFFICULTY[p.difficulty], p.video ? (p.video.kind === 'tiktok' ? 'TikTok' : 'YouTube') : ''].filter(Boolean).join(' · ')}</span></td>
+            <span class="sub">${[p.category, DIFFICULTY[p.difficulty], p.video ? videoLabel(p.video.kind) : ''].filter(Boolean).join(' · ')}</span></td>
           <td>${p.creatorName || shortId(p.creatorUid)}</td>
           <td class="r">${p.price ? won(p.price) : '무료'}</td>
           <td class="r">${num(p.likeCount)}</td><td class="r">${num(p.viewCount)}</td><td class="r">${num(p.purchaseCount)}</td>
@@ -164,8 +182,8 @@ async function detail(el, id, ctx, alive) {
             <tr><th scope="row">사이즈 · 페이지</th><td><div class="pair"><input class="input" name="size" aria-label="사이즈" placeholder="사이즈" value="${post.size || ''}">
               <input class="input" name="pages" aria-label="페이지 수" type="number" min="0" inputmode="numeric" placeholder="페이지 수" value="${post.pages ?? ''}"></div></td></tr>
             ${field('tags', '태그', (post.tags || []).join(', '), 'placeholder="쉼표로 구분"')}
-            <tr><th scope="row">영상</th><td>${v.kind ? `${v.kind === 'tiktok' ? 'TikTok' : 'YouTube'} · ${v.id || ''}` : '—'}</td></tr>
-            <tr><th scope="row">도안 파일</th><td>${file ? html`<a href="${file}" target="_blank" rel="noopener">파일 열기 ${icon('external')}</a>` : html`<span class="muted">없음</span>`}</td></tr>
+            <tr><th scope="row">영상</th><td>${v.kind ? `${videoLabel(v.kind)} · ${v.id || ''}` : '—'}</td></tr>
+            <tr><th scope="row">도안 파일</th><td>${fileCell(file)}</td></tr>
             <tr><th scope="row">등록 · 수정</th><td class="num">${dateTime(post.createdAt)} <span class="muted">/</span> ${dateTime(post.updatedAt)}</td></tr>
           </tbody></table>
           <div class="btn-row end" style="margin-top:16px"><button class="btn btn-tertiary" type="reset">되돌리기</button><button class="btn btn-primary" id="save">저장</button></div>
@@ -205,6 +223,9 @@ async function detail(el, id, ctx, alive) {
       }
       reload();
     } catch (err) { toast(`바꾸지 못했어요: ${err.message || err.code}`, 'err'); }
+  });
+  $('#dl-pattern', el)?.addEventListener('click', async () => {
+    try { await ctx.api.downloadPattern(id, file?.name); } catch (err) { toast(`내려받지 못했어요: ${err.message || err.code}`, 'err'); }
   });
   $('#del', el).addEventListener('click', async () => {
     const ok = await dialog({ title: '게시물을 삭제할까요?', body: html`<b>${post.title}</b> 게시물과 이미지 ${media.length}장, 도안 파일 링크가 지워져요. 되돌릴 수 없어요.`, ok: '삭제', danger: true });

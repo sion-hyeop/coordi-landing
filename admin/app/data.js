@@ -13,7 +13,22 @@ export function ms(v) {
   return 0;
 }
 
-export function firestoreApi({ F, db }) {
+// Files in Cloudflare R2 go through the coordi-media Worker (core-d: mobile/server/media-worker),
+// which checks the signed-in admin's Firebase ID token.
+export const MEDIA_BASE = 'https://media.coordi.dev';
+const r2KeyOfUrl = (u) => (typeof u === 'string' && u.startsWith(`${MEDIA_BASE}/v/`) ? u.slice(MEDIA_BASE.length + 3) : null);
+
+export function firestoreApi({ F, db, auth }) {
+  const idToken = async () => {
+    const u = auth?.currentUser;
+    if (!u) throw new Error('로그인이 필요해요');
+    return u.getIdToken();
+  };
+  const media = async (method, path) => {
+    const r = await fetch(`${MEDIA_BASE}${path}`, { method, headers: { authorization: `Bearer ${await idToken()}` } });
+    if (!r.ok) throw new Error(`파일 서버 ${r.status}: ${(await r.text()).slice(0, 120)}`);
+    return r;
+  };
   const { collection, doc, getDocs, getDoc, query, where, limit, orderBy, documentId, updateDoc,
     deleteDoc, onSnapshot, serverTimestamp, writeBatch } = F;
   const all = async (path) => (await getDocs(collection(db, ...path))).docs.map(withId);
@@ -30,15 +45,32 @@ export function firestoreApi({ F, db }) {
     async postMedia(id) {
       return (await getDocs(query(collection(db, 'posts', id, 'media'), orderBy(documentId())))).docs.map(withId);
     },
+    /** {r2Key, name, size} for a PDF in R2, {fileUrl} for a link, or null. */
     async postFile(id) {
       const s = await getDoc(doc(db, 'posts', id, 'private', 'file'));
-      return s.exists() ? s.data().fileUrl || null : null;
+      if (!s.exists()) return null;
+      const d = s.data();
+      return d.r2Key || d.fileUrl ? d : null;
+    },
+    /** Downloads a post's pattern PDF from R2 (admins may always). */
+    async downloadPattern(id, name) {
+      const blob = await (await media('GET', `/pattern/${encodeURIComponent(id)}`)).blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name || 'pattern.pdf';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
     },
     updatePost(id, patch) { return updateDoc(doc(db, 'posts', id), { ...patch, updatedAt: serverTimestamp() }); },
     setPostHidden(id, hidden, reason) {
       return updateDoc(doc(db, 'posts', id), { hidden, hiddenReason: hidden ? reason : '', updatedAt: serverTimestamp() });
     },
     async deletePost(id) {
+      // the post's files in R2 (video, its frame, the pattern PDF), then the documents
+      const post = (await getDoc(doc(db, 'posts', id))).data() || {};
+      const file = (await getDoc(doc(db, 'posts', id, 'private', 'file'))).data() || {};
+      const keys = [post.video?.kind === 'r2' ? post.video.id : null, r2KeyOfUrl(post.video?.thumb), file.r2Key].filter(Boolean);
+      for (const k of keys) await media('DELETE', `/object?key=${encodeURIComponent(k)}`);
       // subcollections first, or they would stay behind without a parent
       for (const sub of ['media', 'private']) {
         const s = await getDocs(collection(db, 'posts', id, sub));

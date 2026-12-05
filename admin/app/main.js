@@ -180,7 +180,7 @@ async function boot() {
     runningUid = user.uid;
     startApp({
       preview: false,
-      api: firestoreApi(m),
+      api: firestoreApi(m), // m carries auth too: R2 calls send the admin's ID token
       user: { uid: user.uid, name: user.displayName, photo: user.photoURL, email: user.email },
       logout,
       gaToken,
