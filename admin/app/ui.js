@@ -1,0 +1,154 @@
+// Small helpers shared by the screens: escaped HTML templates, number/date formatting, labels,
+// badges, toasts, confirm dialogs, pagination and empty states.
+import { ms } from './data.js';
+
+class Raw { constructor(s) { this.s = s; } toString() { return this.s; } }
+export const raw = (s) => new Raw(String(s));
+export function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const part = (v) => (v instanceof Raw ? v.s : Array.isArray(v) ? v.map(part).join('') : v === false || v == null ? '' : esc(v));
+export function html(strings, ...values) {
+  let out = strings[0];
+  values.forEach((v, i) => { out += part(v) + strings[i + 1]; });
+  return new Raw(out);
+}
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+// ---------- formatting ----------
+export const num = (n) => (Number(n) || 0).toLocaleString('ko-KR');
+export const won = (n) => `${num(n)}원`;
+const pad = (n) => String(n).padStart(2, '0');
+export function date(v) {
+  const t = ms(v); if (!t) return '—';
+  const d = new Date(t); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+}
+export function dateTime(v) {
+  const t = ms(v); if (!t) return '—';
+  const d = new Date(t); return `${date(t)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+export function ago(v) {
+  const t = ms(v); if (!t) return '—';
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return '방금';
+  if (s < 3600) return `${Math.floor(s / 60)}분 전`;
+  if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
+  if (s < 86400 * 7) return `${Math.floor(s / 86400)}일 전`;
+  return date(t);
+}
+export function duration(sec) {
+  sec = Math.round(Number(sec) || 0);
+  if (sec < 60) return `${sec}초`;
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return s ? `${m}분 ${s}초` : `${m}분`;
+}
+export const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
+export const shortId = (id) => (id && id.length > 10 ? `${id.slice(0, 6)}…${id.slice(-3)}` : id || '');
+export const imgSrc = (data) => (!data ? '' : data.startsWith('data:') ? data : `data:image/jpeg;base64,${data}`);
+
+// ---------- labels ----------
+export const DIFFICULTY = { beginner: '입문', easy: '쉬움', intermediate: '중급', advanced: '고급' };
+export const ROLE = { creator: '크리에이터', user: '일반' };
+export const INQ_CATEGORY = { general: '일반 문의', bug: '오류 신고', payment: '결제', market: '마켓', account: '계정' };
+export const INQ_STATUS = { open: '답변 대기', answered: '답변 완료', closed: '종료' };
+export const SELLER = { individual: '개인', business: '사업자' };
+
+export function badge(text, tone = 'gray') { return html`<span class="badge badge-${tone}">${text}</span>`; }
+export const statusBadge = (s) => badge(INQ_STATUS[s] || s || '—', { open: 'warn', answered: 'info', closed: 'gray' }[s] || 'gray');
+export const postBadge = (p) => (p.hidden ? badge('숨김', 'danger') : badge('노출', 'success'));
+export const roleBadge = (r) => badge(ROLE[r] || '미등록', r === 'creator' ? 'info' : 'gray');
+
+// ---------- feedback ----------
+export function toast(msg, tone = 'ok') {
+  let box = $('#toasts');
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  const el = document.createElement('div');
+  el.className = `toast toast-${tone}`; el.textContent = msg; box.appendChild(el);
+  setTimeout(() => el.classList.add('out'), 2600);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// Confirm dialog. With `input`, resolves to the typed text (or null when cancelled).
+export function dialog({ title, body = '', ok = '확인', cancel = '취소', danger = false, input = null }) {
+  return new Promise((resolve) => {
+    const d = document.createElement('dialog');
+    d.className = 'modal';
+    d.innerHTML = html`<form method="dialog">
+      <h2 class="modal-title">${title}</h2>
+      ${body ? html`<div class="modal-body">${body}</div>` : ''}
+      ${input ? html`<label class="field"><span class="field-label">${input.label}</span>
+        <input class="input" name="v" value="${input.value || ''}" placeholder="${input.placeholder || ''}" ${input.required ? raw('required') : ''}></label>` : ''}
+      <div class="modal-actions">
+        <button class="btn btn-secondary" value="cancel" formnovalidate>${cancel}</button>
+        <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" value="ok">${ok}</button>
+      </div></form>`.s;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => {
+      const okd = d.returnValue === 'ok';
+      resolve(input ? (okd ? d.querySelector('input').value.trim() : null) : okd);
+      d.remove();
+    });
+    d.showModal();
+  });
+}
+
+// ---------- blocks ----------
+export function empty(title, desc = '', icon = 'inbox') {
+  return html`<div class="empty"><div class="empty-icon">${raw(ICONS[icon] || ICONS.inbox)}</div>
+    <p class="empty-title">${title}</p>${desc ? html`<p class="empty-desc">${desc}</p>` : ''}</div>`;
+}
+export const loading = (text = '불러오는 중이에요') => html`<div class="loading"><span class="spinner"></span>${text}</div>`;
+export function errorBox(e, what = '데이터를 불러오지 못했어요') {
+  const denied = e && e.code === 'permission-denied';
+  return html`<div class="notice notice-danger"><strong>${what}</strong>
+    <p>${denied ? '권한이 없어요. 관리자 계정으로 로그인했는지 확인하세요.' : (e && (e.message || e.code)) || String(e)}</p></div>`;
+}
+
+export function pager(total, page, size, onGo) {
+  const pages = Math.max(1, Math.ceil(total / size));
+  const wrap = document.createElement('nav');
+  wrap.className = 'pager'; wrap.setAttribute('aria-label', '페이지');
+  if (pages <= 1) return wrap;
+  const btn = (label, p, cls = '', disabled = false) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = `pager-btn ${cls}`; b.innerHTML = label; b.disabled = disabled;
+    if (p === page && cls === '') b.setAttribute('aria-current', 'page');
+    b.addEventListener('click', () => onGo(p)); wrap.appendChild(b);
+  };
+  btn('‹ 이전', page - 1, 'pager-step', page === 1);
+  const from = Math.max(1, Math.min(page - 2, pages - 4)), to = Math.min(pages, from + 4);
+  for (let p = from; p <= to; p++) btn(String(p), p);
+  btn('다음 ›', page + 1, 'pager-step', page === pages);
+  return wrap;
+}
+
+// Sortable table header helper: <th data-sort="key"> cells toggle `state` {key, dir}.
+export function bindSort(table, state, onChange) {
+  $$('th[data-sort]', table).forEach((th) => {
+    const k = th.dataset.sort;
+    th.classList.add('sortable');
+    th.setAttribute('aria-sort', state.key === k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none');
+    th.tabIndex = 0;
+    const go = () => { if (state.key === k) state.dir = -state.dir; else { state.key = k; state.dir = -1; } onChange(); };
+    th.addEventListener('click', go);
+    th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+}
+
+export const ICONS = {
+  inbox: '<svg viewBox="0 0 24 24"><path d="M4 13h4l1.5 2.5h5L16 13h4M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>',
+  chart: '<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/></svg>',
+  grid: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
+  users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.3 3.5 4.7"/></svg>',
+  chat: '<svg viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>',
+  phone: '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>',
+  menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  video: '<svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  external: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+};
+export const icon = (name) => raw(`<span class="ico" aria-hidden="true">${ICONS[name] || ''}</span>`);

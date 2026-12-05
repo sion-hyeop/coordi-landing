@@ -1,0 +1,86 @@
+// Fake data for the localhost preview (?preview=1). Made-up nicknames and numbers, no real people.
+const DAY = 86400000;
+const t = (daysAgo, h = 0) => Date.now() - daysAgo * DAY - h * 3600000;
+
+function swatch(a, b, label) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+<rect width="300" height="400" fill="${a}"/><g fill="${b}" opacity=".85">${Array.from({ length: 48 }, (_, i) =>
+    `<rect x="${(i % 6) * 50 + 8}" y="${Math.floor(i / 6) * 50 + 8}" width="34" height="34" rx="4" opacity="${0.3 + ((i * 7) % 10) / 14}"/>`).join('')}</g>
+<text x="150" y="380" font-family="sans-serif" font-size="22" text-anchor="middle" fill="#fff">${label}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const profiles = [
+  ['u1', '실타래공방', 'creator', 40, 3], ['u2', '봄뜨개', 'creator', 31, 2], ['u3', '모헤어러버', 'user', 25, 1],
+  ['u4', '초보니터', 'user', 18, 1], ['u5', '코바늘곰', 'user', 12, 1], ['u6', '겨울목도리', 'user', 9, 1],
+  ['u7', '니트로그', 'creator', 6, 1], ['u8', '단수세기', 'user', 2, 1],
+].map(([id, nickname, role, days, level]) => ({
+  id, nickname, role, level, bio: role === 'creator' ? '손뜨개 도안을 만들어요' : '', photoUrl: null,
+  links: role === 'creator' ? { instagram: 'https://instagram.com/', youtube: '', tiktok: '' } : {},
+  createdAt: t(days), updatedAt: t(days / 2), suspended: id === 'u6',
+}));
+
+const posts = [
+  { id: 'p1', creatorUid: 'u1', title: '레몬 미튼 배색 도안', price: 6500, difficulty: 'intermediate', category: '장갑', yarn: '메리노 울 DK', needle: '3.5mm', gauge: '24코 × 32단', size: '여성 M', pages: 6, tags: ['배색', '미튼', '겨울'], imageCount: 2, video: { kind: 'tiktok', id: '7300000000000000001', url: 'https://www.tiktok.com/' }, likeCount: 4, viewCount: 31, purchaseCount: 3, hidden: false, createdAt: t(20), updatedAt: t(3) },
+  { id: 'p2', creatorUid: 'u2', title: '눈꽃 비니', price: 4000, difficulty: 'easy', category: '모자', yarn: '알파카 블렌드', needle: '4mm', gauge: '22코 × 30단', size: '프리', pages: 4, tags: ['비니', '눈꽃'], imageCount: 1, video: { kind: 'youtube', id: 'dQw4w9WgXcQ', url: 'https://youtu.be/' }, likeCount: 3, viewCount: 22, purchaseCount: 2, hidden: false, createdAt: t(15), updatedAt: t(15) },
+  { id: 'p3', creatorUid: 'u1', title: '브이넥 조끼', price: 9000, difficulty: 'advanced', category: '조끼', yarn: '램스울', needle: '4.5mm', gauge: '20코 × 28단', size: 'S/M/L', pages: 12, tags: ['조끼', '브이넥'], imageCount: 1, video: { kind: 'tiktok', id: '7300000000000000002', url: 'https://www.tiktok.com/' }, likeCount: 1, viewCount: 9, purchaseCount: 1, hidden: true, hiddenReason: '도안 파일과 설명이 맞지 않아 확인 중', createdAt: t(8), updatedAt: t(1) },
+  { id: 'p4', creatorUid: 'u7', title: '첫 목도리 (무료 샘플)', price: 0, difficulty: 'beginner', category: '목도리', yarn: '아크릴', needle: '5mm', gauge: '18코 × 24단', size: '160cm', pages: 2, tags: ['초보', '무료'], imageCount: 0, video: { kind: 'youtube', id: 'aaaaaaaaaaa', url: 'https://youtu.be/' }, likeCount: 2, viewCount: 14, purchaseCount: 0, hidden: false, sample: true, createdAt: t(4), updatedAt: t(4) },
+].map((p) => {
+  const c = profiles.find((x) => x.id === p.creatorUid);
+  return { creatorName: c.nickname, creatorPhoto: null, description: `${p.title} 도안이에요. 사진과 영상을 보고 따라 뜰 수 있어요.`, hiddenReason: '', ...p };
+});
+
+const media = {
+  p1: [{ id: '0', data: swatch('#E9B949', '#7A5A1E', 'Lemon mitten'), w: 300, h: 400 }, { id: '1', data: swatch('#6FB052', '#FFFDF6', 'Detail'), w: 300, h: 400 }],
+  p2: [{ id: '0', data: swatch('#3D5A80', '#E0FBFC', 'Snow beanie'), w: 300, h: 400 }],
+  p3: [{ id: '0', data: swatch('#8C6A5D', '#F3E9DC', 'V-neck vest'), w: 300, h: 400 }],
+};
+
+const likes = [['u3', 'p1', 2], ['u4', 'p1', 5], ['u5', 'p1', 9], ['u8', 'p1', 1], ['u3', 'p2', 3], ['u4', 'p2', 7], ['u6', 'p2', 8],
+  ['u5', 'p3', 2], ['u3', 'p4', 1], ['u8', 'p4', 0]].map(([uid, postId, d]) => ({
+  id: `${uid}_${postId}`, uid, postId, creatorUid: posts.find((p) => p.id === postId).creatorUid, at: t(d, 3),
+}));
+const views = [['u3', 'p1', 9], ['u4', 'p1', 6], ['u5', 'p1', 8], ['u6', 'p1', 4], ['u8', 'p1', 4], ['u3', 'p2', 7], ['u4', 'p2', 5],
+  ['u5', 'p2', 6], ['u6', 'p2', 4], ['u5', 'p3', 5], ['u4', 'p3', 4], ['u3', 'p4', 6], ['u8', 'p4', 8], ['u2', 'p1', 4]].map(([uid, postId, count], i) => ({
+  id: `${uid}_${postId}`, uid, postId, count, firstAt: t(12 - (i % 9), 2), lastAt: t(i % 5, 1),
+}));
+const purchases = [
+  { id: 'u3_p1', uid: 'u3', kind: 'pattern', postId: 'p1', creatorUid: 'u1', title: '레몬 미튼 배색 도안', price: 6500, method: 'test', at: t(2, 1) },
+  { id: 'u4_p1', uid: 'u4', kind: 'pattern', postId: 'p1', creatorUid: 'u1', title: '레몬 미튼 배색 도안', price: 6500, method: 'test', at: t(5) },
+  { id: 'u5_p1', uid: 'u5', kind: 'pattern', postId: 'p1', creatorUid: 'u1', title: '레몬 미튼 배색 도안', price: 6500, method: 'test', at: t(9) },
+  { id: 'u3_p2', uid: 'u3', kind: 'pattern', postId: 'p2', creatorUid: 'u2', title: '눈꽃 비니', price: 4000, method: 'test', at: t(3) },
+  { id: 'u6_p2', uid: 'u6', kind: 'pattern', postId: 'p2', creatorUid: 'u2', title: '눈꽃 비니', price: 4000, method: 'test', at: t(8) },
+  { id: 'u5_p3', uid: 'u5', kind: 'pattern', postId: 'p3', creatorUid: 'u1', title: '브이넥 조끼', price: 9000, method: 'test', at: t(2) },
+  { id: 'b1', uid: 'u3', kind: 'buttons', title: '버튼 30개', buttons: 30, price: 3300, method: 'test', at: t(6) },
+  { id: 'b2', uid: 'u8', kind: 'buttons', title: '버튼 10개', buttons: 10, price: 1100, method: 'test', at: t(1) },
+];
+
+const privateInfo = {
+  u1: { email: '(미리보기 · 로그인 이메일)', contactEmail: '(미리보기 · 연락용 이메일)', sellerType: 'business', businessName: '실타래공방', marketingOptIn: true },
+  u2: { email: '(미리보기 · 로그인 이메일)', contactEmail: '', sellerType: 'individual', businessName: '', marketingOptIn: false },
+  u3: { email: '(미리보기 · 로그인 이메일)', marketingOptIn: true },
+};
+
+const inquiries = [
+  { id: 'q1', uid: 'u4', name: '초보니터', category: 'bug', subject: '도안 재인식 후 진행 기록이 사라졌어요', status: 'open', lastFrom: 'user', lastText: '어제 재인식을 눌렀더니 14단까지 체크한 게 없어졌어요. 되돌릴 수 있나요?', userUnread: false, adminUnread: true, platform: 'ios', appVersion: '1.3.0', createdAt: t(0, 5), updatedAt: t(0, 2) },
+  { id: 'q2', uid: 'u3', name: '모헤어러버', category: 'payment', subject: '구매한 도안 파일이 열리지 않아요', status: 'open', lastFrom: 'user', lastText: '레몬 미튼 도안을 샀는데 PDF가 안 열려요.', userUnread: false, adminUnread: true, platform: 'android', appVersion: '1.3.0', createdAt: t(1, 4), updatedAt: t(1, 4) },
+  { id: 'q3', uid: 'u1', name: '실타래공방', category: 'market', subject: '판매 정산은 언제 되나요?', status: 'answered', lastFrom: 'admin', lastText: '정산 기능은 정식 결제가 열리면 함께 안내드릴게요.', userUnread: true, adminUnread: false, platform: 'android', appVersion: '1.2.9', createdAt: t(3), updatedAt: t(2, 6) },
+  { id: 'q4', uid: 'u8', name: '단수세기', category: 'general', subject: '코 세기 기능 사용법', status: 'closed', lastFrom: 'admin', lastText: '도움이 되셨다니 다행이에요. 즐거운 뜨개 되세요!', userUnread: false, adminUnread: false, platform: 'ios', appVersion: '1.2.8', createdAt: t(6), updatedAt: t(5) },
+];
+const messages = {
+  q1: [{ id: 'm1', from: 'user', text: '어제 재인식을 눌렀더니 14단까지 체크한 게 없어졌어요. 되돌릴 수 있나요?', at: t(0, 2) }],
+  q2: [{ id: 'm1', from: 'user', text: '레몬 미튼 도안을 샀는데 PDF가 안 열려요.', at: t(1, 4) }],
+  q3: [
+    { id: 'm1', from: 'user', text: '마켓에 올린 도안이 팔렸는데 정산은 언제 되나요?', at: t(3) },
+    { id: 'm2', from: 'admin', text: '안녕하세요, 코어디예요. 지금은 테스트 결제 기간이라 실제 금액은 오가지 않아요.', at: t(2, 7), adminUid: 'preview' },
+    { id: 'm3', from: 'admin', text: '정산 기능은 정식 결제가 열리면 함께 안내드릴게요.', at: t(2, 6), adminUid: 'preview' },
+  ],
+  q4: [
+    { id: 'm1', from: 'user', text: '코 세기는 어디서 켜나요?', at: t(6) },
+    { id: 'm2', from: 'admin', text: '도안 보기 화면 위쪽의 자 모양 버튼을 누르면 코/단 세기가 켜져요.', at: t(5, 20), adminUid: 'preview' },
+    { id: 'm3', from: 'user', text: '찾았어요, 감사합니다!', at: t(5, 10) },
+    { id: 'm4', from: 'admin', text: '도움이 되셨다니 다행이에요. 즐거운 뜨개 되세요!', at: t(5) },
+  ],
+};
+
+export const PREVIEW_SEED = { profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };

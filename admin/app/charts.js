@@ -1,0 +1,103 @@
+// Hand-written charts: a single-series line chart with crosshair tooltip, horizontal bars,
+// a two/three-part split bar and the step funnel. All read colours from CSS variables.
+import { html, raw, num, pct, esc } from './ui.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+
+function niceMax(v) {
+  if (v <= 4) return 4;
+  const p = 10 ** Math.floor(Math.log10(v)), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+
+// data: [{label, value}] — redrawn at the container's real width so text stays readable on phones
+export function lineChart(el, data, { unit = '명' } = {}) {
+  el.classList.add('chart-line');
+  const draw = () => {
+    const W = Math.max(280, el.clientWidth), H = W < 520 ? 200 : 240;
+    const L = 44, R = 16, T = 16, B = 28, iw = W - L - R, ih = H - T - B;
+    const max = niceMax(Math.max(1, ...data.map((d) => d.value)));
+    const x = (i) => L + (data.length < 2 ? iw / 2 : (i * iw) / (data.length - 1));
+    const y = (v) => T + ih - (v / max) * ih;
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
+    const every = Math.ceil(data.length / (W < 520 ? 4 : 7));
+    const pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.value).toFixed(1)}`).join(' ');
+    const last = data.length - 1;
+    el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 활성 사용자 선 그래프">
+      ${ticks.map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>
+        <text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${num(Math.round(v))}</text>`).join('')}
+      ${data.map((d, i) => (i % every === 0 || i === last) && (i === last || last - i >= every / 2)
+    ? `<text class="tick" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>` : '').join('')}
+      <polygon class="area" points="${L},${T + ih} ${pts} ${x(last)},${T + ih}"/>
+      <polyline class="line" points="${pts}"/>
+      <circle class="end" cx="${x(last)}" cy="${y(data[last]?.value || 0)}" r="4"/>
+      <g class="hover" style="display:none"><line class="cross" y1="${T}" y2="${T + ih}"/><circle class="dot" r="5"/></g>
+      <rect class="hit" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/>
+    </svg><div class="tip" hidden></div>`;
+    const svg = el.querySelector('svg'), g = el.querySelector('.hover'), tip = el.querySelector('.tip');
+    const show = (evt) => {
+      const r = svg.getBoundingClientRect();
+      const px = evt.clientX - r.left;
+      const i = Math.max(0, Math.min(last, Math.round(((px - L) / iw) * last)));
+      g.style.display = '';
+      g.querySelector('.cross').setAttribute('x1', x(i)); g.querySelector('.cross').setAttribute('x2', x(i));
+      g.querySelector('.dot').setAttribute('cx', x(i)); g.querySelector('.dot').setAttribute('cy', y(data[i].value));
+      tip.hidden = false;
+      tip.innerHTML = `<b>${num(data[i].value)}${unit}</b><span>${esc(data[i].full || data[i].label)}</span>`;
+      const tx = Math.min(W - tip.offsetWidth - 4, Math.max(4, x(i) - tip.offsetWidth / 2));
+      tip.style.left = `${tx}px`; tip.style.top = `${Math.max(0, y(data[i].value) - tip.offsetHeight - 12)}px`;
+    };
+    const hide = () => { g.style.display = 'none'; tip.hidden = true; };
+    svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show); svg.addEventListener('pointerleave', hide);
+  };
+  draw();
+  let w = el.clientWidth;
+  const ro = new ResizeObserver(() => { if (Math.abs(el.clientWidth - w) > 4) { w = el.clientWidth; draw(); } });
+  ro.observe(el);
+  return () => ro.disconnect();
+}
+
+// rows: [{label, value, sub?}] → horizontal bars scaled to the largest value
+export function barList(rows, { unit = '', empty = '데이터가 없어요' } = {}) {
+  if (!rows.length) return html`<p class="muted small">${empty}</p>`;
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return html`<ul class="bars">${rows.map((r) => html`<li title="${r.label}: ${num(r.value)}${unit}">
+    <span class="bars-label">${r.label}${r.sub ? html` <small>${r.sub}</small>` : ''}</span>
+    <span class="bars-track"><i style="width:${Math.max(1.5, (r.value / max) * 100)}%"></i></span>
+    <span class="bars-value">${num(r.value)}${unit}</span></li>`)}</ul>`;
+}
+
+// parts: [{label, value, color}] → one split bar with a legend that also carries the numbers
+export function splitBar(parts) {
+  const total = parts.reduce((s, p) => s + p.value, 0);
+  if (!total) return html`<p class="muted small">데이터가 없어요</p>`;
+  return html`<div class="split" role="img" aria-label="${parts.map((p) => `${p.label} ${pct(p.value, total)}`).join(', ')}">
+      ${parts.filter((p) => p.value > 0).map((p) => html`<i style="flex:${p.value};background:${p.color}" title="${p.label} ${num(p.value)}명 (${pct(p.value, total)})"></i>`)}
+    </div>
+    <ul class="legend">${parts.map((p) => html`<li><span class="sw" style="background:${p.color}"></span>${p.label}
+      <b>${pct(p.value, total)}</b><small>${num(p.value)}명</small></li>`)}</ul>`;
+}
+
+// steps: [{label, desc, value}] → process cards ("절차") with the share kept from the first step
+// and the conversion from the previous one; the weakest step is marked.
+export function funnel(steps) {
+  const first = steps[0]?.value || 0;
+  let worst = -1, worstRate = 2;
+  steps.forEach((s, i) => {
+    if (i === 0) return;
+    const prev = steps[i - 1].value;
+    const rate = prev ? s.value / prev : 1;
+    if (prev && rate < worstRate) { worstRate = rate; worst = i; }
+  });
+  return html`<ol class="funnel">${steps.map((s, i) => html`<li class="${i === worst ? 'weak' : ''}">
+      ${i > 0 ? html`<span class="funnel-rate" title="이전 단계 대비">${raw('&rarr;')} ${pct(s.value, steps[i - 1].value)}</span>` : ''}
+      <div class="funnel-card">
+        <span class="funnel-no">${String(i + 1).padStart(2, '0')}</span>
+        <strong>${s.label}</strong>
+        <small>${s.desc}</small>
+        <span class="funnel-value">${num(s.value)}<em>명</em></span>
+        <span class="funnel-bar"><i style="width:${first ? Math.max(2, (s.value / first) * 100) : 0}%"></i></span>
+        <span class="funnel-share">첫 단계의 ${pct(s.value, first)}</span>
+        ${i === worst ? html`<span class="badge badge-warn">이탈 최대</span>` : ''}
+      </div></li>`)}</ol>`;
+}

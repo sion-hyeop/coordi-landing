@@ -1,42 +1,76 @@
-/* Page chrome shared by every variant: the gallery around the phones, not the app design.
-   App design lives in each variant's theme.css (tokens) and screens.css (layout). */
+/* Page chrome shared by every variant: the header and the device preview panels around the phones,
+   not the app design. App design lives in each variant's theme.css (tokens) and screens.css (layout).
+   Same look as the admin console (admin.css). ?embed=1 hides the header (shown inside the console). */
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
-  background: #ECEAE6;
-  color: #222;
+  font-family: "Pretendard GOV Variable", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  background: #f5f6f8;
+  color: #1e2124;
   -webkit-font-smoothing: antialiased;
 }
-.gallery-head {
-  max-width: 1320px; margin: 0 auto; padding: 28px 16px 8px;
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px;
+
+/* ---------- header (standalone page) ---------- */
+.gallery-head { background: #fff; border-bottom: 1px solid #cdd1d5; }
+.gallery-head .gh-bar {
+  height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 24px; border-bottom: 1px solid #e6e8ea;
 }
-.gallery-head h1 { font-size: 22px; margin: 0; letter-spacing: -0.4px; }
-.gallery-head p { margin: 0; color: #6b665f; font-size: 14px; }
-.gallery-head nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.gallery-head .gh-bar a { display: flex; align-items: center; gap: 10px; color: #1e2124; text-decoration: none; }
+.gallery-head .gh-bar img { width: 32px; height: 32px; border-radius: 8px; }
+.gallery-head .gh-bar b { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; }
+.gallery-head .gh-bar .back { margin-left: auto; font-size: 14px; color: #464c53; border: 1px solid #b1b8be; border-radius: 6px; padding: 6px 12px; }
+.gallery-head .gh-bar .back:hover { background: #f4f5f6; }
+.gallery-head h1, .gallery-head p, .gallery-head nav { max-width: 1452px; margin-left: auto; margin-right: auto; padding-left: 24px; padding-right: 24px; }
+.gallery-head h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.6px; margin-top: 24px; margin-bottom: 0; }
+.gallery-head p { margin-top: 4px; margin-bottom: 0; color: #58616a; font-size: 15px; }
+.gallery-head nav { display: flex; gap: 0; margin-top: 16px; overflow-x: auto; }
 .gallery-head nav a {
-  font-size: 13px; text-decoration: none; color: #333; background: #fff;
-  border: 1px solid #d9d4cc; border-radius: 999px; padding: 6px 12px;
+  flex: none; font-size: 16px; text-decoration: none; color: #58616a; padding: 12px 18px;
+  border-bottom: 3px solid transparent; margin-bottom: -1px;
 }
-.gallery-head nav a[aria-current] { background: #222; color: #fff; border-color: #222; }
+.gallery-head nav a:hover { color: #1e2124; }
+.gallery-head nav a[aria-current] { color: #0b50d0; border-bottom-color: #256ef4; font-weight: 700; }
+.embed .gallery-head { display: none; }
 
+/* ---------- device preview panels ---------- */
 .phones {
-  max-width: 1320px; margin: 0 auto; padding: 16px 16px 48px;
-  display: flex; flex-wrap: wrap; gap: 28px; justify-content: center;
+  max-width: 1452px; margin: 0 auto; padding: 24px 24px 48px;
+  display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start;
 }
-.phone-wrap { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.phone-wrap > figcaption { font-size: 13px; color: #6b665f; }
+.embed .phones { padding: 24px; }
+.phone-wrap {
+  margin: 0; display: flex; flex-direction: column; align-items: center;
+  background: #fff; border: 1px solid #cdd1d5; border-radius: 12px; padding: 0 24px 28px;
+}
+.phone-wrap > figcaption {
+  order: -1; align-self: stretch; margin: 0 -24px 26px; padding: 14px 20px; border-bottom: 1px solid #e6e8ea;
+  font-size: 16px; font-weight: 700; color: #1e2124; text-align: left;
+}
 
-/* 390 x 844 (iPhone 14/15) screen inside a simple frame; scales down on narrow windows */
+/* 390 x 844 (iPhone 14/15) screen in a slim bezel; zoomed down so three fit side by side */
 .phone {
-  width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative;
-  box-shadow: 0 0 0 10px #1c1c1e, 0 0 0 11px #3a3a3c, 0 24px 60px rgba(0,0,0,.25);
+  width: 390px; height: 844px; border-radius: 46px; overflow: hidden; position: relative; flex: none;
+  box-shadow: 0 0 0 6px #1e2124, 0 0 0 7px #8a949e, 0 10px 28px rgba(30, 33, 36, .14);
+  margin: 0 6px 6px;
   background: var(--bg, #fff);
 }
-@media (max-width: 440px) {
-  .phone { width: calc(100vw - 52px); height: calc((100vw - 52px) * 844 / 390); }
+@media (max-width: 1451px) { .phone { zoom: .85; } }
+@media (max-width: 1276px) { .phone { zoom: .72; } }
+@media (max-width: 1123px) { .phone { zoom: .62; } }
+@media (max-width: 1006px) { .phone { zoom: .55; } }
+@media (max-width: 924px) { .phone { zoom: .85; } }
+@media (max-width: 640px) {
+  .gallery-head .gh-bar { height: 56px; padding: 0 16px; }
+  .gallery-head h1, .gallery-head p, .gallery-head nav { padding-left: 16px; padding-right: 16px; }
+  .gallery-head h1 { font-size: 24px; margin-top: 18px; }
+  .phones, .embed .phones { padding: 16px; gap: 16px; }
+  .phone-wrap { padding: 0 16px 20px; }
+  .phone-wrap > figcaption { margin: 0 -16px 20px; padding: 12px 16px; }
 }
+@media (max-width: 480px) { .phone { zoom: .78; } }
+@media (max-width: 375px) { .phone { zoom: .7; } }
+
+/* status bar and home indicator inside the screen (part of the device, not the app) */
 .phone .status {
   height: 47px; display: flex; align-items: flex-end; justify-content: space-between;
   padding: 0 30px 6px 34px; font-size: 15px; font-weight: 600; position: relative; z-index: 5;

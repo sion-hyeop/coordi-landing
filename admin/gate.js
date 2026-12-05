@@ -1,45 +1,44 @@
-// Password screen for /admin (design mockups). GitHub Pages serves static files, so this only
-// keeps casual visitors out — the files themselves stay reachable by URL. Nothing secret here.
-// Change the password: put the new SHA-256 of 'coordi-admin:<password>' in HASH.
+// Sign-in guard for the design-mockup pages (current/, a/, b/, c/). The admin console itself
+// (admin/index.html) does its own sign-in; this keeps the mockup pages behind the same Google
+// sign-in + admin check. GitHub Pages is static hosting, so the files stay reachable by URL —
+// nothing secret lives here.
+//   ?embed=1   page shown inside the console: no page header, reports its height to the parent
+//   ?preview=1 skip the check (localhost only), for local screenshots
 (function () {
-  const HASH = '11e8a4c9899e42b54f412ddefd860026f7b34c8215a70e6332160480a4cec917';
-  const KEY = 'coordi-admin';
-  let ok = false;
-  try { ok = sessionStorage.getItem(KEY) === HASH; } catch (e) { /* storage blocked */ }
-  if (ok) return;
+  var script = document.currentScript;
+  var params = new URLSearchParams(location.search);
+  var embed = params.get('embed') === '1';
+  var local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  var root = document.documentElement;
+  if (embed) root.classList.add('embed');
 
-  document.documentElement.style.visibility = 'hidden';
-  const sha = async (s) => {
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-  };
-  const show = () => {
-    document.documentElement.style.visibility = '';
-    const wrap = document.createElement('div');
-    wrap.setAttribute('style', 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#FBF8F3;font-family:Pretendard Variable,-apple-system,system-ui,sans-serif');
-    wrap.innerHTML =
-      '<form style="width:min(320px,calc(100vw - 32px));background:#fff;border:1px solid #E7E0D6;border-radius:20px;padding:28px 24px;box-shadow:0 10px 30px rgba(0,0,0,.06)">' +
-      '<div style="font-weight:800;font-size:20px;color:#2B2620;margin-bottom:6px">Coordi admin</div>' +
-      '<div style="font-size:14px;color:#8A8074;margin-bottom:18px">비밀번호를 입력하세요</div>' +
-      '<input type="password" autocomplete="current-password" inputmode="numeric" style="width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px;border:1px solid #E7E0D6;border-radius:12px;outline:none">' +
-      '<div class="err" style="color:#C2410C;font-size:13px;height:18px;margin:8px 2px"></div>' +
-      '<button style="width:100%;border:0;border-radius:12px;padding:12px;font-size:16px;font-weight:700;color:#fff;background:#E2673C;cursor:pointer">들어가기</button>' +
-      '</form>';
-    // hide the page underneath until the right password is in
-    for (const el of document.body.children) el.style.display = 'none';
-    document.body.appendChild(wrap);
-    const input = wrap.querySelector('input');
-    input.focus();
-    wrap.querySelector('form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if ((await sha('coordi-admin:' + input.value)) === HASH) {
-        try { sessionStorage.setItem(KEY, HASH); } catch (err) { /* storage blocked */ }
-        location.reload();
-      } else {
-        wrap.querySelector('.err').textContent = '비밀번호가 맞지 않아요';
-        input.select();
-      }
+  if (embed && window.parent !== window) {
+    var post = function () {
+      var h = Math.ceil(document.body.getBoundingClientRect().height);
+      window.parent.postMessage({ type: 'coordi-frame', height: h }, location.origin);
+    };
+    window.addEventListener('load', function () { post(); new ResizeObserver(post).observe(document.body); });
+  }
+  if (local && params.get('preview')) return;
+
+  var trusted = false; // inside the console, which already checked the account
+  try { trusted = embed && window.parent !== window && window.parent.__coordiAdminOK === true; } catch (e) { /* other origin */ }
+  if (trusted) return;
+
+  root.style.visibility = 'hidden';
+  var adminHome = new URL('./', script.src).href + '#/designs';
+  import(new URL('app/fb.js', script.src).href).then(function (fbm) {
+    return fbm.fb().then(function (m) {
+      return fbm.firstUser(m).then(function (user) {
+        if (!user) throw new Error('signed out');
+        return fbm.checkAdmin(m);
+      });
     });
-  };
-  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+  }).then(function (ok) {
+    if (!ok) throw new Error('not admin');
+    root.style.visibility = '';
+  }).catch(function () {
+    if (embed) return; // stay blank inside a frame
+    location.replace(adminHome);
+  });
 })();
