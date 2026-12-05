@@ -56,7 +56,7 @@ async function list(el, ctx, alive) {
   ctx.setHead({ title: '마켓플레이스 콘텐츠', desc: ctx.route.desc, crumbs: [['마켓플레이스 콘텐츠']] });
   el.innerHTML = loading().s;
   let posts;
-  try { posts = await ctx.api.listPosts(); } catch (e) { if (alive()) el.innerHTML = errorBox(e).s; return; }
+  try { posts = await ctx.api.listPosts(); if (!ctx.includeTest()) posts = posts.filter((x) => !x.sample && !String(x.creatorUid || '').startsWith('sample')); } catch (e) { if (alive()) el.innerHTML = errorBox(e).s; return; }
   if (!alive()) return;
 
   el.innerHTML = html`<div class="stack">

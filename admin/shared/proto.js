@@ -281,7 +281,21 @@
   };
 
   // ---------- render ----------
+  // history of screens (stack + tab), so the admin page can offer back / forward
+  const H = { list: [], i: -1 };
+  const snap = () => JSON.stringify({ stack: S.stack, tab: S.tab });
+  function track() {
+    const cur = snap();
+    if (H.list[H.i] !== cur) { H.list = H.list.slice(0, H.i + 1); H.list.push(cur); H.i = H.list.length - 1; }
+    try { parent.postMessage({ coordiProto: 'nav', back: H.i > 0, fwd: H.i < H.list.length - 1 }, '*'); } catch (e) { /* standalone */ }
+  }
+  function go(d) {
+    const j = H.i + d; if (j < 0 || j >= H.list.length) return;
+    H.i = j; const v = JSON.parse(H.list[j]); S.stack = v.stack; S.tab = v.tab; sheet(''); render();
+  }
+  window.__protoNav = { back: () => go(-1), forward: () => go(1) };
   function render() {
+    track();
     const t = top(); let s = t.s;
     if (s === 'root') s = S.tab;
     if (s === 'feed') { const sc = $('#fscroll'); if (sc && sc._io) sc._io.disconnect(); }

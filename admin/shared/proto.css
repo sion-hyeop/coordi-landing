@@ -2,6 +2,7 @@
    variant's theme.css; nothing here is a fixed colour. One flat app panel, no device frame. */
 .stage-wrap { max-width: 1452px; margin: 0 auto; padding: 24px; display: flex; justify-content: center; }
 .embed .stage-wrap { padding: 20px 24px; }
+.embed .stage { height: calc(100vh - 40px); }
 .stage {
   position: relative; width: 100%; max-width: 440px; height: 800px; overflow: hidden; isolation: isolate;
   background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px;

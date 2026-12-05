@@ -1,17 +1,17 @@
 // 사용자별 현황: views, likes and purchases per user joined with profiles, totals, creator sales,
 // and one user's activity in detail.
 import { html, raw, num, won, date, dateTime, ago, badge, roleBadge, ROLE, SELLER, loading, empty, errorBox, pager, bindSort,
-  icon, shortId, $, $$ } from '../ui.js';
-import { ms } from '../data.js';
+  icon, shortId, toast, $, $$ } from '../ui.js';
+import { ms, dropTest, isTestProfile } from '../data.js';
 
 const PAGE = 15;
 const state = { q: '', role: 'all', page: 1, sort: { key: 'last', dir: -1 }, csort: { key: 'revenue', dir: -1 } };
-let cache = null; // {at, data}
+let cache = null; // {at, inc, data}
 
-async function getAll(api, force) {
-  if (!force && cache && Date.now() - cache.at < 60000) return cache.data;
+async function getAll(api, force, inc = false) {
+  if (!force && cache && cache.inc === inc && Date.now() - cache.at < 60000) return cache.data;
   const raw0 = await api.listAll();
-  cache = { at: Date.now(), data: aggregate(raw0) };
+  cache = { at: Date.now(), inc, data: aggregate(dropTest(raw0, inc)) };
   return cache.data;
 }
 
@@ -68,7 +68,7 @@ async function overview(el, ctx, alive, force = false) {
   $('#refresh').addEventListener('click', () => overview(el, ctx, alive, true));
   el.innerHTML = loading().s;
   let d;
-  try { d = await getAll(ctx.api, force); } catch (e) { if (alive()) el.innerHTML = errorBox(e).s; return; }
+  try { d = await getAll(ctx.api, force, ctx.includeTest()); } catch (e) { if (alive()) el.innerHTML = errorBox(e).s; return; }
   if (!alive()) return;
   const t = d.totals;
 
@@ -111,7 +111,7 @@ async function overview(el, ctx, alive, force = false) {
         <th scope="col" data-sort="views">조회</th><th scope="col" data-sort="likes">좋아요</th><th scope="col" data-sort="purchases">구매</th>
         <th scope="col" data-sort="spend">구매 금액</th><th scope="col" data-sort="last">최근 활동</th></tr></thead>
       <tbody>${slice.length ? slice.map((x) => html`<tr class="link" data-uid="${x.uid}">
-        <td class="l"><a class="title-cell" href="#/users/${encodeURIComponent(x.uid)}">${x.name || '(프로필 없음)'}</a>${x.profile?.suspended ? html` ${badge('정지', 'danger')}` : ''}<span class="sub">${shortId(x.uid)}</span></td>
+        <td class="l"><a class="title-cell" href="#/users/${encodeURIComponent(x.uid)}">${x.name || '(프로필 없음)'}</a>${x.profile?.suspended ? html` ${badge('정지', 'danger')}` : ''}${isTestProfile(x.profile) ? html` ${badge('테스트', 'gray')}` : ''}<span class="sub">${shortId(x.uid)}</span></td>
         <td>${roleBadge(x.role)}</td><td class="num">${x.joined ? date(x.joined) : '—'}</td>
         <td class="r">${num(x.views)}<span class="sub">게시물 ${num(x.viewPosts)}개</span></td><td class="r">${num(x.likes)}</td>
         <td class="r">${num(x.purchases)}</td><td class="r">${won(x.spend)}</td><td class="num nowrap">${x.last ? ago(x.last) : '—'}</td></tr>`)
@@ -143,7 +143,7 @@ async function detail(el, uid, ctx, alive) {
   el.innerHTML = loading().s;
   let d, priv = null, privErr = null;
   try {
-    d = await getAll(ctx.api);
+    d = await getAll(ctx.api, false, true);
     try { priv = await ctx.api.getPrivate(uid); } catch (e) { privErr = e; }
   } catch (e) { if (alive()) el.innerHTML = errorBox(e).s; return; }
   if (!alive()) return;
@@ -153,7 +153,12 @@ async function detail(el, uid, ctx, alive) {
   const postLink = (id, fallback) => (postTitle[id] ? html`<a href="#/content/${encodeURIComponent(id)}">${postTitle[id]}</a>` : html`<span>${fallback || '(삭제된 게시물)'}</span>`);
   const name = p.nickname || '(프로필 없음)';
   ctx.setHead({ title: name, desc: `UID ${uid}`, crumbs: [['사용자별 현황', '#/users'], [name]],
-    actions: html`${roleBadge(p.role)}${p.suspended ? badge('정지', 'danger') : ''}` });
+    actions: html`${roleBadge(p.role)}${p.suspended ? badge('정지', 'danger') : ''}${me.profile && !String(uid).startsWith('sample') ? html`<label class="check"><input type="checkbox" id="isTest" ${p.test ? raw('checked') : ''}> 테스트 계정</label>` : ''}` });
+  const tb = $('#isTest');
+  if (tb) tb.addEventListener('change', async () => {
+    try { await ctx.api.setProfileTest(uid, tb.checked); cache = null; toast(tb.checked ? '테스트 계정으로 표시했어요' : '테스트 계정 표시를 풀었어요'); }
+    catch (e) { tb.checked = !tb.checked; toast('저장하지 못했어요', 'err'); }
+  });
 
   const buys = d.purchases.filter((x) => x.uid === uid).sort((a, b) => ms(b.at) - ms(a.at));
   const likes = d.likes.filter((x) => x.uid === uid).sort((a, b) => ms(b.at) - ms(a.at));

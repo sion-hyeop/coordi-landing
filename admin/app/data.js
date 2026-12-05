@@ -18,6 +18,22 @@ export function ms(v) {
 export const MEDIA_BASE = 'https://media.coordi.dev';
 const r2KeyOfUrl = (u) => (typeof u === 'string' && u.startsWith(`${MEDIA_BASE}/v/`) ? u.slice(MEDIA_BASE.length + 3) : null);
 
+// Test accounts: profiles flagged `test` by an admin, plus the sample workshop. Their numbers are
+// left out of the lists unless the header checkbox is on.
+export const isTestProfile = (p) => !!p && (p.test === true || String(p.id || '').startsWith('sample'));
+export function dropTest({ profiles, likes, views, purchases, posts }, include) {
+  if (include) return { profiles, likes, views, purchases, posts };
+  const t = new Set(profiles.filter(isTestProfile).map((p) => p.id));
+  const isT = (u) => t.has(u);
+  return {
+    profiles: profiles.filter((p) => !t.has(p.id)),
+    likes: likes.filter((x) => !isT(x.uid)),
+    views: views.filter((x) => !isT(x.uid)),
+    purchases: purchases.filter((x) => !isT(x.uid) && !isT(x.creatorUid)),
+    posts: posts.filter((x) => !x.sample && !isT(x.creatorUid)),
+  };
+}
+
 export function firestoreApi({ F, db, auth }) {
   const idToken = async () => {
     const u = auth?.currentUser;
@@ -89,6 +105,7 @@ export function firestoreApi({ F, db, auth }) {
       return { profiles, likes, views, purchases, posts };
     },
     async getProfile(uid) { const s = await getDoc(doc(db, 'profiles', uid)); return s.exists() ? withId(s) : null; },
+    setProfileTest(uid, test) { return updateDoc(doc(db, 'profiles', uid), { test }); },
     async getPrivate(uid) { const s = await getDoc(doc(db, 'profiles', uid, 'private', 'info')); return s.exists() ? s.data() : null; },
 
     watchInquiries(cb, onErr) {
@@ -139,6 +156,7 @@ export function memoryApi(seed) {
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
     getProfile: (uid) => later(db.profiles.find((p) => p.id === uid) || null),
+    setProfileTest: (uid, test) => { const p = db.profiles.find((x) => x.id === uid); if (p) p.test = test; return later(); },
     getPrivate: (uid) => later(db.privateInfo[uid] || null),
     watchInquiries: (cb) => watch(() => cb([...db.inquiries].sort(byTimeDesc('updatedAt')).map((x) => ({ ...x })))),
     watchInquiry: (id, cb) => watch(() => { const x = db.inquiries.find((q) => q.id === id); cb(x ? { ...x } : null); }),

@@ -22,6 +22,12 @@ const MENU = [
 ];
 const ROUTES = Object.fromEntries(MENU.flatMap((g) => g.items).map((r) => [r.key, r]));
 const root = $('#app');
+// header checkbox: numbers of test accounts are left out until it is on (off at first)
+const TEST_KEY = 'coordi-admin-include-test';
+let includeTestOn = false;
+try { includeTestOn = localStorage.getItem(TEST_KEY) === '1'; } catch (e) { /* storage blocked */ }
+const setIncludeTest = (v) => { includeTestOn = v; try { localStorage.setItem(TEST_KEY, v ? '1' : '0'); } catch (e) { /* storage blocked */ } };
+const includeTest = () => includeTestOn;
 let teardown = [];
 const cleanupAll = () => { teardown.forEach((f) => { try { f(); } catch (e) { /* already gone */ } }); teardown = []; };
 
@@ -86,6 +92,7 @@ function startApp(ctx) {
       <a class="brand" href="#/dashboard"><img src="shared/logo.png" alt=""><b>Coordi 관리자</b><span>코어디 앱 운영</span></a>
       <div class="spacer"></div>
       <div class="account">
+        <label class="check" title="테스트 계정(관리자가 표시한 계정·샘플 공방)의 수치를 목록과 합계에 넣을지 정해요"><input type="checkbox" id="incTest" ${ctx.includeTest() ? raw('checked') : ''}> 테스트 계정 수치</label>
         <span class="who">${u.photo ? html`<span class="avatar"><img src="${u.photo}" alt="" referrerpolicy="no-referrer"></span>` : html`<span class="avatar">${(u.name || '관')[0]}</span>`}
           <span class="name">${u.name || '관리자'} 님</span></span>
         <button class="btn btn-tertiary btn-sm" type="button" id="logout">로그아웃</button>
@@ -113,6 +120,11 @@ function startApp(ctx) {
   $('#menuBtn').addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
   $('#scrim').addEventListener('click', () => setNav(false));
   $('#logout').addEventListener('click', ctx.logout);
+  $('#incTest').addEventListener('change', (e) => {
+    setIncludeTest(e.target.checked);
+    if (current && current.handle && current.handle.cleanup) current.handle.cleanup();
+    current = null; route();
+  });
 
   // unread inquiries in the menu
   const offCount = ctx.api.watchInquiries((list) => {
@@ -179,6 +191,7 @@ async function boot() {
     }
     runningUid = user.uid;
     startApp({
+      includeTest,
       preview: false,
       api: firestoreApi(m), // m carries auth too: R2 calls send the admin's ID token
       user: { uid: user.uid, name: user.displayName, photo: user.photoURL, email: user.email },
@@ -196,6 +209,7 @@ async function bootPreview(p) {
   if (p === 'denied') return renderDenied({ displayName: '미리보기 계정' }, () => {}, () => {});
   const { PREVIEW_SEED } = await import('./preview-data.js');
   startApp({
+    includeTest,
     preview: true,
     api: memoryApi(PREVIEW_SEED),
     user: { uid: 'preview', name: '미리보기 관리자', photo: null, email: '' },
