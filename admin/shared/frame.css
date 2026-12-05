@@ -31,53 +31,8 @@ body {
 .gallery-head nav a:hover { color: #1e2124; }
 .gallery-head nav a[aria-current] { color: #0b50d0; border-bottom-color: #256ef4; font-weight: 700; }
 .embed .gallery-head { display: none; }
-
-/* ---------- device preview panels ---------- */
-.phones {
-  max-width: 1452px; margin: 0 auto; padding: 24px 24px 48px;
-  display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start;
-}
-.embed .phones { padding: 24px; }
-.phone-wrap {
-  margin: 0; display: flex; flex-direction: column; align-items: center;
-  background: #fff; border: 1px solid #cdd1d5; border-radius: 12px; padding: 0 24px 28px;
-}
-.phone-wrap > figcaption {
-  order: -1; align-self: stretch; margin: 0 -24px 26px; padding: 14px 20px; border-bottom: 1px solid #e6e8ea;
-  font-size: 16px; font-weight: 700; color: #1e2124; text-align: left;
-}
-
-/* 390 x 844 (iPhone 14/15) screen in a slim bezel; zoomed down so three fit side by side */
-.phone {
-  width: 390px; height: 844px; border-radius: 46px; overflow: hidden; position: relative; flex: none;
-  box-shadow: 0 0 0 6px #1e2124, 0 0 0 7px #8a949e, 0 10px 28px rgba(30, 33, 36, .14);
-  margin: 0 6px 6px;
-  background: var(--bg, #fff);
-}
-@media (max-width: 1451px) { .phone { zoom: .85; } }
-@media (max-width: 1276px) { .phone { zoom: .72; } }
-@media (max-width: 1123px) { .phone { zoom: .62; } }
-@media (max-width: 1006px) { .phone { zoom: .55; } }
-@media (max-width: 924px) { .phone { zoom: .85; } }
 @media (max-width: 640px) {
   .gallery-head .gh-bar { height: 56px; padding: 0 16px; }
   .gallery-head h1, .gallery-head p, .gallery-head nav { padding-left: 16px; padding-right: 16px; }
   .gallery-head h1 { font-size: 24px; margin-top: 18px; }
-  .phones, .embed .phones { padding: 16px; gap: 16px; }
-  .phone-wrap { padding: 0 16px 20px; }
-  .phone-wrap > figcaption { margin: 0 -16px 20px; padding: 12px 16px; }
-}
-@media (max-width: 480px) { .phone { zoom: .78; } }
-@media (max-width: 375px) { .phone { zoom: .7; } }
-
-/* status bar and home indicator inside the screen (part of the device, not the app) */
-.phone .status {
-  height: 47px; display: flex; align-items: flex-end; justify-content: space-between;
-  padding: 0 30px 6px 34px; font-size: 15px; font-weight: 600; position: relative; z-index: 5;
-}
-.phone .status .sig { display: flex; gap: 5px; align-items: center; }
-.phone .status .sig i { display: block; width: 18px; height: 10px; border: 1.5px solid currentColor; border-radius: 3px; }
-.phone .home-ind {
-  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
-  width: 134px; height: 5px; border-radius: 3px; background: #111; opacity: .85; z-index: 9;
 }
