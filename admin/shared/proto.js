@@ -314,4 +314,15 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet(''); });
 
   render();
+
+  // inside the admin page the whole 440 x 800 screen is shown at once, scaled down to the frame
+  if (document.body.classList.contains('embed') || /[?&]embed=1/.test(location.search)) {
+    const wrap = document.querySelector('.stage-wrap'), stage = $('#stage');
+    const fit = () => {
+      const k = Math.min(1, (innerHeight - 20) / 800, innerWidth / 440);
+      stage.style.transform = `scale(${k})`;
+      wrap.style.height = `${Math.ceil(800 * k + 20)}px`;
+    };
+    fit(); addEventListener('resize', fit);
+  }
 })();
