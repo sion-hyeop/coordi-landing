@@ -2,6 +2,7 @@
 import { previewMode, GA_PROPERTY } from './config.js';
 import { fb, checkAdmin, signInGoogle, clearGaToken, gaToken } from './fb.js';
 import { firestoreApi, memoryApi } from './data.js';
+import { setGaAuth } from './ga.js';
 import { html, raw, icon, toast, $, $$ } from './ui.js';
 import * as dashboard from './views/dashboard.js';
 import * as content from './views/content.js';
@@ -174,6 +175,7 @@ async function boot() {
   let m;
   try { m = await fb(); } catch (e) { renderFatal('Firebase를 불러오지 못했어요', e); return; }
   const { A, auth } = m;
+  setGaAuth(() => auth.currentUser.getIdToken());
   let runningUid = null;
   const doSignIn = async () => {
     try { await signInGoogle(m); } catch (e) { const msg = signInMessage(e); if (msg) renderSignIn(doSignIn, msg); }
@@ -196,7 +198,7 @@ async function boot() {
       api: firestoreApi(m), // m carries auth too: R2 calls send the admin's ID token
       user: { uid: user.uid, name: user.displayName, photo: user.photoURL, email: user.email },
       logout,
-      gaToken,
+      gaToken: () => 'worker',
       connectGa: async () => {
         try { await signInGoogle(m); return true; } catch (e) { const msg = signInMessage(e); if (msg) toast(msg, 'err'); return false; }
       },

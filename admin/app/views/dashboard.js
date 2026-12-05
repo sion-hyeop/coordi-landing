@@ -18,10 +18,9 @@ export function render(el, _params, ctx) {
   ctx.setHead({
     title: '대시보드 · GA 인사이트', desc: ctx.route.desc, crumbs: [['대시보드 · GA 인사이트']],
     actions: html`<button class="btn btn-tertiary" type="button" id="gaReload">새로고침</button>
-      <button class="btn btn-secondary" type="button" id="gaConnect">GA 다시 연결</button>`,
+`,
   });
   $('#gaReload').addEventListener('click', () => load());
-  $('#gaConnect').addEventListener('click', async () => { if (await ctx.connectGa()) { toast('GA를 다시 연결했어요'); load(); } });
 
   async function load() {
     el.innerHTML = loading('GA 데이터를 불러오는 중이에요').s;

@@ -38,11 +38,16 @@ export class GaError extends Error {
   constructor(status, message, reason) { super(message); this.status = status; this.reason = reason || ''; }
 }
 
-async function runReport(token, body) {
+// Reports come through the coordi-media Worker, which holds a read-only GA service account and
+// checks that the caller is a signed-in admin (Firebase ID token). No Google/GA sign-in needed.
+let idTokenFn = null;
+export function setGaAuth(fn) { idTokenFn = fn; }
+
+async function runReport(_token, body) {
   let res;
   try {
-    res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${GA_PROPERTY}:runReport`, {
-      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    res = await fetch('https://media.coordi.dev/ga/report', {
+      method: 'POST', headers: { Authorization: `Bearer ${await idTokenFn()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
   } catch (e) {
     throw new GaError(0, e.message || 'network error', 'NETWORK');
@@ -122,7 +127,7 @@ export function explain(e) {
     return { title: 'Google Analytics Data API가 꺼져 있어요', steps: ['Google Cloud 콘솔 → 프로젝트 core-d-7ef1e → API 및 서비스 → "Google Analytics Data API"를 사용 설정하세요.'] };
   }
   if (e.status === 403) {
-    return { title: '이 Google 계정에 GA 속성 권한이 없어요', steps: [`GA 관리 → 속성(${GA_PROPERTY}) → 속성 액세스 관리에서 이 계정을 "뷰어" 이상으로 추가하세요.`, '또는 GA 권한이 있는 계정으로 [GA 다시 연결]을 누르세요.'] };
+    return { title: 'GA를 불러올 권한이 없어요', steps: [`GA 관리 → 속성(${GA_PROPERTY}) → 속성 액세스 관리에서 coordi-ga-reader@core-d-7ef1e.iam.gserviceaccount.com 이 "뷰어"인지 확인하세요.`, '관리자 목록에 없는 계정이면 GA를 볼 수 없어요.'] };
   }
   if (e.reason === 'NETWORK') return { title: 'GA 서버에 연결하지 못했어요', steps: ['네트워크나 광고 차단 확장 프로그램이 analyticsdata.googleapis.com을 막고 있는지 확인하세요.'] };
   return { title: 'GA 데이터를 불러오지 못했어요', steps: ['잠시 뒤 다시 시도하세요. 계속되면 아래 오류 내용을 확인하세요.'] };
