@@ -16,7 +16,7 @@
 <header class="gallery-head">
   <div class="gh-bar"><a href="../#/designs"><img src="../shared/logo.png" alt=""><b>Coordi 관리자</b></a><a class="back" href="../#/designs">관리자 화면으로</a></div>
   <h1>현재 디자인</h1>
-  <p>지금 앱 화면을 웹으로 옮긴 기준안 (2026-11-29 뷰어 개편 반영)</p>
+  <p>지금 앱 화면을 웹으로 옮긴 기준안 (2026-12-05 흰 바탕 리디자인 · 마켓 반영)</p>
   <nav>
     <a href="../#/designs">전체 비교</a>
     <a href="../current/" aria-current="page">현재</a>
@@ -35,7 +35,9 @@
       <h2>도안 PDF만 열면<br>단마다 체크할 수 있어요</h2>
       <p>로그인하면 진행 기록과 도안이<br>다른 기기에도 자동으로 동기화돼요.</p>
       <div class="spacer"></div>
-      <button class="btn-signin"><b style="color:#4285F4">G</b> Google로 계속하기</button>
+      <button class="pill"><i class="disc kakao"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#000" d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 5.9l-.9 3.3c-.1.3.3.5.5.3l3.9-2.6c.4 0 .8.1 1.3.1 5 0 9-3.1 9-7s-4-7-9-7z"/></svg></i>카카오로 계속하기</button>
+      <button class="pill"><i class="disc apple"><span class="ms">phone_iphone</span></i>Apple로 계속하기</button>
+      <button class="pill"><i class="disc google"><b>G</b></i>Google로 계속하기</button>
       <button class="btn-guest">로그인 없이 시작하기</button>
     </section>
     <div class="home-ind"></div>
@@ -45,28 +47,47 @@
   <figure class="phone-wrap"><div class="phone">
     <div class="status"><span>9:41</span><span class="sig"><i></i></span></div>
     <section class="home">
-      <header><h2>코어디</h2><div class="avatar">S</div></header>
-      <div class="cards">
-        <div class="card">
-          <div class="thumb"><svg class="chart" data-cols="31" data-rows="38" data-done="14"></svg></div>
-          <div class="meta"><b>레몬 미튼</b><small>31코 × 38단 · 2시간 전</small><div class="bar"><i style="width:37%"></i></div></div>
-          <span class="pct">37%</span>
-        </div>
-        <div class="card">
-          <div class="thumb"><svg class="chart" data-cols="35" data-rows="33" data-done="33"></svg></div>
-          <div class="meta"><b>눈꽃 비니 <span class="badge">완성</span></b><small>35코 × 33단 · 3일 전</small><div class="bar"><i style="width:100%"></i></div></div>
-          <span class="pct">100%</span>
-        </div>
-        <div class="card">
-          <div class="thumb"><svg class="chart" data-cols="47" data-rows="72" data-done="0"></svg></div>
-          <div class="meta"><b>브이넥 조끼 앞판</b><small>47코 × 72단 · 방금</small><div class="bar"><i style="width:0"></i></div></div>
-          <span class="pct">0%</span>
-        </div>
+      <header><h2>코어디</h2><span class="coin-pill"><i class="coin"></i>3</span><div class="avatar">S</div></header>
+      <div class="upload">
+        <i class="up ms">upload_file</i>
+        <div><b>PDF 도안 올리기</b><small>차트를 찾아 단마다 체크할 수 있게 준비해요</small><em>도안 자리 3 / 3</em></div>
+        <span class="ms chev">chevron_right</span>
       </div>
-      <button class="fab">＋ 도안 추가</button>
+      <h3>내 도안</h3>
+      <div class="tabs"><b>진행 중 2</b><span>완성 1</span><span>전체 3</span></div>
+      <div class="boxes">
+        <div class="box"><div class="thumb"><svg class="chart" data-cols="31" data-rows="38" data-done="14"></svg></div>
+          <div class="meta"><b>레몬 미튼</b><div class="bar"><i style="width:37%"></i></div><div class="row"><span>37%</span><small>마지막 뜨개 2시간 전</small></div></div></div>
+        <div class="box"><div class="thumb"><svg class="chart" data-cols="47" data-rows="72" data-done="0"></svg></div>
+          <div class="meta"><b>브이넥 조끼 앞판</b><div class="bar"><i style="width:0"></i></div><div class="row"><span>0%</span><small>아직 시작 전</small></div></div></div>
+        <div class="box"><div class="thumb"><svg class="chart" data-cols="35" data-rows="33" data-done="33"></svg></div>
+          <div class="meta"><b>눈꽃 비니</b><div class="bar done"><i style="width:100%"></i></div><div class="row"><span class="ok">완성</span><small>마지막 뜨개 3일 전</small></div></div></div>
+      </div>
+      <nav class="tabbar"><span class="on"><i class="ms">home</i>홈</span><span class="plus ms">add</span><span><i class="ms">storefront</i>마켓</span></nav>
     </section>
     <div class="home-ind"></div>
-  </div><figcaption>홈 (도안 목록)</figcaption></figure>
+  </div><figcaption>홈 (PDF 올리기 · 내 도안)</figcaption></figure>
+
+  <!-- 마켓 -->
+  <figure class="phone-wrap"><div class="phone">
+    <div class="status"><span>9:41</span><span class="sig"><i></i></span></div>
+    <section class="home market">
+      <header><h2>마켓</h2><span class="ms hd">favorite</span><span class="ms hd">add_box</span><div class="avatar">S</div></header>
+      <div class="chips"><b>전체</b><span>상의·카디건</span><span>모자</span><span>목도리·숄</span><span>가방</span></div>
+      <div class="pins">
+        <div class="col">
+          <div class="pin"><div class="cv tall" style="background:#F4C3CC"><svg class="chart" data-cols="16" data-rows="22" data-done="0"></svg><em>▶ 1.2K</em></div><b>핑크 케이블 스누드</b><div class="pr"><span>₩4,500</span><small>♡ 128</small></div><div class="by"><i></i>실타래공방</div></div>
+          <div class="pin"><div class="cv sq" style="background:#EAF3F7"><svg class="chart" data-cols="14" data-rows="14" data-done="0"></svg><em>▶ 860</em></div><b>미니 젖소 인형 (코바늘)</b><div class="pr"><span>₩3,500</span><small>♡ 64</small></div><div class="by"><i></i>모헤어러버</div></div>
+        </div>
+        <div class="col">
+          <div class="pin"><div class="cv sq" style="background:#FBF3EA"><svg class="chart" data-cols="14" data-rows="14" data-done="0"></svg><em>▶ 3.4K</em></div><b>체리 삼각 스카프</b><div class="pr"><span>₩5,000</span><small>♥ 301</small></div><div class="by"><i></i>코어디 샘플 공방</div></div>
+          <div class="pin"><div class="cv tall" style="background:#E8F0E2"><svg class="chart" data-cols="16" data-rows="22" data-done="0"></svg><em>▶ 540</em></div><b>배색 요크 스웨터</b><div class="pr"><span>₩7,000</span><small>♡ 45</small></div><div class="by"><i></i>니트하우스</div></div>
+        </div>
+      </div>
+      <nav class="tabbar"><span><i class="ms">home</i>홈</span><span class="plus ms">add</span><span class="on"><i class="ms">storefront</i>마켓</span></nav>
+    </section>
+    <div class="home-ind"></div>
+  </div><figcaption>마켓 (영상 + 도안)</figcaption></figure>
 
   <!-- 도안 보기 -->
   <figure class="phone-wrap"><div class="phone">
