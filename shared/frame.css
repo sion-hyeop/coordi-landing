@@ -1,0 +1,49 @@
+/* Page chrome shared by every variant: the gallery around the phones, not the app design.
+   App design lives in each variant's theme.css (tokens) and screens.css (layout). */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  background: #ECEAE6;
+  color: #222;
+  -webkit-font-smoothing: antialiased;
+}
+.gallery-head {
+  max-width: 1320px; margin: 0 auto; padding: 28px 16px 8px;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px;
+}
+.gallery-head h1 { font-size: 22px; margin: 0; letter-spacing: -0.4px; }
+.gallery-head p { margin: 0; color: #6b665f; font-size: 14px; }
+.gallery-head nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.gallery-head nav a {
+  font-size: 13px; text-decoration: none; color: #333; background: #fff;
+  border: 1px solid #d9d4cc; border-radius: 999px; padding: 6px 12px;
+}
+.gallery-head nav a[aria-current] { background: #222; color: #fff; border-color: #222; }
+
+.phones {
+  max-width: 1320px; margin: 0 auto; padding: 16px 16px 48px;
+  display: flex; flex-wrap: wrap; gap: 28px; justify-content: center;
+}
+.phone-wrap { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.phone-wrap > figcaption { font-size: 13px; color: #6b665f; }
+
+/* 390 x 844 (iPhone 14/15) screen inside a simple frame; scales down on narrow windows */
+.phone {
+  width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative;
+  box-shadow: 0 0 0 10px #1c1c1e, 0 0 0 11px #3a3a3c, 0 24px 60px rgba(0,0,0,.25);
+  background: var(--bg, #fff);
+}
+@media (max-width: 440px) {
+  .phone { width: calc(100vw - 52px); height: calc((100vw - 52px) * 844 / 390); }
+}
+.phone .status {
+  height: 47px; display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 0 30px 6px 34px; font-size: 15px; font-weight: 600; position: relative; z-index: 5;
+}
+.phone .status .sig { display: flex; gap: 5px; align-items: center; }
+.phone .status .sig i { display: block; width: 18px; height: 10px; border: 1.5px solid currentColor; border-radius: 3px; }
+.phone .home-ind {
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  width: 134px; height: 5px; border-radius: 3px; background: #111; opacity: .85; z-index: 9;
+}

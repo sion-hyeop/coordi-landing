@@ -1,0 +1,26 @@
+/* Design tokens of this variant. 시안 B (starts as a copy of current/).
+   A new variant usually starts by changing only this file. */
+.phone {
+  --bg: #FBF8F3;
+  --surface: #FFFFFF;
+  --ink: #2B2620;
+  --muted: #8A8074;
+  --line: #E7E0D6;
+  --accent: #E2673C;
+  --accent-soft: #FBE6DC;
+  --on-accent: #FFFFFF;
+  --done: #2F9E6A;
+  --done-soft: #DDF1E6;
+  --page-bg: #EFE9DF;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --title-weight: 800;
+  --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+
+  /* chart */
+  --cell-bg: #FFFDF6;
+  --cell-a: #F2C744;
+  --cell-b: #D9952A;
+  --cell-c: #6FB052;
+  --grid: #3D3833;
+}
