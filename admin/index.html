@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="gate.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coordi 디자인 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="stylesheet" href="shared/frame.css">
+<style>
+  .grid { max-width: 1320px; margin: 0 auto; padding: 16px 16px 48px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  .item { background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid #ddd8d0; display: flex; flex-direction: column; }
+  .item iframe { width: 100%; height: 520px; border: 0; background: #ECEAE6; pointer-events: none; }
+  .item a { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; text-decoration: none; color: #222; font-weight: 700; }
+  .item a small { color: #8a857e; font-weight: 500; }
+</style>
+</head>
+<body>
+<header class="gallery-head">
+  <h1>Coordi 앱 디자인 시안</h1>
+  <p>로그인 · 홈 · 도안 보기, 세 화면을 시안별로 비교해요</p>
+  <nav>
+    <a href="./" aria-current="page">전체 비교</a>
+    <a href="current/">현재</a>
+    <a href="a/">시안 A</a>
+    <a href="b/">시안 B</a>
+    <a href="c/">시안 C</a>
+  </nav>
+</header>
+<main class="grid">
+  <div class="item"><iframe src="current/" loading="lazy" title="현재"></iframe><a href="current/">현재 디자인 <small>기준안 →</small></a></div>
+  <div class="item"><iframe src="a/" loading="lazy" title="시안 A"></iframe><a href="a/">시안 A <small>열기 →</small></a></div>
+  <div class="item"><iframe src="b/" loading="lazy" title="시안 B"></iframe><a href="b/">시안 B <small>열기 →</small></a></div>
+  <div class="item"><iframe src="c/" loading="lazy" title="시안 C"></iframe><a href="c/">시안 C <small>열기 →</small></a></div>
+</main>
+</body>
+</html>

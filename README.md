@@ -1,23 +1,8 @@
-# Coordi 디자인 시안
+# coordi.dev
 
-Coordi(코어디) 앱의 화면 디자인 시안을 웹에서 만들고 비교하는 곳이에요. GitHub Pages로 공개돼요.
+Coordi(코어디) 앱 소개 페이지. GitHub Pages(main 브랜치 루트) + 도메인 coordi.dev(Cloudflare DNS, DNS only).
 
-- `index.html`: 모든 시안을 한 화면에서 비교
-- `current/`: 지금 앱(1.2.1) 디자인. 기준안이라 바꾸지 않아요
-- `a/`, `b/`, `c/`: 시안 자리. 처음에는 `current/`와 같아요
-
-## 시안 만드는 법
-
-각 시안 폴더에는 파일이 세 개 있어요.
-
-| 파일 | 내용 |
-|---|---|
-| `theme.css` | 색, 모서리 둥글기, 글꼴 같은 디자인 토큰. 색만 바꾸는 시안은 이 파일만 고치면 돼요 |
-| `screens.css` | 로그인·홈·도안 보기 화면의 배치와 모양 |
-| `index.html` | 화면 내용(문구, 버튼 구성) |
-
-`shared/`는 모든 시안이 같이 써요: 휴대폰 틀(`frame.css`), 차트 그림(`chart.js`, 색은 각 시안의 `--cell-*` 변수를 따라요), 앱 로고.
+- `index.html`, `assets/`: 소개 페이지. 한국어/English(브라우저 언어로 자동, 오른쪽 위 버튼으로 전환). 데모 차트는 코드로 만든 무늬예요(실제 판매 도안 없음).
+- `admin/`: 앱 디자인 시안 비교(비밀번호 화면 `admin/gate.js`). GitHub Pages는 정적 호스팅이라 진짜 보안은 아니에요 — 파일 주소를 알면 열려요. 검색엔진에는 noindex.
 
 로컬에서 보기: `python3 -m http.server 8000` → <http://localhost:8000>
-
-차트는 코드로 만든 무늬예요. 실제 판매 도안은 넣지 않아요.
