@@ -1,5 +1,5 @@
 // Admin console shell: sign-in gate, header, left menu, breadcrumb and a hash router.
-import { previewMode, GA_PROPERTY } from './config.js';
+import { previewMode, GA_PROPERTY, FIREBASE_URL, GA_URL } from './config.js';
 import { fb, checkAdmin, signInGoogle, clearGaToken, gaToken } from './fb.js';
 import { firestoreApi, memoryApi } from './data.js';
 import { setGaAuth } from './ga.js';
@@ -105,7 +105,7 @@ function startApp(ctx) {
       <nav class="side" id="side" aria-label="관리 메뉴">
         ${MENU.map((g) => html`<p class="side-title">${g.group}</p><ul>${g.items.map((r) => html`
           <li><a href="#/${r.key}" data-key="${r.key}">${icon(r.icon)}<span>${r.label}</span>${r.key === 'inquiries' ? raw('<span class="count" id="inqCount" hidden></span>') : ''}</a></li>`)}</ul>`)}
-        <div class="side-foot">Firebase 프로젝트 <b>core-d-7ef1e</b><br>GA4 속성 <b>${GA_PROPERTY}</b>${ctx.preview ? html`<br><b style="color:var(--warn)">미리보기 · 예시 데이터</b>` : ''}</div>
+        <div class="side-foot"><a href="${FIREBASE_URL}" target="_blank" rel="noopener">Firebase 콘솔 ↗</a> · <a href="${GA_URL}" target="_blank" rel="noopener">Google 애널리틱스 ↗</a><br>Firebase 프로젝트 <b>core-d-7ef1e</b><br>GA4 속성 <b>${GA_PROPERTY}</b>${ctx.preview ? html`<br><b style="color:var(--warn)">미리보기 · 예시 데이터</b>` : ''}</div>
       </nav>
       <div class="scrim" id="scrim"></div>
       <div class="content-wrap">

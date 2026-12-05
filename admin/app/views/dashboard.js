@@ -4,7 +4,7 @@ import { html, raw, num, duration, pct, badge, loading, icon, toast, $ } from '.
 import { lineChart, barList, splitBar, funnel } from '../charts.js';
 import { loadGa, sampleGa, explain, insights, funnelSteps, countOf, KNIT_FUNNEL, MARKET_FUNNEL, SCREEN_LABEL, EVENT_LABEL,
   TOOL_LABEL, METHOD_LABEL, CUSTOM_DIMENSIONS } from '../ga.js';
-import { GA_PROPERTY } from '../config.js';
+import { GA_PROPERTY, FIREBASE_URL, GA_URL } from '../config.js';
 import { clearGaToken } from '../fb.js';
 
 const VIEWER_MODES = ['viewer', 'viewer_count', 'viewer_ink', 'viewer_pages', 'viewer_rescan', 'pattern_menu', 'knit_notes', 'ink_color'];
@@ -17,8 +17,9 @@ export function render(el, _params, ctx) {
 
   ctx.setHead({
     title: '대시보드 · GA 인사이트', desc: ctx.route.desc, crumbs: [['대시보드 · GA 인사이트']],
-    actions: html`<button class="btn btn-tertiary" type="button" id="gaReload">새로고침</button>
-`,
+    actions: html`<a class="btn btn-tertiary" href="${GA_URL}" target="_blank" rel="noopener">Google 애널리틱스 ${icon('external')}</a>
+      <a class="btn btn-tertiary" href="${FIREBASE_URL}" target="_blank" rel="noopener">Firebase 콘솔 ${icon('external')}</a>
+      <button class="btn btn-tertiary" type="button" id="gaReload">새로고침</button>`,
   });
   $('#gaReload').addEventListener('click', () => load());
 

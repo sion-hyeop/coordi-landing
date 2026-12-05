@@ -18,3 +18,7 @@ export function previewMode() {
   if (!['localhost', '127.0.0.1'].includes(location.hostname)) return null;
   return new URLSearchParams(location.search).get('preview');
 }
+
+// shortcuts (u/1 and authuser=1 = the admin's second signed-in Google account in their own browser)
+export const FIREBASE_URL = 'https://console.firebase.google.com/u/1/project/core-d-7ef1e/overview?hl=ko';
+export const GA_URL = 'https://analytics.google.com/analytics/web/?authuser=1#/a415454640p563224271/reports/intelligenthome';
