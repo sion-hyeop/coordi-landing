@@ -38,20 +38,26 @@
 }
 
 /* ---------- viewer ---------- */
+.ms, .ic { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: 0; text-transform: none; -webkit-font-feature-settings: "liga"; font-feature-settings: "liga"; }
 .viewer { height: 100%; position: relative; background: var(--page-bg); }
 .viewer .topbar {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 47px 12px 10px;
-  background: color-mix(in srgb, var(--bg) 92%, transparent); display: flex; align-items: center; gap: 8px;
-  border-bottom: 1px solid var(--line);
+  position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+  background: color-mix(in srgb, var(--bg) 96%, transparent); border-bottom: 1px solid var(--line);
 }
-.viewer .topbar .back { font-size: 26px; width: 32px; }
-.viewer .topbar b { font-size: 19px; letter-spacing: -0.4px; }
-.viewer .topbar .pg { flex: 1; min-width: 0; }
-.viewer .topbar .pg small { font-weight: 800; font-size: 13px; }
-.viewer .topbar .pg .bar { margin-top: 4px; height: 5px; }
-.viewer .topbar .pct { font-weight: 800; color: var(--done); }
+.viewer .topbar .row { height: 54px; display: flex; align-items: center; padding: 0 4px; }
+.viewer .ic { width: 42px; height: 38px; margin: 0 1px; border-radius: 11px; font-size: 23px; display: grid; place-items: center; color: var(--ink); }
+.viewer .ic.back { width: 48px; font-size: 22px; }
+.viewer .ic.off { color: var(--line); }
+.viewer .ic.on { color: var(--accent); background: var(--accent-soft); }
+.viewer .title { flex: 1; min-width: 0; font-size: 17px; font-weight: var(--title-weight); letter-spacing: -0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viewer .prog { padding: 0 16px 7px; }
+.viewer .prog .line { display: flex; align-items: center; gap: 10px; }
+.viewer .prog small { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.viewer .prog .bar { flex: 1; margin: 0; height: 6px; background: var(--page-bg); border-radius: 99px; }
+.viewer .prog .pct { font-size: 12.5px; font-weight: 800; color: var(--done); font-variant-numeric: tabular-nums; }
+.viewer .prog .nums { margin-top: 2px; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .viewer .page {
-  position: absolute; left: 10px; right: 10px; top: 116px; background: #fff; border-radius: 4px;
+  position: absolute; left: 10px; right: 10px; top: 148px; background: #fff; border-radius: 4px;
   box-shadow: 0 2px 10px rgba(0,0,0,.12); padding: 18px 14px 40px;
 }
 .viewer .page h4 { margin: 0 0 2px; font-size: 13px; }
@@ -59,22 +65,22 @@
 .viewer .page svg { width: 100%; }
 .next-row { fill: none; stroke: var(--accent); stroke-width: 2; }
 .chip {
-  position: absolute; right: 18px; top: 124px; z-index: 2; display: flex; gap: 5px; align-items: center;
+  position: absolute; right: 18px; top: 156px; z-index: 2; display: flex; gap: 5px; align-items: center;
   background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line);
   border-radius: 999px; padding: 6px 12px 6px 10px; font-size: 13px; font-weight: 600;
 }
-.chip i { color: var(--accent); font-style: normal; }
+.chip .ms { color: var(--accent); font-size: 16px; }
 .panel {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 112px; z-index: 3; background: var(--surface);
-  border-radius: 24px 24px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.06); display: flex; align-items: flex-start;
-  padding: 12px 12px 0; gap: 4px;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--surface);
+  border-radius: 24px 24px 0 0; box-shadow: 0 -2px 16px rgba(0,0,0,.08); display: flex; align-items: center;
+  gap: 8px; padding: 8px 12px 42px;
 }
-.tool { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; padding-top: 6px; }
-.tool span { font-size: 22px; line-height: 1; }
-.tool.off { color: var(--line); }
+.tool { width: 66px; height: 56px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 500; }
+.tool .ms { font-size: 24px; }
 .next {
-  flex: 1.7; height: 58px; border-radius: 18px; background: var(--accent); color: var(--on-accent);
-  display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left;
+  flex: 1; height: 54px; border-radius: 16px; background: var(--accent); color: var(--on-accent);
+  display: flex; align-items: center; justify-content: center; gap: 6px; text-align: left;
 }
+.next .ms { font-size: 22px; }
 .next b { display: block; font-size: 17px; font-weight: 800; }
-.next small { font-size: 12px; opacity: .85; font-weight: 600; }
+.next small { display: block; font-size: 12px; opacity: .85; font-weight: 600; }
