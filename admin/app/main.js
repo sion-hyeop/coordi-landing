@@ -9,12 +9,14 @@ import * as content from './views/content.js';
 import * as users from './views/users.js';
 import * as inquiries from './views/inquiries.js';
 import * as designs from './views/designs.js';
+import * as versions from './views/versions.js';
 
 const MENU = [
   { group: '운영', items: [
     { key: 'dashboard', label: '대시보드 · GA 인사이트', icon: 'chart', view: dashboard, desc: 'Google 애널리틱스로 본 앱 사용 흐름과 인사이트예요.' },
     { key: 'content', label: '마켓플레이스 콘텐츠', icon: 'grid', view: content, desc: '마켓에 올라온 게시물을 고치거나 숨겨요.' },
     { key: 'users', label: '사용자별 현황', icon: 'users', view: users, desc: '사용자마다 조회·좋아요·구매 현황을 봐요.' },
+    { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
     { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
   { group: '디자인', items: [

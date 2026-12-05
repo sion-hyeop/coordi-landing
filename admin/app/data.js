@@ -104,6 +104,7 @@ export function firestoreApi({ F, db, auth }) {
         ['profiles', 'likes', 'views', 'purchases', 'posts'].map((c) => all([c])));
       return { profiles, likes, views, purchases, posts };
     },
+    async listChangelog() { return (await all(['changelog'])).sort(byTimeDesc('at')); },
     async getProfile(uid) { const s = await getDoc(doc(db, 'profiles', uid)); return s.exists() ? withId(s) : null; },
     setProfileTest(uid, test) { return updateDoc(doc(db, 'profiles', uid), { test }); },
     async getPrivate(uid) { const s = await getDoc(doc(db, 'profiles', uid, 'private', 'info')); return s.exists() ? s.data() : null; },
@@ -155,6 +156,7 @@ export function memoryApi(seed) {
       purchases: db.purchases.filter((x) => x.postId === postId).sort(byTimeDesc('at')),
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
+    listChangelog: () => later([...(db.changelog || [])].sort(byTimeDesc('at'))),
     getProfile: (uid) => later(db.profiles.find((p) => p.id === uid) || null),
     setProfileTest: (uid, test) => { const p = db.profiles.find((x) => x.id === uid); if (p) p.test = test; return later(); },
     getPrivate: (uid) => later(db.privateInfo[uid] || null),

@@ -83,4 +83,10 @@ const messages = {
   ],
 };
 
-export const PREVIEW_SEED = { profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };
+const changelog = [
+  { id: 'c1', at: t(0, 2), who: '상협', repo: 'web', text: '예시 변경 기록 1' },
+  { id: 'c2', at: t(1), who: '시온', repo: 'app', text: '예시 변경 기록 2' },
+  { id: 'c3', at: t(3), who: '상협', repo: 'app', text: '예시 변경 기록 3' },
+];
+
+export const PREVIEW_SEED = { changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };
