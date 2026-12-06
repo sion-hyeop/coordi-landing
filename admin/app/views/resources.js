@@ -111,6 +111,7 @@ export function render(el, params, ctx) {
         <p>Firebase는 <b>무료(Spark) 플랜, 결제 꺼짐</b>이에요. 요금은 나가지 않지만 하루 한도를 넘으면 앱이 데이터를 못 읽고 못 써요. 한도는 <b>태평양 시간 자정</b>(한국 오후 5시, 서머타임 기간엔 오후 4시)에 다시 채워져요.</p>
         <p class="small muted">${dateTime(Date.parse(u.at))} 기준 (${ago(Date.parse(u.at))}) · 숫자는 몇 분 늦게 반영될 수 있어요 · 막대는 70%부터 주황, 90%부터 빨강</p></div>
 
+      <div class="rcols">
       <section class="box"><div class="box-head"><h2>Firestore (Firebase)</h2><span class="desc">사용자·마켓·구매·정산 데이터. 무료 한도: 하루 읽기 ${num(L.firestore.reads)} · 쓰기 ${num(L.firestore.writes)} · 삭제 ${num(L.firestore.deletes)}, 저장 1GB</span>
         <div class="right"><a class="btn btn-tertiary btn-sm" href="${FB_USAGE}" target="_blank" rel="noopener">Firebase 사용량 ${icon('external')}</a></div></div>
         <div class="box-body rbody">${fsBox}</div></section>
@@ -118,7 +119,9 @@ export function render(el, params, ctx) {
       <section class="box"><div class="box-head"><h2>Cloudflare</h2><span class="desc">media.coordi.dev 서버(결제 검증·파일·AI), R2 파일 저장. 무료 한도: Workers 하루 ${num(L.workers.requests)}요청(계정 전체 공유) · AI 하루 ${num(L.ai.neurons)} neuron · R2 10GB</span>
         <div class="right"><a class="btn btn-tertiary btn-sm" href="${CF_DASH}" target="_blank" rel="noopener">Cloudflare ${icon('external')}</a></div></div>
         <div class="box-body rbody">${cfBox}</div></section>
+      </div>
 
+      <div class="rcols">
       <section class="box"><div class="box-head"><h2>Google 애널리틱스</h2><span class="desc">관리자 대시보드가 GA 숫자를 가져올 때 쓰는 할당량</span>
         <div class="right"><a class="btn btn-tertiary btn-sm" href="${GA_URL}" target="_blank" rel="noopener">GA ${icon('external')}</a></div></div>
         <div class="box-body rbody">${gaBox}</div></section>
@@ -130,6 +133,7 @@ export function render(el, params, ctx) {
           <li><b>Workers AI</b>: 버전 기록 요약만 다음 날로 미뤄져요. 다른 기능에는 영향 없어요.</li>
           <li><b>GA 할당량</b>: 대시보드 GA 차트만 그날 비어요.</li>
         </ul></div></section>
+      </div>
     </div>`.s;
   })();
   return { cleanup() { alive = false; } };

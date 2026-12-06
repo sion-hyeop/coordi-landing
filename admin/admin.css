@@ -603,3 +603,10 @@ img { max-width: 100%; }
 .rmini { display: inline-block; width: 90px; height: 6px; background: var(--g10); border-radius: 3px; overflow: hidden; vertical-align: middle; }
 .rmini span { display: block; height: 100%; background: var(--g50); min-width: 1px; }
 .rmini span.hot { background: var(--danger); }
+/* 리소스 사용량: services side by side on wide screens */
+.rcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.rcols .box-head { flex-wrap: wrap; row-gap: 4px; }
+.rcols .box-head .desc { order: 3; flex-basis: 100%; margin-left: 0; }
+.rcols .rmini { width: 56px; }
+.rcols .rweek th, .rcols .rweek td { padding-left: 10px; padding-right: 10px; }
+@media (max-width: 1100px) { .rcols { grid-template-columns: 1fr; } }
