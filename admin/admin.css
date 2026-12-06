@@ -483,3 +483,4 @@ img { max-width: 100%; }
 
 .page-head .tabs-inline { border-bottom: 0; align-items: center; }
 .page-head .tabs-inline a { padding: 8px 14px; border-bottom-width: 2px; }
+.field[hidden] { display: none; }

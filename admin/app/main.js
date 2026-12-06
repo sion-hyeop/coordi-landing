@@ -10,6 +10,7 @@ import * as users from './views/users.js';
 import * as inquiries from './views/inquiries.js';
 import * as designs from './views/designs.js';
 import * as versions from './views/versions.js';
+import * as promos from './views/promos.js';
 
 const MENU = [
   { group: '운영', items: [
@@ -17,6 +18,7 @@ const MENU = [
     { key: 'content', label: '마켓플레이스 콘텐츠', icon: 'grid', view: content, desc: '마켓에 올라온 게시물을 고치거나 숨겨요.' },
     { key: 'users', label: '사용자별 현황', icon: 'users', view: users, desc: '사용자마다 조회·좋아요·구매 현황을 봐요.' },
     { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
+    { key: 'promos', label: '프로모션 · 쿠폰', icon: 'tag', view: promos, desc: 'Pro 요금제의 무료 체험·할인 이벤트와 쿠폰 코드를 만들고 관리해요.' },
     { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
   { group: '디자인', items: [

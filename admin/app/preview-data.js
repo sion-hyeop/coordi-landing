@@ -89,4 +89,9 @@ const changelog = [
   { id: 'c3', at: t(3), who: '상협', repo: 'app', text: '예시 변경 기록 3' },
 ];
 
-export const PREVIEW_SEED = { changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };
+const coupons = [
+  { id: 'WELCOME30', kind: 'free', days: 30, maxUses: 100, used: 12, expiresAt: 0, active: true, note: '가입 환영', createdAt: t(2) },
+  { id: 'SPRING50', kind: 'discount', pct: 50, plan: 'yearly', maxUses: 0, used: 4, expiresAt: Date.now() + 20 * 864e5, active: true, note: '봄 이벤트', createdAt: t(5) },
+];
+
+export const PREVIEW_SEED = { coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };

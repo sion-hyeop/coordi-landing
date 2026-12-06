@@ -46,7 +46,7 @@ export function firestoreApi({ F, db, auth }) {
     return r;
   };
   const { collection, doc, getDocs, getDoc, query, where, limit, orderBy, documentId, updateDoc,
-    deleteDoc, onSnapshot, serverTimestamp, writeBatch } = F;
+    deleteDoc, onSnapshot, serverTimestamp, writeBatch, setDoc } = F;
   const all = async (path) => (await getDocs(collection(db, ...path))).docs.map(withId);
   const whereEq = async (col, field, value) =>
     (await getDocs(query(collection(db, col), where(field, '==', value)))).docs.map(withId);
@@ -105,6 +105,22 @@ export function firestoreApi({ F, db, auth }) {
       return { profiles, likes, views, purchases, posts };
     },
     async listChangelog() { return (await all(['changelog'])).sort(byTimeDesc('at')); },
+    // 프로모션·쿠폰 (the app reads coupons/{CODE} and config/promo)
+    async listCoupons() { return (await all(['coupons'])).sort(byTimeDesc('createdAt')); },
+    async createCoupon(c) {
+      const ref = doc(db, 'coupons', c.code);
+      if ((await getDoc(ref)).exists()) throw new Error('이미 있는 코드예요');
+      return setDoc(ref, { ...c, used: 0, active: true, createdAt: serverTimestamp() });
+    },
+    setCouponActive(code, active) { return updateDoc(doc(db, 'coupons', code), { active }); },
+    async deleteCoupon(code) {
+      const s = await getDocs(collection(db, 'coupons', code, 'redemptions'));
+      for (const d of s.docs) await deleteDoc(d.ref);
+      await deleteDoc(doc(db, 'coupons', code));
+    },
+    async listRedemptions(code) { return (await all(['coupons', code, 'redemptions'])).sort(byTimeDesc('at')); },
+    async getPromo() { const s = await getDoc(doc(db, 'config', 'promo')); return s.exists() ? s.data() : {}; },
+    savePromo(p) { return setDoc(doc(db, 'config', 'promo'), { ...p, updatedAt: serverTimestamp() }); },
     async getProfile(uid) { const s = await getDoc(doc(db, 'profiles', uid)); return s.exists() ? withId(s) : null; },
     setProfileTest(uid, test) { return updateDoc(doc(db, 'profiles', uid), { test }); },
     async getPrivate(uid) { const s = await getDoc(doc(db, 'profiles', uid, 'private', 'info')); return s.exists() ? s.data() : null; },
@@ -157,6 +173,16 @@ export function memoryApi(seed) {
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
     listChangelog: () => later([...(db.changelog || [])].sort(byTimeDesc('at'))),
+    listCoupons: () => later([...(db.coupons ||= [])].sort(byTimeDesc('createdAt')).map((c) => ({ ...c }))),
+    createCoupon: (c) => {
+      if ((db.coupons ||= []).some((x) => x.id === c.code)) return Promise.reject(new Error('이미 있는 코드예요'));
+      db.coupons.push({ ...c, id: c.code, used: 0, active: true, createdAt: now() }); return later();
+    },
+    setCouponActive: (code, active) => { Object.assign(db.coupons.find((c) => c.id === code), { active }); return later(); },
+    deleteCoupon: (code) => { db.coupons = db.coupons.filter((c) => c.id !== code); return later(); },
+    listRedemptions: () => later([]),
+    getPromo: () => later({ ...(db.promo || {}) }),
+    savePromo: (p) => { db.promo = { ...p }; return later(); },
     getProfile: (uid) => later(db.profiles.find((p) => p.id === uid) || null),
     setProfileTest: (uid, test) => { const p = db.profiles.find((x) => x.id === uid); if (p) p.test = test; return later(); },
     getPrivate: (uid) => later(db.privateInfo[uid] || null),
