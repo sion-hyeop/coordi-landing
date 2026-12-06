@@ -1,7 +1,7 @@
 // Admin console shell: sign-in gate, header, left menu, breadcrumb and a hash router.
 import { previewMode, GA_PROPERTY, FIREBASE_URL, GA_URL } from './config.js';
 import { fb, checkAdmin, signInGoogle, clearGaToken, gaToken } from './fb.js';
-import { firestoreApi, memoryApi } from './data.js';
+import { firestoreApi, memoryApi, MEDIA_BASE } from './data.js';
 import { setGaAuth } from './ga.js';
 import { html, raw, icon, toast, $, $$ } from './ui.js';
 import * as dashboard from './views/dashboard.js';
@@ -63,18 +63,118 @@ function authFrame(inner) {
 function renderLoading(text) {
   authFrame(html`<div class="loading"><span class="spinner"></span>${text}</div>`);
 }
-function renderSignIn(onSignIn, err = '') {
+// A password box with an eye button that shows / hides what was typed.
+const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const pwBox = (name, label, auto, extra = '') => html`<label class="field"><span class="field-label">${label}</span>
+  <span class="pw"><input class="input" type="password" name="${name}" autocomplete="${auto}" required ${raw(extra)}>
+  <button class="pw-eye" type="button" aria-label="비밀번호 보기" aria-pressed="false">${raw(EYE)}</button></span></label>`;
+function bindEyes(scope) {
+  scope.querySelectorAll('.pw-eye').forEach((b) => b.addEventListener('click', () => {
+    const input = b.previousElementSibling, show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    b.innerHTML = show ? EYE_OFF : EYE;
+    b.setAttribute('aria-pressed', String(show));
+    b.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기');
+    input.focus();
+  }));
+}
+
+function renderSignIn(onSignIn, err = '', onPassword = null) {
   authFrame(html`<section class="auth-card" aria-labelledby="t">
     <div class="auth-icon">${icon('lock')}</div>
-    <div><h1 id="t">관리자 로그인</h1><p style="margin-top:6px">관리자로 등록된 Google 계정으로 로그인하세요.</p></div>
-    <button class="btn btn-google" id="signin" type="button">${raw(GOOGLE_G)} Google 계정으로 로그인</button>
+    <div><h1 id="t">관리자 로그인</h1><p style="margin-top:6px">관리자 비밀번호를 입력하거나, 관리자로 등록된 Google 계정으로 로그인하세요.</p></div>
     ${err ? html`<div class="notice notice-danger" role="alert"><strong>로그인하지 못했어요</strong><p>${err}</p></div>` : ''}
+    <form class="pw-form" id="pwForm" novalidate>
+      ${pwBox('password', '비밀번호', 'current-password', 'autofocus')}
+      <p class="pw-msg" id="pwMsg" role="alert" hidden></p>
+      <button class="btn btn-primary btn-lg" type="submit" id="pwGo">비밀번호로 로그인</button>
+    </form>
+    <div class="auth-or"><span>또는</span></div>
+    <button class="btn btn-google" id="signin" type="button">${raw(GOOGLE_G)} Google 계정으로 로그인</button>
     <ul class="auth-list">
-      <li>로그인 창에서 "Google 애널리틱스 데이터 보기"도 허용하면 대시보드에 GA 통계가 나와요.</li>
-      <li>"확인되지 않은 앱" 경고가 보이면 고급 → 이동을 눌러 계속할 수 있어요.</li>
+      <li>비밀번호를 5번 틀리면 15분 동안 비밀번호 로그인이 잠겨요(다시 잠길 때마다 2배). Google 로그인은 그대로 돼요.</li>
+      <li>Google 로그인 창에서 "Google 애널리틱스 데이터 보기"도 허용하면 대시보드에 GA 통계가 나와요.</li>
       <li>관리자가 아닌 계정은 로그인해도 데이터를 볼 수 없어요.</li>
     </ul></section>`);
   $('#signin').addEventListener('click', onSignIn);
+  const form = $('#pwForm');
+  bindEyes(form);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = form.password.value, msg = $('#pwMsg'), go = $('#pwGo');
+    if (!pw) { form.password.focus(); return; }
+    if (!onPassword) { toast('미리보기에서는 로그인하지 않아요'); return; }
+    msg.hidden = true; go.disabled = true; go.textContent = '확인하고 있어요…';
+    const text = await onPassword(pw);
+    if (text) {
+      msg.textContent = text; msg.hidden = false;
+      go.disabled = false; go.textContent = '비밀번호로 로그인';
+      form.password.select();
+    }
+  });
+}
+
+// Worker errors of the password endpoints → what to tell the admin.
+function passwordMessage(status, error) {
+  const n = Number(String(error || '').split(':')[1]) || 0;
+  if (status === 429) return `비밀번호를 여러 번 틀려서 잠겼어요. 약 ${n >= 60 ? `${Math.round(n / 60)}시간` : `${n}분`} 뒤에 다시 시도하거나 Google로 로그인하세요.`;
+  if (status === 401 && error === 'wrong current') return '현재 비밀번호가 맞지 않아요.';
+  if (status === 401) return `비밀번호가 맞지 않아요. ${n}번 더 틀리면 잠시 잠겨요.`;
+  if (status === 400 && error === 'too short') return '새 비밀번호는 4자 이상이어야 해요.';
+  if (status === 501) return '비밀번호 로그인이 아직 설정되지 않았어요.';
+  return `잠시 뒤 다시 시도해 주세요. (${status} ${error || ''})`;
+}
+async function postWorker(path, body, token) {
+  const r = await fetch(`${MEDIA_BASE}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, ...j };
+}
+
+// 비밀번호 변경 (header button)
+function changePasswordDialog(getToken) {
+  const d = document.createElement('dialog');
+  d.className = 'modal';
+  d.innerHTML = html`<form novalidate>
+    <h2 class="modal-title">비밀번호 변경</h2>
+    <div class="modal-body">비밀번호 로그인에 쓰는 관리자 비밀번호를 바꿔요. 짐작하기 어렵게 길게 정하는 걸 권해요.</div>
+    ${pwBox('current', '현재 비밀번호', 'current-password')}
+    ${pwBox('next', '새 비밀번호 (4자 이상)', 'new-password')}
+    ${pwBox('again', '새 비밀번호 확인', 'new-password')}
+    <p class="pw-msg" role="alert" hidden></p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" type="button" data-close>취소</button>
+      <button class="btn btn-primary" type="submit">변경</button>
+    </div></form>`.s;
+  document.body.appendChild(d);
+  const f = d.querySelector('form'), msg = d.querySelector('.pw-msg');
+  bindEyes(f);
+  const say = (t) => { msg.textContent = t; msg.hidden = false; };
+  d.querySelector('[data-close]').addEventListener('click', () => d.close());
+  d.addEventListener('close', () => d.remove());
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const current = f.current.value, next = f.next.value;
+    if (!current) return say('현재 비밀번호를 입력하세요.');
+    if (next.length < 4) return say('새 비밀번호는 4자 이상이어야 해요.');
+    if (next !== f.again.value) return say('새 비밀번호 두 칸이 서로 달라요.');
+    const btn = f.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      const r = await postWorker('/admin/password', { current, next }, await getToken());
+      if (!r.ok) { say(passwordMessage(r.status, r.error)); return; }
+      d.close();
+      toast('비밀번호를 바꿨어요');
+    } catch (err) {
+      say('서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    } finally { btn.disabled = false; }
+  });
+  d.showModal();
+  f.current.focus();
 }
 function renderDenied(user, onSwitch, onLogout) {
   authFrame(html`<section class="auth-card" aria-labelledby="t">
@@ -115,6 +215,7 @@ function startApp(ctx) {
         <label class="check" title="테스트 계정(관리자가 표시한 계정·샘플 공방)의 수치를 목록과 합계에 넣을지 정해요"><input type="checkbox" id="incTest" ${ctx.includeTest() ? raw('checked') : ''}> 테스트 계정 수치</label>
         <span class="who">${u.photo ? html`<span class="avatar"><img src="${u.photo}" alt="" referrerpolicy="no-referrer"></span>` : html`<span class="avatar">${(u.name || '관')[0]}</span>`}
           <span class="name">${u.name || '관리자'} 님</span></span>
+        <button class="btn btn-tertiary btn-sm" type="button" id="pwChange">비밀번호 변경</button>
         <button class="btn btn-tertiary btn-sm" type="button" id="logout">로그아웃</button>
       </div>
     </header>
@@ -145,6 +246,7 @@ function startApp(ctx) {
     saveFold();
   }));
   $('#logout').addEventListener('click', ctx.logout);
+  $('#pwChange').addEventListener('click', () => (ctx.preview ? toast('미리보기에서는 바꾸지 않아요') : changePasswordDialog(ctx.idToken)));
   $('#incTest').addEventListener('change', (e) => {
     setIncludeTest(e.target.checked);
     if (current && current.handle && current.handle.cleanup) current.handle.cleanup();
@@ -205,11 +307,20 @@ async function boot() {
   setGaAuth(() => auth.currentUser.getIdToken());
   let runningUid = null;
   const doSignIn = async () => {
-    try { await signInGoogle(m); } catch (e) { const msg = signInMessage(e); if (msg) renderSignIn(doSignIn, msg); }
+    try { await signInGoogle(m); } catch (e) { const msg = signInMessage(e); if (msg) renderSignIn(doSignIn, msg, doPassword); }
+  };
+  // 비밀번호 로그인: the Worker checks the password and hands back a custom token for the admin account
+  const doPassword = async (password) => {
+    try {
+      const r = await postWorker('/admin/password-login', { password });
+      if (!r.ok || !r.token) return passwordMessage(r.status, r.error);
+      await A.signInWithCustomToken(auth, r.token);
+      return '';
+    } catch (e) { return '로그인 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
   };
   const logout = async () => { clearGaToken(); cleanupAll(); runningUid = null; await A.signOut(auth); };
   A.onAuthStateChanged(auth, async (user) => {
-    if (!user) { cleanupAll(); runningUid = null; window.__coordiAdminOK = false; renderSignIn(doSignIn); return; }
+    if (!user) { cleanupAll(); runningUid = null; window.__coordiAdminOK = false; renderSignIn(doSignIn, '', doPassword); return; }
     if (user.uid === runningUid) return; // e.g. "GA 다시 연결" with the same account
     renderLoading('관리자 권한을 확인하고 있어요');
     let ok;
@@ -225,6 +336,7 @@ async function boot() {
       api: firestoreApi(m), // m carries auth too: R2 calls send the admin's ID token
       user: { uid: user.uid, name: user.displayName, photo: user.photoURL, email: user.email },
       logout,
+      idToken: () => auth.currentUser.getIdToken(),
       gaToken: () => 'worker',
       connectGa: async () => {
         try { await signInGoogle(m); return true; } catch (e) { const msg = signInMessage(e); if (msg) toast(msg, 'err'); return false; }
