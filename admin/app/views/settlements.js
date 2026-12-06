@@ -60,7 +60,7 @@ export function render(el, params, ctx) {
     function rowsFor() {
       const creators = d.profiles.filter((p) => p.role === 'creator');
       return creators.map((p) => {
-        const sales = d.purchases.filter((x) => x.kind === 'pattern' && x.creatorUid === p.id && x.price > 0 && x.uid !== p.id);
+        const sales = d.purchases.filter((x) => x.kind === 'pattern' && x.creatorUid === p.id && x.price > 0 && x.uid !== p.id && !x.refunded);
         const recs = records.filter((r) => r.creatorUid === p.id);
         const individual = kind[p.id] !== 'business';
         const months = compute(sales, recs, policy, individual, nowMonth);
@@ -131,7 +131,7 @@ export function render(el, params, ctx) {
           } else {
             const info = await ctx.api.getPrivate(r.p.id);
             const individual = info?.sellerType !== 'business';
-            const sales = d.purchases.filter((x) => x.kind === 'pattern' && x.creatorUid === r.p.id && x.price > 0 && x.uid !== r.p.id);
+            const sales = d.purchases.filter((x) => x.kind === 'pattern' && x.creatorUid === r.p.id && x.price > 0 && x.uid !== r.p.id && !x.refunded);
             const months = compute(sales, records.filter((x) => x.creatorUid === r.p.id), policy, individual, nowMonth);
             const todo = months.filter((m) => m.status === 'due' || m.status === 'carry');
             const total = months.filter((m) => m.status === 'due').reduce((a, m) => a + m.pool, 0);
