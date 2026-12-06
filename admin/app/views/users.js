@@ -194,7 +194,7 @@ async function detail(el, uid, ctx, alive) {
     </div>
     <section class="box"><div class="box-head"><h2>구매 내역</h2><span class="desc">${num(buys.length)}건</span></div>
       <div class="box-body">${table('구매 내역', ['상품', '종류', '금액', '결제', '구매 시각'], buys, (x) => html`
-        <td class="l">${x.kind === 'pattern' ? postLink(x.postId, x.title) : x.title || `버튼 ${num(x.buttons)}개`}</td><td>${x.kind === 'pattern' ? '도안' : '버튼'}</td>
+        <td class="l">${x.kind === 'pattern' ? postLink(x.postId, x.title) : x.title || `버튼 ${num(x.buttons)}개`}</td><td>${x.kind === 'pattern' ? '도안' : x.kind === 'subscription' ? '구독' : '버튼'}</td>
         <td class="r">${won(x.price)}</td><td>${x.method === 'test' ? badge('테스트', 'gray') : x.method}</td><td class="num">${dateTime(x.at)}</td>`, '구매 기록이 없어요')}</div></section>
     <div class="cols">
       <section class="box"><div class="box-head"><h2>좋아요</h2><span class="desc">${num(likes.length)}개</span></div>
