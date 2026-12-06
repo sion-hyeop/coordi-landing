@@ -53,8 +53,9 @@ export function render(el, params, ctx) {
     const today = (fs.days || []).find((d) => d.day === fs.today) || { reads: 0, writes: 0, deletes: 0 };
     // on the free plan the numbers are a copy made from a developer's PC (tool/usage_snapshot.py)
     const snap = fs.snapshotAt ? Number(fs.snapshotAt) : 0;
-    const hm = snap ? new Date(snap).toTimeString().slice(0, 5) : '';
-    const when = snap ? `${String(fs.today || '').slice(5).replace('-', '.')} ${hm} 수집` : '오늘';
+    // collection time in the viewer's clock (the day buckets themselves are Pacific days)
+    const d0 = new Date(snap);
+    const when = snap ? `${String(d0.getMonth() + 1).padStart(2, '0')}.${String(d0.getDate()).padStart(2, '0')} ${d0.toTimeString().slice(0, 5)} 수집` : '오늘';
     const fsBox = fs.error ? errorBox({ message: fs.error }, 'Firestore 사용량을 읽지 못했어요') : html`
       ${meter(`문서 읽기 (${when})`, today.reads, L.firestore.reads)}
       ${meter(`문서 쓰기 (${when})`, today.writes, L.firestore.writes)}
