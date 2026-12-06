@@ -12,6 +12,7 @@ import * as designs from './views/designs.js';
 import * as versions from './views/versions.js';
 import * as promos from './views/promos.js';
 import * as settlements from './views/settlements.js';
+import * as resources from './views/resources.js';
 
 // Sidebar groups (each folds open/closed; the state is remembered per browser).
 const MENU = [
@@ -29,7 +30,8 @@ const MENU = [
   { group: '고객 지원', id: 'support', items: [
     { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
-  { group: '디자인 · 기록', id: 'records', items: [
+  { group: '개발 · 기록', id: 'records', items: [
+    { key: 'resources', label: '리소스 사용량', icon: 'gauge', view: resources, desc: 'Firebase·Cloudflare·GA 무료 한도를 오늘 얼마나 썼는지 개발자용으로 모아 봐요.' },
     { key: 'designs', label: '디자인 시안', icon: 'phone', view: designs, desc: '앱 화면 디자인 시안을 비교해요.' },
     { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
   ] },

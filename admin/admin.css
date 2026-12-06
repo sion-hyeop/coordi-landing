@@ -585,3 +585,21 @@ img { max-width: 100%; }
 .vchip { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 2px 8px; background: var(--primary-bg); border-radius: 12px; font-size: 13px; }
 .vchip button { border: 0; background: none; cursor: pointer; color: var(--g60); }
 .dupd { font-size: 12.5px; color: var(--g60); }
+
+/* 리소스 사용량 */
+.rbody { display: grid; gap: 18px; }
+.rmeter { display: grid; gap: 6px; }
+.rmeter-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+.rmeter-l { font-weight: 600; color: var(--g80); }
+.rmeter-v { font-variant-numeric: tabular-nums; }
+.rmeter-bar { height: 10px; border-radius: 5px; background: var(--g10); overflow: hidden; }
+.rmeter-bar span { display: block; height: 100%; border-radius: 5px; background: var(--success); min-width: 2px; }
+.rmeter-warn .rmeter-bar span { background: #e2a33c; }
+.rmeter-danger .rmeter-bar span { background: var(--danger); }
+.rmeter-danger .rmeter-v b { color: var(--danger); }
+.rmeter-n { margin: 0; font-size: 13px; color: var(--g60); }
+.rsub { margin: 6px 0 0; font-size: 15px; color: var(--g70); }
+.rweek td { font-size: 13px; }
+.rmini { display: inline-block; width: 90px; height: 6px; background: var(--g10); border-radius: 3px; overflow: hidden; vertical-align: middle; }
+.rmini span { display: block; height: 100%; background: var(--g50); min-width: 1px; }
+.rmini span.hot { background: var(--danger); }
