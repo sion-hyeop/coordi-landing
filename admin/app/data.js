@@ -119,6 +119,16 @@ export function firestoreApi({ F, db, auth }) {
       await deleteDoc(doc(db, 'coupons', code));
     },
     async listRedemptions(code) { return (await all(['coupons', code, 'redemptions'])).sort(byTimeDesc('at')); },
+    // 정산 (settlements/{creatorUid}_{yyyy-mm} = one paid month; config/settlement = the rules)
+    async listSettlements() { return (await all(['settlements'])).sort(byTimeDesc('paidAt')); },
+    async getSettlementPolicy() { const s = await getDoc(doc(db, 'config', 'settlement')); return s.exists() ? s.data() : {}; },
+    saveSettlementPolicy(p) { return setDoc(doc(db, 'config', 'settlement'), { ...p, updatedAt: serverTimestamp() }); },
+    async getPayout(uid) { const s = await getDoc(doc(db, 'profiles', uid, 'private', 'payout')); return s.exists() ? s.data() : null; },
+    async markPaid(creatorUid, rows) {
+      const b = writeBatch(db);
+      for (const r of rows) b.set(doc(db, 'settlements', `${creatorUid}_${r.month}`), { creatorUid, month: r.month, amount: r.amount, count: r.count, gross: r.gross, note: r.note || '', paidAt: serverTimestamp() });
+      return b.commit();
+    },
     async getPromo() { const s = await getDoc(doc(db, 'config', 'promo')); return s.exists() ? s.data() : {}; },
     savePromo(p) { return setDoc(doc(db, 'config', 'promo'), { ...p, updatedAt: serverTimestamp() }); },
     async getProfile(uid) { const s = await getDoc(doc(db, 'profiles', uid)); return s.exists() ? withId(s) : null; },
@@ -182,6 +192,11 @@ export function memoryApi(seed) {
     deleteCoupon: (code) => { db.coupons = db.coupons.filter((c) => c.id !== code); return later(); },
     listRedemptions: () => later([]),
     getPromo: () => later({ ...(db.promo || {}) }),
+    listSettlements: () => later([...(db.settlements ||= [])]),
+    getSettlementPolicy: () => later({ ...(db.settlementPolicy || {}) }),
+    saveSettlementPolicy: (p) => { db.settlementPolicy = { ...p }; return later(); },
+    getPayout: () => later({ bank: '예시은행', account: '1234567890123', holder: '예시' }),
+    markPaid: (creatorUid, rows) => { for (const r of rows) (db.settlements ||= []).push({ id: `${creatorUid}_${r.month}`, creatorUid, ...r, paidAt: now() }); return later(); },
     savePromo: (p) => { db.promo = { ...p }; return later(); },
     getProfile: (uid) => later(db.profiles.find((p) => p.id === uid) || null),
     setProfileTest: (uid, test) => { const p = db.profiles.find((x) => x.id === uid); if (p) p.test = test; return later(); },

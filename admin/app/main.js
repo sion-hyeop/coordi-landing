@@ -11,6 +11,7 @@ import * as inquiries from './views/inquiries.js';
 import * as designs from './views/designs.js';
 import * as versions from './views/versions.js';
 import * as promos from './views/promos.js';
+import * as settlements from './views/settlements.js';
 
 const MENU = [
   { group: '운영', items: [
@@ -19,6 +20,7 @@ const MENU = [
     { key: 'users', label: '사용자별 현황', icon: 'users', view: users, desc: '사용자마다 조회·좋아요·구매 현황을 봐요.' },
     { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
     { key: 'promos', label: '프로모션 · 쿠폰', icon: 'tag', view: promos, desc: 'Pro 요금제의 무료 체험·할인 이벤트와 쿠폰 코드를 만들고 관리해요.' },
+    { key: 'settlements', label: '정산', icon: 'won', view: settlements, desc: '판매자별 매출을 수수료·세금으로 나눠 월별로 정산하고, 지급 완료를 기록해요.' },
     { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
   { group: '디자인', items: [
