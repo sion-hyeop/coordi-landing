@@ -45,9 +45,9 @@ export function render(el, params, ctx) {
           <form class="box-body" id="pf" style="display:grid;gap:18px">
             <label class="check" style="white-space:normal;align-items:flex-start"><input type="checkbox" name="first" ${promo.firstPeriodFree ? raw('checked') : ''}>
               <span><b>첫 결제 기간 무료</b> — 처음 구독하는 사용자는 1개월·1년 요금제의 첫 기간이 무료이고, 그 다음 기간부터 결제돼요. (평생 이용권은 해당 없음)</span></label>
-            <div class="filters" style="background:none;border:0;padding:0">
-              <label class="field"><span class="field-label">할인 이벤트 (%)</span><input class="input" name="pct" type="number" min="0" max="90" value="${promo.salePct || 0}" style="width:130px"><span class="field-help">0이면 끔</span></label>
-              <label class="field grow"><span class="field-label">이벤트 이름 (앱에 보여요)</span><input class="input" name="label" maxlength="20" value="${promo.saleLabel || ''}" placeholder="예: 겨울 맞이 할인"></label>
+            <div class="form-row">
+              <label class="field"><span class="field-label">할인 이벤트 (%)</span><input class="input" name="pct" type="number" min="0" max="90" value="${promo.salePct || 0}"><span class="field-help">0이면 끔</span></label>
+              <label class="field span-2"><span class="field-label">이벤트 이름 (앱에 보여요)</span><input class="input" name="label" maxlength="20" value="${promo.saleLabel || ''}" placeholder="예: 겨울 맞이 할인"></label>
               <label class="field"><span class="field-label">종료일</span><input class="input" name="until" type="date" value="${toInput(promo.saleUntil)}"><span class="field-help">비우면 계속</span></label>
             </div>
             <div class="btn-row"><button class="btn btn-primary" type="submit">저장</button><span class="muted small">저장하면 앱 요금제 화면에 바로 반영돼요.</span></div>
@@ -55,17 +55,17 @@ export function render(el, params, ctx) {
 
         <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">코드를 받은 사용자가 앱 요금제 화면의 ‘쿠폰 코드’ 칸에 입력해요. 계정당 한 번만 쓸 수 있어요.</span></div>
           <form class="box-body" id="cf" style="display:grid;gap:16px">
-            <div class="filters" style="background:none;border:0;padding:0">
+            <div class="form-row">
               <label class="field"><span class="field-label">종류</span><select class="select" name="kind">
                 ${Object.entries(KIND).map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
-              <label class="field" data-for="free"><span class="field-label">무료 기간 (일)</span><input class="input" name="days" type="number" min="1" max="3650" value="30" style="width:130px"></label>
-              <label class="field" data-for="discount" hidden><span class="field-label">할인율 (%)</span><input class="input" name="pct" type="number" min="1" max="100" value="30" style="width:130px"></label>
+              <label class="field" data-for="free"><span class="field-label">무료 기간 (일)</span><input class="input" name="days" type="number" min="1" max="3650" value="30"></label>
+              <label class="field" data-for="discount" hidden><span class="field-label">할인율 (%)</span><input class="input" name="pct" type="number" min="1" max="100" value="30"></label>
               <label class="field" data-for="discount" hidden><span class="field-label">대상</span><select class="select" name="plan">
                 ${Object.entries(PLAN).map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
             </div>
-            <div class="filters" style="background:none;border:0;padding:0">
-              <label class="field"><span class="field-label">코드</span><input class="input" name="code" maxlength="20" placeholder="비우면 자동 생성" style="text-transform:uppercase;width:200px"></label>
-              <label class="field"><span class="field-label">최대 사용 횟수</span><input class="input" name="max" type="number" min="0" value="1" style="width:130px"><span class="field-help">0이면 무제한</span></label>
+            <div class="form-row">
+              <label class="field"><span class="field-label">코드</span><input class="input" name="code" maxlength="20" placeholder="비우면 자동 생성" style="text-transform:uppercase"></label>
+              <label class="field"><span class="field-label">최대 사용 횟수</span><input class="input" name="max" type="number" min="0" value="1"><span class="field-help">0이면 무제한</span></label>
               <label class="field"><span class="field-label">만료일</span><input class="input" name="exp" type="date"><span class="field-help">비우면 없음</span></label>
               <label class="field grow"><span class="field-label">메모 (관리용)</span><input class="input" name="note" maxlength="60" placeholder="누구에게/무슨 행사"></label>
             </div>

@@ -13,20 +13,31 @@ import * as versions from './views/versions.js';
 import * as promos from './views/promos.js';
 import * as settlements from './views/settlements.js';
 
+// Sidebar groups (each folds open/closed; the state is remembered per browser).
 const MENU = [
-  { group: '운영', items: [
+  { group: '개요', id: 'overview', items: [
     { key: 'dashboard', label: '대시보드 · GA 인사이트', icon: 'chart', view: dashboard, desc: 'Google 애널리틱스로 본 앱 사용 흐름과 인사이트예요.' },
+  ] },
+  { group: '마켓', id: 'market', items: [
     { key: 'content', label: '마켓플레이스 콘텐츠', icon: 'grid', view: content, desc: '마켓에 올라온 게시물을 고치거나 숨겨요.' },
     { key: 'users', label: '사용자별 현황', icon: 'users', view: users, desc: '사용자마다 조회·좋아요·구매 현황을 봐요.' },
-    { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
+  ] },
+  { group: '결제 · 정산', id: 'money', items: [
     { key: 'promos', label: '프로모션 · 쿠폰', icon: 'tag', view: promos, desc: 'Pro 요금제의 무료 체험·할인 이벤트와 쿠폰 코드를 만들고 관리해요.' },
     { key: 'settlements', label: '정산', icon: 'won', view: settlements, desc: '판매자별 매출을 수수료·세금으로 나눠 월별로 정산하고, 지급 완료를 기록해요.' },
+  ] },
+  { group: '고객 지원', id: 'support', items: [
     { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
-  { group: '디자인', items: [
+  { group: '디자인 · 기록', id: 'records', items: [
     { key: 'designs', label: '디자인 시안', icon: 'phone', view: designs, desc: '앱 화면 디자인 시안을 비교해요.' },
+    { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
   ] },
 ];
+const FOLD_KEY = 'coordi-admin-side-closed';
+let foldClosed = new Set();
+try { foldClosed = new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || '[]')); } catch (e) { /* storage blocked */ }
+const saveFold = () => { try { localStorage.setItem(FOLD_KEY, JSON.stringify([...foldClosed])); } catch (e) { /* storage blocked */ } };
 const ROUTES = Object.fromEntries(MENU.flatMap((g) => g.items).map((r) => [r.key, r]));
 const root = $('#app');
 // header checkbox: numbers of test accounts are left out until it is on (off at first)
@@ -107,8 +118,9 @@ function startApp(ctx) {
     </header>
     <div class="layout">
       <nav class="side" id="side" aria-label="관리 메뉴">
-        ${MENU.map((g) => html`<p class="side-title">${g.group}</p><ul>${g.items.map((r) => html`
-          <li><a href="#/${r.key}" data-key="${r.key}">${icon(r.icon)}<span>${r.label}</span>${r.key === 'inquiries' ? raw('<span class="count" id="inqCount" hidden></span>') : ''}</a></li>`)}</ul>`)}
+        ${MENU.map((g) => html`<details class="side-group" data-group="${g.id}" ${foldClosed.has(g.id) ? '' : raw('open')}>
+          <summary class="side-title">${g.group}</summary><ul>${g.items.map((r) => html`
+          <li><a href="#/${r.key}" data-key="${r.key}">${icon(r.icon)}<span>${r.label}</span>${r.key === 'inquiries' ? raw('<span class="count" id="inqCount" hidden></span>') : ''}</a></li>`)}</ul></details>`)}
         <div class="side-foot"><a href="${FIREBASE_URL}" target="_blank" rel="noopener">Firebase 콘솔 ↗</a><br><a href="${GA_URL}" target="_blank" rel="noopener">Google 애널리틱스 ↗</a><br>Firebase 프로젝트 <b>core-d-7ef1e</b><br>GA4 속성 <b>${GA_PROPERTY}</b>${ctx.preview ? html`<br><b style="color:var(--warn)">미리보기 · 예시 데이터</b>` : ''}</div>
       </nav>
       <div class="scrim" id="scrim"></div>
@@ -126,6 +138,10 @@ function startApp(ctx) {
   const setNav = (open) => { document.body.classList.toggle('nav-open', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); };
   $('#menuBtn').addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
   $('#scrim').addEventListener('click', () => setNav(false));
+  $$('#side details.side-group').forEach((d) => d.addEventListener('toggle', () => {
+    if (d.open) foldClosed.delete(d.dataset.group); else foldClosed.add(d.dataset.group);
+    saveFold();
+  }));
   $('#logout').addEventListener('click', ctx.logout);
   $('#incTest').addEventListener('change', (e) => {
     setIncludeTest(e.target.checked);
@@ -159,6 +175,9 @@ function startApp(ctx) {
     const params = parts.slice(1);
     const r = ROUTES[key];
     $$('#side a').forEach((a) => (a.dataset.key === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    // the open page's group is never folded away
+    const cur = $(`#side a[data-key="${key}"]`)?.closest('details');
+    if (cur && !cur.open) cur.open = true;
     setNav(false);
     if (current && current.key === key && current.handle && current.handle.update) { current.handle.update(params); return; }
     if (current && current.handle && current.handle.cleanup) current.handle.cleanup();
