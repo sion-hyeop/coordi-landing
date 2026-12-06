@@ -84,9 +84,14 @@ const messages = {
 };
 
 const changelog = [
-  { id: 'c1', at: t(0, 2), who: '상협', repo: 'web', text: '예시 변경 기록 1' },
-  { id: 'c2', at: t(1), who: '시온', repo: 'app', text: '예시 변경 기록 2' },
-  { id: 'c3', at: t(3), who: '상협', repo: 'app', text: '예시 변경 기록 3' },
+  { id: 'web-a1', hash: 'a1', at: t(0, 2), who: '상협', repo: 'web', text: 'Admin: settlements guide', ko: '정산 구조 안내 추가', area: '관리자 페이지', koBy: 'manual',
+    fileCount: 2, added: 120, removed: 4, files: [{ path: 'admin/app/views/settlements.js', status: 'M', add: 110, del: 4 }, { path: 'admin/admin.css', status: 'M', add: 10, del: 0 }] },
+  { id: 'web-a2', hash: 'a2', at: t(0, 5), who: '상협', repo: 'web', text: 'Design C: home spacing', area: '디자인 시안', ko: '시안 C 홈 간격 조정', koBy: 'ai',
+    fileCount: 1, added: 6, removed: 2, files: [{ path: 'admin/c/index.html', status: 'M', add: 6, del: 2 }] },
+  { id: 'app-b1', hash: 'b1', at: t(1), who: '시온', repo: 'app', text: 'Viewer: slide the next-row box to set progress',
+    fileCount: 1, added: 40, removed: 12, files: [{ path: 'mobile/lib/features/viewer/viewer_screen.dart', status: 'M', add: 40, del: 12 }] },
+  { id: 'web-b2', hash: 'b2', at: t(3), who: '상협', repo: 'web', text: 'Design A and B start as copies', ko: '시안 A·B를 C에서 복사해 시작', area: '디자인 시안', koBy: 'manual',
+    fileCount: 2, added: 300, removed: 0, files: [{ path: 'admin/a/index.html', status: 'A', add: 150, del: 0 }, { path: 'admin/b/index.html', status: 'A', add: 150, del: 0 }] },
 ];
 
 const coupons = [

@@ -556,3 +556,32 @@ img { max-width: 100%; }
 .side-group > summary:hover { background: var(--g5); }
 .side-group > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .side-group > ul { margin: 2px 0 10px; }
+
+/* 버전 기록 */
+.seg { display: inline-flex; border: 1px solid var(--g30, #c9ccd3); border-radius: var(--radius-sm); overflow: hidden; height: 44px; }
+.seg button { border: 0; background: var(--surface); padding: 0 14px; font-weight: 600; color: var(--g70); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--g20); }
+.seg button[aria-selected="true"] { background: var(--g90); color: #fff; }
+.vdays { display: grid; gap: 16px; }
+.vday .box-head h2 { font-size: 20px; }
+.vareas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px 28px; }
+.varea h3 { margin: 0 0 6px; font-size: 15px; color: var(--g90); display: flex; align-items: center; gap: 6px; }
+.varea h3 .n { font-size: 12px; font-weight: 700; color: var(--g60); background: var(--g5); border: 1px solid var(--g20); border-radius: 10px; padding: 0 7px; }
+.varea ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; line-height: 1.55; }
+.vai { display: inline-block; font-size: 10.5px; font-weight: 800; color: var(--primary-hover); background: var(--primary-bg); border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 2px; }
+.vtoggle { border: 1px solid var(--g20); background: var(--surface); border-radius: var(--radius-sm); padding: 4px 8px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.vtoggle:disabled { cursor: default; color: var(--g50); }
+.vtoggle[aria-expanded="true"] { background: var(--g5); }
+.plus { color: var(--success); font-variant-numeric: tabular-nums; }
+.minus { color: var(--danger); font-variant-numeric: tabular-nums; }
+.vhash { margin-left: 6px; font-size: 12px; color: var(--g50); font-family: ui-monospace, Menlo, monospace; }
+.vdetail td { background: var(--g5); }
+.vfiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vfiles li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.vfile { border: 0; background: none; padding: 0; font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: var(--g80); cursor: pointer; text-align: left; word-break: break-all; }
+.vfile:hover { text-decoration: underline; color: var(--primary-hover); }
+.vnum { font-size: 12px; white-space: nowrap; }
+.vlink { color: var(--g50); display: inline-flex; }
+.vchip { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 2px 8px; background: var(--primary-bg); border-radius: 12px; font-size: 13px; }
+.vchip button { border: 0; background: none; cursor: pointer; color: var(--g60); }
+.dupd { font-size: 12.5px; color: var(--g60); }

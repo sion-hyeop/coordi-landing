@@ -105,6 +105,15 @@ export function firestoreApi({ F, db, auth }) {
       return { profiles, likes, views, purchases, posts };
     },
     async listChangelog() { return (await all(['changelog'])).sort(byTimeDesc('at')); },
+    /** Korean one-line summaries by the media Worker's AI for commits that have none (up to 8). */
+    async summarizeChangelog(ids) {
+      const r = await fetch(`${MEDIA_BASE}/ai/changelog`, {
+        method: 'POST', headers: { authorization: `Bearer ${await idToken()}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ items: ids.map((id) => ({ id })) }),
+      });
+      if (!r.ok) throw new Error(`요약 서버 ${r.status}`);
+      return (await r.json()).items || [];
+    },
     // 콘텐츠 신고 (the app writes reports/{uid}_{postId})
     async listReports() { return (await all(['reports'])).sort(byTimeDesc('createdAt')); },
     setReportStatus(id, status) { return updateDoc(doc(db, 'reports', id), { status, handledAt: serverTimestamp() }); },
@@ -187,6 +196,7 @@ export function memoryApi(seed) {
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
     listChangelog: () => later([...(db.changelog || [])].sort(byTimeDesc('at'))),
+    summarizeChangelog: (ids) => later(ids.map((id) => { const c = db.changelog.find((x) => x.id === id); Object.assign(c, { ko: `(미리보기 AI 요약) ${c.text}`, area: '기타', koBy: 'ai' }); return { id, ko: c.ko, area: c.area, koBy: 'ai' }; })),
     listReports: () => later([...(db.reports ||= [])].sort(byTimeDesc('createdAt')).map((r) => ({ ...r }))),
     setReportStatus: (id, status) => { Object.assign(db.reports.find((r) => r.id === id), { status, handledAt: now() }); return later(); },
     deleteReport: (id) => { db.reports = db.reports.filter((r) => r.id !== id); return later(); },
