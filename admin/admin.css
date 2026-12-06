@@ -93,8 +93,10 @@ img { max-width: 100%; }
   margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--danger);
   color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums;
 }
-.side-foot { margin: 8px 12px 0; padding-top: 16px; border-top: 1px solid var(--g10); font-size: 13px; color: var(--g50); line-height: 1.5; }
+.side-foot { margin: 8px 12px 0; padding-top: 16px; border-top: 1px solid var(--g10); font-size: 12px; color: var(--g50); line-height: 1.6; }
 .side-foot b { color: var(--g70); }
+.side .side-foot a { display: inline; padding: 0; border-radius: 0; background: none; font-size: 12px; font-weight: 400; color: var(--g50); text-decoration: underline; text-underline-offset: 2px; }
+.side .side-foot a:hover { background: none; color: var(--g70); }
 .scrim { display: none; }
 
 .content-wrap { min-width: 0; display: flex; flex-direction: column; }
