@@ -1,5 +1,5 @@
 // 정산: every creator's paid sales, month by month.
-//   매출 − 수수료(스토어 + 플랫폼 %) = 정산 대상 → 개인 판매자는 원천징수(3.3%)를 뺀 금액을 지급
+//   판매가 − 부가세(1/11) − 스토어 수수료 − 플랫폼 수수료 = 정산 대상 → 개인 판매자는 원천징수(3.3%)를 뺀 금액을 지급
 // A month is paid on the pay day of the next month once the unpaid total reaches the minimum;
 // less carries over. "지급 완료 처리" records the payout in settlements/{uid}_{yyyy-mm}.
 // The same arithmetic runs in the app (core-d: mobile/lib/services/settlement.dart).
@@ -10,15 +10,19 @@ const DEFAULTS = { storeFeePct: 15, platformFeePct: 10, withholdPct: 3.3, minPay
 const monthOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
 export function compute(sales, records, policy, individual, nowMonth) {
-  const feePct = policy.storeFeePct + policy.platformFeePct;
   const by = {};
   for (const s of sales) { const m = (by[monthOf(ms(s.at))] ||= { month: monthOf(ms(s.at)), count: 0, gross: 0 }); m.count++; m.gross += s.price; }
   by[nowMonth] ||= { month: nowMonth, count: 0, gross: 0 };
   const paid = new Map(records.map((r) => [r.month, r]));
   let carry = 0;
   return Object.values(by).sort((a, b) => a.month.localeCompare(b.month)).map((m) => {
-    m.fee = Math.round(m.gross * feePct / 100);
-    const base = m.gross - m.fee;
+    m.vat = Math.round(m.gross / 11);
+    const supply = m.gross - m.vat;
+    m.storeFee = Math.round(supply * policy.storeFeePct / 100);
+    const afterStore = supply - m.storeFee;
+    m.platformFee = Math.round(afterStore * policy.platformFeePct / 100);
+    m.fee = m.vat + m.storeFee + m.platformFee;
+    const base = afterStore - m.platformFee;
     m.tax = individual ? Math.floor(base * policy.withholdPct / 100) : 0;
     m.payout = base - m.tax;
     const rec = paid.get(m.month);
@@ -89,7 +93,7 @@ export function render(el, params, ctx) {
                 <button class="btn btn-tertiary btn-sm" data-act="acct" data-uid="${r.p.id}" type="button">계좌 보기</button>
                 <button class="btn btn-primary btn-sm" data-act="pay" data-uid="${r.p.id}" type="button" ${r.due ? '' : raw('disabled')}>지급 완료 처리</button></div></td></tr>`)}</tbody></table>`
             : empty('아직 정산할 판매가 없어요', '유료 도안이 팔리면 여기에 나타나요', 'inbox')}</div>
-          <div class="box-foot">개인 판매자는 원천징수 ${policy.withholdPct}%를 뺀 금액이 지급액이에요. 사업자 판매자는 지급 처리할 때 사업자로 표시돼 세금 없이 계산돼요. 환불은 아직 반영하지 않아요.</div></section>
+          <div class="box-foot">개인 판매자는 원천징수 ${policy.withholdPct}%를 뺀 금액이 지급액이에요. 사업자 판매자는 세금 없이 계산돼요. 판매가에서 부가세(1/11)를 먼저 빼고 스토어·플랫폼 수수료를 계산해요. 환불은 아직 반영하지 않아요.</div></section>
 
         <section class="box"><div class="box-head"><h2>정산 규칙</h2><span class="desc">바꾸면 앱 판매자 센터의 안내와 계산에 바로 반영돼요.</span></div>
           <form class="box-body" id="pf"><div class="filters" style="background:none;border:0;padding:0">
