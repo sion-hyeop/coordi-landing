@@ -105,6 +105,10 @@ export function firestoreApi({ F, db, auth }) {
       return { profiles, likes, views, purchases, posts };
     },
     async listChangelog() { return (await all(['changelog'])).sort(byTimeDesc('at')); },
+    // 콘텐츠 신고 (the app writes reports/{uid}_{postId})
+    async listReports() { return (await all(['reports'])).sort(byTimeDesc('createdAt')); },
+    setReportStatus(id, status) { return updateDoc(doc(db, 'reports', id), { status, handledAt: serverTimestamp() }); },
+    deleteReport(id) { return deleteDoc(doc(db, 'reports', id)); },
     // 프로모션·쿠폰 (the app reads coupons/{CODE} and config/promo)
     async listCoupons() { return (await all(['coupons'])).sort(byTimeDesc('createdAt')); },
     async createCoupon(c) {
@@ -183,6 +187,9 @@ export function memoryApi(seed) {
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
     listChangelog: () => later([...(db.changelog || [])].sort(byTimeDesc('at'))),
+    listReports: () => later([...(db.reports ||= [])].sort(byTimeDesc('createdAt')).map((r) => ({ ...r }))),
+    setReportStatus: (id, status) => { Object.assign(db.reports.find((r) => r.id === id), { status, handledAt: now() }); return later(); },
+    deleteReport: (id) => { db.reports = db.reports.filter((r) => r.id !== id); return later(); },
     listCoupons: () => later([...(db.coupons ||= [])].sort(byTimeDesc('createdAt')).map((c) => ({ ...c }))),
     createCoupon: (c) => {
       if ((db.coupons ||= []).some((x) => x.id === c.code)) return Promise.reject(new Error('이미 있는 코드예요'));

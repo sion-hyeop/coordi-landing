@@ -6,6 +6,7 @@ import { ms } from '../data.js';
 
 const PAGE = 10;
 const listState = { q: '', status: 'all', sort: 'new', page: 1 };
+const REASON = { copyright: '저작권 침해', inappropriate: '부적절한 내용', spam: '스팸·광고', fraud: '사기·허위', other: '기타' };
 const covers = new Map(); // postId -> data url | null
 
 export function render(el, params, ctx) {
@@ -55,16 +56,17 @@ const coverCell = (p) => {
 async function list(el, ctx, alive) {
   ctx.setHead({ title: '마켓플레이스 콘텐츠', desc: ctx.route.desc, crumbs: [['마켓플레이스 콘텐츠']] });
   el.innerHTML = loading().s;
-  let posts;
-  try { posts = await ctx.api.listPosts(); if (!ctx.includeTest()) posts = posts.filter((x) => !x.sample && !String(x.creatorUid || '').startsWith('sample')); } catch (e) { if (alive()) el.innerHTML = errorBox(e).s; return; }
+  let posts, reports = [];
+  try { [posts, reports] = await Promise.all([ctx.api.listPosts(), ctx.api.listReports().catch(() => [])]); if (!ctx.includeTest()) posts = posts.filter((x) => !x.sample && !String(x.creatorUid || '').startsWith('sample')); } catch (e) { if (alive()) el.innerHTML = errorBox(e).s; return; }
   if (!alive()) return;
 
+  const openReports = (id) => reports.filter((r) => r.postId === id && r.status !== 'done').length;
   el.innerHTML = html`<div class="stack">
     <form class="filters" id="f" role="search">
       <label class="field grow"><span class="field-label">검색어</span>
         <span class="search">${icon('search')}<input class="input" name="q" value="${listState.q}" placeholder="제목, 크리에이터, 태그"></span></label>
       <label class="field"><span class="field-label">상태</span><select class="select" name="status">
-        ${[['all', '전체'], ['shown', '노출'], ['hidden', '숨김']].map(([v, l]) => html`<option value="${v}" ${listState.status === v ? raw('selected') : ''}>${l}</option>`)}</select></label>
+        ${[['all', '전체'], ['shown', '노출'], ['hidden', '숨김'], ['reported', '신고 접수']].map(([v, l]) => html`<option value="${v}" ${listState.status === v ? raw('selected') : ''}>${l}</option>`)}</select></label>
       <label class="field"><span class="field-label">정렬</span><select class="select" name="sort">
         ${[['new', '최신 등록순'], ['views', '조회 많은 순'], ['likes', '좋아요 많은 순'], ['sales', '구매 많은 순']].map(([v, l]) => html`<option value="${v}" ${listState.sort === v ? raw('selected') : ''}>${l}</option>`)}</select></label>
       <button class="btn btn-primary" style="height:44px">검색</button>
@@ -79,7 +81,7 @@ async function list(el, ctx, alive) {
 
   function draw() {
     const q = listState.q.toLowerCase();
-    const rows = posts.filter((p) => (listState.status === 'all' || (listState.status === 'hidden') === !!p.hidden)
+    const rows = posts.filter((p) => (listState.status === 'all' || (listState.status === 'reported' ? openReports(p.id) > 0 : (listState.status === 'hidden') === !!p.hidden))
       && (!q || [p.title, p.creatorName, ...(p.tags || [])].join(' ').toLowerCase().includes(q)));
     const key = { new: (p) => ms(p.createdAt), views: (p) => p.viewCount || 0, likes: (p) => p.likeCount || 0, sales: (p) => p.purchaseCount || 0 }[listState.sort];
     rows.sort((a, b) => key(b) - key(a));
@@ -92,7 +94,7 @@ async function list(el, ctx, alive) {
     $('#tw', el).innerHTML = html`<table class="tbl" style="min-width:980px">
       <caption class="sr-only">마켓플레이스 게시물 목록</caption>
       <thead><tr><th scope="col">번호</th><th scope="col">미리보기</th><th scope="col" class="l">제목</th><th scope="col">크리에이터</th>
-        <th scope="col">가격</th><th scope="col">좋아요</th><th scope="col">조회</th><th scope="col">구매</th><th scope="col">상태</th><th scope="col">등록일</th></tr></thead>
+        <th scope="col">가격</th><th scope="col">좋아요</th><th scope="col">조회</th><th scope="col">구매</th><th scope="col">신고</th><th scope="col">상태</th><th scope="col">등록일</th><th scope="col">노출</th></tr></thead>
       <tbody>${slice.length ? slice.map((p, i) => html`<tr class="link" data-id="${p.id}">
           <td class="num muted">${rows.length - ((listState.page - 1) * PAGE + i)}</td>
           <td>${coverCell(p)}</td>
@@ -102,10 +104,33 @@ async function list(el, ctx, alive) {
           <td>${p.creatorName || shortId(p.creatorUid)}</td>
           <td class="r">${p.price ? won(p.price) : '무료'}</td>
           <td class="r">${num(p.likeCount)}</td><td class="r">${num(p.viewCount)}</td><td class="r">${num(p.purchaseCount)}</td>
-          <td>${postBadge(p)}</td><td class="num nowrap">${date(p.createdAt)}</td></tr>`)
-        : html`<tr class="tbl-empty"><td colspan="10">${posts.length ? empty('조건에 맞는 게시물이 없어요', '검색어나 상태를 바꿔 보세요.', 'search')
+          <td>${openReports(p.id) ? html`<a class="title-cell" href="#/content/${encodeURIComponent(p.id)}" title="신고 내역 보기">${badge(`신고 ${openReports(p.id)}`, 'danger')}</a>` : html`<span class="muted">-</span>`}</td>
+          <td>${postBadge(p)}</td><td class="num nowrap">${date(p.createdAt)}</td>
+          <td><label class="sw" title="${p.hidden ? '숨김 상태 · 켜면 다시 노출해요' : '노출 중 · 끄면 마켓에서 숨겨요'}"><input type="checkbox" role="switch" data-sw="${p.id}" aria-label="${(p.title || '게시물') + ' 노출'}" ${p.hidden ? '' : raw('checked')}><span class="sw-track"></span></label></td></tr>`)
+        : html`<tr class="tbl-empty"><td colspan="12">${posts.length ? empty('조건에 맞는 게시물이 없어요', '검색어나 상태를 바꿔 보세요.', 'search')
           : empty('아직 올라온 게시물이 없어요', '크리에이터가 앱에서 게시물을 올리면 여기에 보여요.', 'grid')}</td></tr>`}</tbody></table>`.s;
-    $$('tr.link', el).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = `#/content/${encodeURIComponent(tr.dataset.id)}`; }));
+    $$('[data-sw]', el).forEach((cb) => cb.addEventListener('change', async () => {
+      const p = posts.find((x) => x.id === cb.dataset.sw);
+      const show = cb.checked;
+      const undo = () => { cb.checked = !show; };
+      try {
+        if (show) {
+          if (!(await dialog({ title: '다시 노출할까요?', body: '마켓에서 모든 사용자에게 다시 보여요.', ok: '노출하기' }))) return undo();
+          await ctx.api.setPostHidden(p.id, false, '');
+          p.hidden = false; p.hiddenReason = '';
+          toast('다시 노출했어요');
+        } else {
+          const reason = await dialog({ title: '게시물을 숨길까요?', body: '마켓 목록과 검색에서 사라져요. 크리에이터에게 보일 사유를 적어 주세요.', ok: '숨기기', danger: true,
+            input: { label: '숨김 사유', placeholder: '예: 저작권 확인 중', required: true } });
+          if (!reason) return undo();
+          await ctx.api.setPostHidden(p.id, true, reason);
+          p.hidden = true; p.hiddenReason = reason;
+          toast('숨겼어요');
+        }
+        draw();
+      } catch (err) { undo(); toast(`바꾸지 못했어요: ${err.message || err.code}`, 'err'); }
+    }));
+    $$('tr.link', el).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a, label, input')) location.hash = `#/content/${encodeURIComponent(tr.dataset.id)}`; }));
     const pg = $('#pg', el); pg.innerHTML = '';
     pg.appendChild(pager(rows.length, listState.page, PAGE, (p) => { listState.page = p; draw(); }));
     // covers: first media image, loaded after the table is up
@@ -122,8 +147,9 @@ async function list(el, ctx, alive) {
 async function detail(el, id, ctx, alive) {
   ctx.setHead({ title: '게시물 상세', crumbs: [['마켓플레이스 콘텐츠', '#/content'], ['게시물 상세']] });
   el.innerHTML = loading().s;
-  let post, media, file;
+  let post, media, file, reports = [];
   try {
+    reports = (await ctx.api.listReports().catch(() => [])).filter((r) => r.postId === id);
     post = await ctx.api.getPost(id);
     if (post) [media, file] = await Promise.all([ctx.api.postMedia(id).catch(() => []), ctx.api.postFile(id).catch(() => null)]);
   } catch (e) { if (alive()) el.innerHTML = errorBox(e).s; return; }
@@ -147,6 +173,16 @@ async function detail(el, id, ctx, alive) {
       <div><dt>좋아요</dt><dd>${num(post.likeCount)}</dd></div><div><dt>조회</dt><dd>${num(post.viewCount)}</dd></div>
       <div><dt>구매</dt><dd>${num(post.purchaseCount)}</dd></div><div><dt>판매 금액 (가격 × 구매)</dt><dd>${won((post.price || 0) * (post.purchaseCount || 0))}</dd></div>
     </dl>
+    <section class="box" id="rep"><div class="box-head"><h2>신고 내역</h2><span class="desc">${num(reports.filter((r) => r.status !== 'done').length)}건 처리 대기 · 전체 ${num(reports.length)}건</span></div>
+          <div class="box-body">${reports.length ? html`<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">신고 목록</caption>
+            <thead><tr><th scope="col" class="l">신고자</th><th scope="col">사유</th><th scope="col" class="l">내용</th><th scope="col">접수</th><th scope="col">처리</th></tr></thead>
+            <tbody>${reports.map((r) => html`<tr><td class="l"><a href="#/users/${encodeURIComponent(r.uid)}">${shortId(r.uid)}</a></td>
+              <td>${badge(REASON[r.reason] || r.reason, 'gray')}</td><td class="l">${r.detail || html`<span class="muted">(내용 없음)</span>`}</td>
+              <td class="num nowrap">${dateTime(r.createdAt)}</td>
+              <td class="nowrap">${r.status === 'done' ? html`${badge('처리 완료', 'success')} <button class="btn btn-text" type="button" data-rep="${r.id}" data-to="open">되돌리기</button>`
+                : html`<button class="btn btn-tertiary btn-sm" type="button" data-rep="${r.id}" data-to="done">처리 완료</button>`}
+                <button class="btn btn-text" type="button" data-repdel="${r.id}">삭제</button></td></tr>`)}</tbody></table></div>`
+            : html`<p class="muted">접수된 신고가 없어요.</p>`}</div></section>
     <div class="cols cols-2-3">
       <div class="stack">
         <section class="box"><div class="box-head"><h2>영상</h2><div class="right">${v.url ? html`<a class="btn btn-tertiary btn-sm" href="${v.url}" target="_blank" rel="noopener">원본 ${icon('external')}</a>` : ''}</div></div>
@@ -224,6 +260,15 @@ async function detail(el, id, ctx, alive) {
       reload();
     } catch (err) { toast(`바꾸지 못했어요: ${err.message || err.code}`, 'err'); }
   });
+  $$('[data-rep]', el).forEach((b) => b.addEventListener('click', async () => {
+    try { await ctx.api.setReportStatus(b.dataset.rep, b.dataset.to); toast(b.dataset.to === 'done' ? '처리 완료로 표시했어요' : '다시 대기로 돌렸어요'); reload(); }
+    catch (err) { toast(`바꾸지 못했어요: ${err.message || err.code}`, 'err'); }
+  }));
+  $$('[data-repdel]', el).forEach((b) => b.addEventListener('click', async () => {
+    if (!(await dialog({ title: '신고를 삭제할까요?', body: '내역이 지워지고 되돌릴 수 없어요.', ok: '삭제', danger: true }))) return;
+    try { await ctx.api.deleteReport(b.dataset.repdel); toast('삭제했어요'); reload(); }
+    catch (err) { toast(`삭제하지 못했어요: ${err.message || err.code}`, 'err'); }
+  }));
   $('#dl-pattern', el)?.addEventListener('click', async () => {
     try { await ctx.api.downloadPattern(id, file?.name); } catch (err) { toast(`내려받지 못했어요: ${err.message || err.code}`, 'err'); }
   });

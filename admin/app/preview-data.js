@@ -94,4 +94,10 @@ const coupons = [
   { id: 'SPRING50', kind: 'discount', pct: 50, plan: 'yearly', maxUses: 0, used: 4, expiresAt: Date.now() + 20 * 864e5, active: true, note: '봄 이벤트', createdAt: t(5) },
 ];
 
-export const PREVIEW_SEED = { coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };
+const reports = [
+  { id: 'u3_p2', uid: 'u3', postId: 'p2', postTitle: '눈꽃 비니', creatorUid: 'u2', reason: 'copyright', detail: '다른 작가님 도안과 똑같아요.', status: 'open', createdAt: t(1) },
+  { id: 'u4_p2', uid: 'u4', postId: 'p2', postTitle: '눈꽃 비니', creatorUid: 'u2', reason: 'spam', detail: '', status: 'open', createdAt: t(0, 5) },
+  { id: 'u5_p1', uid: 'u5', postId: 'p1', postTitle: '레몬 미튼 배색 도안', creatorUid: 'u1', reason: 'other', detail: '설명이 사실과 달라요.', status: 'done', createdAt: t(4), handledAt: t(3) },
+];
+
+export const PREVIEW_SEED = { reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };
