@@ -53,10 +53,9 @@ export function render(el, params, ctx) {
     const today = (fs.days || []).find((d) => d.day === fs.today) || { reads: 0, writes: 0, deletes: 0 };
     // on the free plan the numbers are a copy made from a developer's PC (tool/usage_snapshot.py)
     const snap = fs.snapshotAt ? Number(fs.snapshotAt) : 0;
-    const when = snap ? `${String(fs.today || '').slice(5).replace('-', '.')} 수집 시점까지` : '오늘';
+    const hm = snap ? new Date(snap).toTimeString().slice(0, 5) : '';
+    const when = snap ? `${String(fs.today || '').slice(5).replace('-', '.')} ${hm} 수집` : '오늘';
     const fsBox = fs.error ? errorBox({ message: fs.error }, 'Firestore 사용량을 읽지 못했어요') : html`
-      ${snap ? html`<div class="notice notice-gray"><p><b>${dateTime(snap)}</b> (${ago(snap)})에 수집한 값이에요.</p>
-        <p class="small">무료 플랜에서는 Google이 서버의 실시간 조회를 막아서(결제가 켜진 프로젝트만 허용), 개발 PC에서 버전 기록을 동기화할 때 같이 수집해요. 바로 갱신하려면 <code>python3 mobile/tool/usage_snapshot.py</code>를 실행하세요. 정확한 실시간 값은 오른쪽 위 Firebase 사용량에서 볼 수 있어요.</p></div>` : ''}
       ${meter(`문서 읽기 (${when})`, today.reads, L.firestore.reads)}
       ${meter(`문서 쓰기 (${when})`, today.writes, L.firestore.writes)}
       ${meter(`문서 삭제 (${when})`, today.deletes, L.firestore.deletes)}
