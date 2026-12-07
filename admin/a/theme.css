@@ -1,4 +1,4 @@
-/* 시안 A — starts as a copy of 시안 C; change these tokens (colour, radius, font) to make a new design. */
+/* 시안 A — the 2026-12-07 redesign: same colours as the app (theme.dart K.*); the new pieces are in kit.css and proto.js. */
 .stage {
   --bg: #FFFFFF; --surface: #FFFFFF; --ink: #111111; --ink-soft: #4A4A4F; --muted: #8E8E93; --line: #EDEDEF; --fill: #F4F4F5;
   --accent: #FF5A1F; --done: #2F9E6A; --done-soft: #DDF1E6; --count: #3B82C4; --page-bg: #F2F2F4;
