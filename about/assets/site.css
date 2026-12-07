@@ -179,6 +179,7 @@ img { display: block; }
 .foot { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; padding: 28px 16px 40px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
 .foot a { text-decoration: none; }
 .foot a:hover { color: var(--ink); }
+.foot .biz { flex-basis: 100%; margin: 4px 0 0; text-align: center; font-size: 12px; line-height: 1.6; word-break: keep-all; }
 
 /* reveal on scroll */
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
