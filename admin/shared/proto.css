@@ -200,3 +200,5 @@ input:focus, textarea:focus { border-color: var(--ink); }
 #toast { position: absolute; left: 16px; right: 16px; bottom: 84px; z-index: 40; background: var(--ink); color: #fff; padding: 13px 16px; border-radius: 14px; font-size: 14.5px; opacity: 0; transform: translateY(10px); transition: .2s; pointer-events: none; }
 #toast.on { opacity: 1; transform: none; }
 @media (max-width: 480px) { .stage-wrap { padding: 0; } .stage { border-radius: 0; border-width: 0; height: calc(100vh - 0px); } }
+/* a narrow admin frame (two screens side by side) is not a phone: keep the full 440 x 800 screen, scaled */
+@media (max-width: 480px) { .embed .stage { height: 800px; } }

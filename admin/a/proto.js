@@ -35,7 +35,9 @@
     ],
     inq: [{ id: 1, cat: '결제', subject: '결제했는데 Pro가 안 열려요', status: '답변 완료', unread: true, msgs: [['u', '1년 요금제를 결제했는데 아직 무료로 나와요.'], ['a', '안녕하세요, 코어디예요. 확인해 보니 결제 확인이 늦어졌어요. 지금은 Pro가 정상으로 열려 있어요.']] }],
     seq: 3,
-  };
+  };  // ?screen=home opens signed in, on the home tab (the admin 시안 tab shows login and home side by side)
+  if (/[?&]screen=home\b/.test(location.search)) S.stack = [{ s: 'root' }];
+
   const slots = () => (S.pro ? Infinity : FREE);
   const top = () => S.stack[S.stack.length - 1];
   const post = (id) => POSTS.find((p) => p.id === id);
