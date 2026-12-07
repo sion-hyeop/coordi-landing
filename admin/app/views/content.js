@@ -52,6 +52,29 @@ const coverCell = (p) => {
   return c ? html`<img class="thumb" src="${imgSrc(c)}" alt="">` : html`<span class="thumb" data-cover="${p.id}">${icon('video')}</span>`;
 };
 
+// ---------- 마켓 열기 / 닫기 (config/app.marketOn; missing = open) ----------
+async function marketSwitch(box, ctx, alive) {
+  let on = true;
+  try { on = (await ctx.api.getAppConfig()).marketOn !== false; } catch (e) { box.innerHTML = errorBox(e).s; return; }
+  if (!alive()) return;
+  const draw = () => {
+    box.innerHTML = html`<div class="box-head" style="border-bottom:0">
+      <h2>마켓플레이스 ${on ? badge('열림', 'success') : badge('닫힘', 'gray')}</h2>
+      <span class="desc">${on ? '앱과 웹에 마켓 탭이 보여요. 끄면 마켓 탭과 프로필의 마켓 메뉴가 모든 사용자에게서 바로 사라져요.'
+        : '마켓 탭과 프로필의 마켓 메뉴가 숨겨져 있어요. 이미 받은 도안과 Pro는 그대로 쓸 수 있어요.'}</span>
+      <label class="sw" style="margin-left:auto;flex:none" title="${on ? '끄면 마켓을 닫아요' : '켜면 마켓을 열어요'}"><input type="checkbox" role="switch" id="mk-sw" aria-label="마켓플레이스 열기" ${on ? raw('checked') : ''}><span class="sw-track"></span></label>
+    </div>`.s;
+    $('#mk-sw', box).addEventListener('change', async (e) => {
+      const next = e.target.checked;
+      if (!next && !(await dialog({ title: '마켓을 닫을까요?', body: html`모든 사용자의 앱과 웹에서 마켓 탭과 프로필의 마켓 메뉴가 바로 사라져요. 게시물과 구매 기록은 지워지지 않고, 다시 켜면 그대로 보여요.`, ok: '마켓 닫기', danger: true }))) { e.target.checked = true; return; }
+      try { await ctx.api.saveAppConfig({ marketOn: next }); on = next; toast(next ? '마켓을 열었어요' : '마켓을 닫았어요'); }
+      catch (err) { toast(`바꾸지 못했어요: ${err.message || err.code}`, 'err'); }
+      draw();
+    });
+  };
+  draw();
+}
+
 // ---------- list ----------
 async function list(el, ctx, alive) {
   ctx.setHead({ title: '마켓플레이스 콘텐츠', desc: ctx.route.desc, crumbs: [['마켓플레이스 콘텐츠']] });
@@ -62,6 +85,7 @@ async function list(el, ctx, alive) {
 
   const openReports = (id) => reports.filter((r) => r.postId === id && r.status !== 'done').length;
   el.innerHTML = html`<div class="stack">
+    <section class="box" id="mk"></section>
     <form class="filters" id="f" role="search">
       <label class="field grow"><span class="field-label">검색어</span>
         <span class="search">${icon('search')}<input class="input" name="q" value="${listState.q}" placeholder="제목, 크리에이터, 태그"></span></label>
@@ -73,6 +97,8 @@ async function list(el, ctx, alive) {
     </form>
     <div><div class="tbl-top" id="top"></div><div class="tbl-wrap" id="tw"></div><div id="pg"></div></div>
   </div>`.s;
+
+  marketSwitch($('#mk', el), ctx, alive);
 
   const f = $('#f', el);
   f.addEventListener('submit', (e) => { e.preventDefault(); listState.q = f.q.value.trim(); listState.page = 1; draw(); });

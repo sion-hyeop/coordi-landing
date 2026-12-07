@@ -145,6 +145,9 @@ export function firestoreApi({ F, db, auth }) {
       return b.commit();
     },
     async getPromo() { const s = await getDoc(doc(db, 'config', 'promo')); return s.exists() ? s.data() : {}; },
+    // config/app: switches the app follows live (marketOn: false closes the 마켓 for everyone)
+    async getAppConfig() { const s = await getDoc(doc(db, 'config', 'app')); return s.exists() ? s.data() : {}; },
+    saveAppConfig(p) { return setDoc(doc(db, 'config', 'app'), { ...p, updatedAt: serverTimestamp() }, { merge: true }); },
     savePromo(p) { return setDoc(doc(db, 'config', 'promo'), { ...p, updatedAt: serverTimestamp() }); },
     async getProfile(uid) { const s = await getDoc(doc(db, 'profiles', uid)); return s.exists() ? withId(s) : null; },
     setProfileTest(uid, test) { return updateDoc(doc(db, 'profiles', uid), { test }); },
@@ -224,6 +227,8 @@ export function memoryApi(seed) {
     deleteCoupon: (code) => { db.coupons = db.coupons.filter((c) => c.id !== code); return later(); },
     listRedemptions: () => later([]),
     getPromo: () => later({ ...(db.promo || {}) }),
+    getAppConfig: () => later({ ...(db.appConfig || {}) }),
+    saveAppConfig: (p) => { db.appConfig = { ...(db.appConfig || {}), ...p }; return later(); },
     listSettlements: () => later([...(db.settlements ||= [])]),
     getSettlementPolicy: () => later({ ...(db.settlementPolicy || {}) }),
     saveSettlementPolicy: (p) => { db.settlementPolicy = { ...p }; return later(); },
