@@ -48,6 +48,22 @@ export function render(el, params, ctx) {
     const fs = u.firestore || {};
     const cf = u.cloudflare || {};
     const ga = u.ga || {};
+    const live = u.r2 || {}; // counted live from the bucket by the Worker
+
+    // ---- R2 (live) ----
+    const FOLDERS = [['videos', '마켓 영상'], ['images', '마켓 사진'], ['patterns', '판매 도안 PDF']];
+    const r2Box = live.error ? errorBox({ message: live.error }, 'R2 사용량을 읽지 못했어요') : live.bytes == null ? '' : (() => {
+      const by = live.byFolder || {};
+      const known = FOLDERS.map(([k]) => k);
+      const other = Object.entries(by).filter(([k]) => !known.includes(k)).reduce((a, [, v]) => ({ bytes: a.bytes + v.bytes, objects: a.objects + v.objects }), { bytes: 0, objects: 0 });
+      const rows = [...FOLDERS.map(([k, l]) => [l, by[k] || { bytes: 0, objects: 0 }]), ...(other.objects ? [['기타', other]] : [])];
+      const left = Math.max(0, L.r2.storageBytes - live.bytes);
+      return html`
+        ${meter('저장 용량 (지금)', live.bytes, L.r2.storageBytes, (b) => bytes(b, 1000), html`파일 ${num(live.objects)}개 · 남은 무료 용량 <b>${bytes(left, 1000)}</b>${live.partial ? ' · 파일이 많아 일부만 셌어요' : ''}`)}
+        <h3 class="rsub">종류별</h3>
+        <div class="tbl-wrap"><table class="tbl rweek"><thead><tr><th class="l">종류</th><th class="l">용량</th><th class="l">파일 수</th></tr></thead>
+          <tbody>${rows.map(([l, v]) => html`<tr><td class="l nowrap">${l}</td><td class="l"><span class="rmini"><span style="width:${pctOf(v.bytes, live.bytes || 1)}%"></span></span> <span class="num">${bytes(v.bytes, 1000)}</span></td><td class="l num">${num(v.objects)}</td></tr>`)}</tbody></table></div>`;
+    })();
 
     // ---- Firestore ----
     const today = (fs.days || []).find((d) => d.day === fs.today) || { reads: 0, writes: 0, deletes: 0 };
@@ -89,7 +105,7 @@ export function render(el, params, ctx) {
       cfBox = html`
         ${meter('Workers 요청 (오늘, 계정 전체)', allReq, L.workers.requests, num, html`그중 코어디(coordi-media) <b>${num(ours)}</b>건${others.length ? html` · 같은 계정의 다른 Worker: ${others.join(', ')}` : ''}`)}
         ${meter('Workers AI (오늘)', Math.round(neurons), L.ai.neurons, num, '버전 기록 한글 요약에 써요. 커밋 1건에 약 15 neuron.')}
-        ${meter('R2 저장 용량 (coordi-media)', r2?.bytes || 0, L.r2.storageBytes, (b) => bytes(b, 1000), `파일 ${num(r2?.objects || 0)}개 · 마켓 영상·사진·도안 PDF. 내려받기 트래픽은 무료예요.`)}
+        ${live.bytes == null ? meter('R2 저장 용량 (coordi-media)', r2?.bytes || 0, L.r2.storageBytes, (b) => bytes(b, 1000), `파일 ${num(r2?.objects || 0)}개 · 마켓 영상·사진·도안 PDF. 내려받기 트래픽은 무료예요.`) : html`<p class="muted small">R2 저장 용량은 위 <b>R2 파일 저장소</b> 칸에 실시간으로 나와요.</p>`}
         <h3 class="rsub">최근 7일 (UTC 기준 하루)</h3>
         ${week(days, [['all', 'Workers 요청 (계정 전체)', L.workers.requests], ['ours', '그중 코어디'], ['ai', 'AI neuron', L.ai.neurons]])}`;
     }
@@ -105,11 +121,16 @@ export function render(el, params, ctx) {
     if (!fs.error) {
       for (const [k, l] of [['reads', '읽기'], ['writes', '쓰기'], ['deletes', '삭제']]) if (pctOf(today[k], L.firestore[k]) >= 70) warn.push(`Firestore ${l}가 오늘 한도의 ${Math.round(pctOf(today[k], L.firestore[k]))}%예요`);
     }
+    if (live.bytes != null && pctOf(live.bytes, L.r2.storageBytes) >= 70) warn.push(`R2 저장 용량이 무료 10GB의 ${Math.round(pctOf(live.bytes, L.r2.storageBytes))}%예요`);
     el.innerHTML = html`<div class="stack">
       <div class="notice ${warn.length ? 'notice-danger' : ''}"><strong>${warn.length ? '한도에 가까워요' : '무료 한도 안에서 쓰고 있어요'}</strong>
         ${warn.length ? html`<ul>${warn.map((w) => html`<li>${w}</li>`)}</ul>` : ''}
         <p>Firebase는 <b>무료(Spark) 플랜, 결제 꺼짐</b>이에요. 요금은 나가지 않지만 하루 한도를 넘으면 앱이 데이터를 못 읽고 못 써요. 한도는 <b>태평양 시간 자정</b>(한국 오후 5시, 서머타임 기간엔 오후 4시)에 다시 채워져요.</p>
         <p class="small muted">${dateTime(Date.parse(u.at))} 기준 (${ago(Date.parse(u.at))}) · 숫자는 몇 분 늦게 반영될 수 있어요 · 막대는 70%부터 주황, 90%부터 빨강</p></div>
+
+      ${r2Box ? html`<section class="box"><div class="box-head"><h2>R2 파일 저장소</h2><span class="desc">마켓 영상·사진과 판매 도안 PDF가 저장되는 곳(coordi-media). 무료 10GB, 넘으면 1GB당 월 약 $0.015 · 내려받기 트래픽은 무료</span>
+        <div class="right"><a class="btn btn-tertiary btn-sm" href="${CF_DASH}/r2/default/buckets/coordi-media" target="_blank" rel="noopener">R2 ${icon('external')}</a></div></div>
+        <div class="box-body rbody">${r2Box}</div></section>` : ''}
 
       <div class="rcols">
       <section class="box"><div class="box-head"><h2>Firestore (Firebase)</h2><span class="desc">사용자·마켓·구매·정산 데이터. 무료 한도: 하루 읽기 ${num(L.firestore.reads)} · 쓰기 ${num(L.firestore.writes)} · 삭제 ${num(L.firestore.deletes)}, 저장 1GB</span>
