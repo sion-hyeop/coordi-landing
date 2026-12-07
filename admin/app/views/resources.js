@@ -51,7 +51,7 @@ export function render(el, params, ctx) {
     const live = u.r2 || {}; // counted live from the bucket by the Worker
 
     // ---- R2 (live) ----
-    const FOLDERS = [['videos', '마켓 영상'], ['images', '마켓 사진'], ['patterns', '판매 도안 PDF']];
+    const FOLDERS = [['videos', '마켓 영상'], ['images', '마켓 사진'], ['patterns', '판매 도안 PDF'], ['library', '내 도안 PDF 백업']];
     const r2Box = live.error ? errorBox({ message: live.error }, 'R2 사용량을 읽지 못했어요') : live.bytes == null ? '' : (() => {
       const by = live.byFolder || {};
       const known = FOLDERS.map(([k]) => k);
@@ -128,7 +128,7 @@ export function render(el, params, ctx) {
         <p>Firebase는 <b>무료(Spark) 플랜, 결제 꺼짐</b>이에요. 요금은 나가지 않지만 하루 한도를 넘으면 앱이 데이터를 못 읽고 못 써요. 한도는 <b>태평양 시간 자정</b>(한국 오후 5시, 서머타임 기간엔 오후 4시)에 다시 채워져요.</p>
         <p class="small muted">${dateTime(Date.parse(u.at))} 기준 (${ago(Date.parse(u.at))}) · 숫자는 몇 분 늦게 반영될 수 있어요 · 막대는 70%부터 주황, 90%부터 빨강</p></div>
 
-      ${r2Box ? html`<section class="box"><div class="box-head"><h2>R2 파일 저장소</h2><span class="desc">마켓 영상·사진과 판매 도안 PDF가 저장되는 곳(coordi-media). 무료 10GB, 넘으면 1GB당 월 약 $0.015 · 내려받기 트래픽은 무료</span>
+      ${r2Box ? html`<section class="box"><div class="box-head"><h2>R2 파일 저장소</h2><span class="desc">마켓 영상·사진, 판매 도안 PDF, 사용자 도안 PDF 백업이 저장되는 곳(coordi-media). 무료 10GB, 넘으면 1GB당 월 약 $0.015 · 내려받기 트래픽은 무료</span>
         <div class="right"><a class="btn btn-tertiary btn-sm" href="${CF_DASH}/r2/default/buckets/coordi-media" target="_blank" rel="noopener">R2 ${icon('external')}</a></div></div>
         <div class="box-body rbody">${r2Box}</div></section>` : ''}
 
