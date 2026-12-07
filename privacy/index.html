@@ -14,7 +14,7 @@
   <nav class="links"><a href="#en">English ↓</a><a href="/support/">고객 지원</a><a href="/delete-account/">계정 삭제</a></nav>
 
   <h1>개인정보 처리방침</h1>
-  <p class="meta">시행일: 2026년 12월 6일 · 이전 방침(2026년 11월 9일)을 대신해요</p>
+  <p class="meta">시행일: 2026년 12월 14일 · 이전 방침(2026년 12월 6일)을 대신해요 · 바뀐 점: 웹 결제 대행사(토스페이먼츠) 추가</p>
   <p>이 방침은 개발자 <b>sionhyeop</b>(이하 “코어디”)이 제공하는 코어디(Coordi) 앱 — <b>iOS 앱</b>(App Store)과 <b>Android 앱</b>(Google Play, 패키지 이름 <code>com.sionhyeop.knitcheck</code>) — 과 관련 웹사이트(coordi.dev)에 적용돼요.</p>
 
   <div class="summary">
@@ -22,7 +22,7 @@
       <li>로그인은 선택이에요. 로그인 없이 쓰면 데이터는 <b>기기 안에만</b> 저장돼요.</li>
       <li>내가 불러온 도안 PDF 파일은 <b>기기 안에만</b> 저장되고 서버로 보내지 않아요. (마켓에 판매하려고 직접 올린 도안 파일은 예외예요.)</li>
       <li>개인정보를 <b>판매하지 않고</b>, 광고를 보여 주지 않으며, <b>광고 식별자를 수집하지 않아요</b>.</li>
-      <li>결제는 Apple·Google이 처리해요. 코어디는 <b>카드 정보를 받지 않아요</b>.</li>
+      <li>결제는 앱에서는 Apple·Google이, 웹(coordi.dev)에서는 토스페이먼츠가 처리해요. 코어디는 <b>카드 정보를 받지 않아요</b>.</li>
       <li>앱에서 <b>계정 삭제</b>를 누르면 계정과 데이터가 바로 삭제돼요. 법으로 보관해야 하는 결제 기록만 남아요.</li>
     </ul>
   </div>
@@ -37,7 +37,7 @@
       <tr><th>판매자 정보 (크리에이터)</th><td>연락용 이메일, 판매자 유형(개인·사업자), 상호, 정산 계좌(은행·계좌번호·예금주)</td><td>판매 대금 정산, 세금 처리, 연락 (공개되지 않아요)</td></tr>
       <tr><th>게시물 (크리에이터)</th><td>올린 영상·사진·도안 PDF 파일, 제목·설명·가격 등 상품 정보, TikTok·YouTube 영상 링크</td><td>마켓 상품 게시와 판매. 영상·사진·상품 정보는 공개되고, 도안 파일은 구매한 사람만 받을 수 있어요</td></tr>
       <tr><th>이용 기록</th><td>좋아요, 게시물 조회, 구매 기록(상품·금액·시각·환불 여부), 쿠폰 사용 기록</td><td>구매한 도안 제공, 인기순 정렬, 판매자 통계, 정산, 부정 이용 방지</td></tr>
-      <tr><th>결제</th><td>Apple·Google이 준 거래 ID 또는 구매 토큰, 상품 ID, 구독 기간·상태</td><td>결제가 진짜인지 스토어에 확인, Pro 이용권과 구매 도안 제공, 환불 반영. <b>카드번호 등 결제수단 정보는 받지 않아요</b></td></tr>
+      <tr><th>결제</th><td>Apple·Google이 준 거래 ID 또는 구매 토큰, 상품 ID, 구독 기간·상태. 웹 결제는 토스페이먼츠가 준 결제 키, 주문 번호, 금액, 결제 수단 종류(예: 카드)</td><td>결제가 진짜인지 스토어에 확인, Pro 이용권과 구매 도안 제공, 환불 반영. <b>카드번호 등 결제수단 정보는 받지 않아요</b></td></tr>
       <tr><th>문의·신고</th><td>문의하기로 보낸 메시지, 게시물 신고 사유와 내용</td><td>문의 답변, 신고 처리와 콘텐츠 관리</td></tr>
       <tr><th>이용 통계</th><td>Google Analytics for Firebase가 수집하는 앱 사용 정보: 본 화면, 기능 사용 이벤트(예: 도안 열기, 좋아요), 앱 인스턴스 ID, 기기 종류, OS·앱 버전, 언어, 대략적 지역(IP로 추정한 국가·도시)</td><td>서비스 개선과 오류 파악. <b>도안 이름이나 내용은 보내지 않고</b>, 광고 식별자(IDFA·광고 ID)는 수집하지 않아요</td></tr>
       <tr><th>자동 생성 정보</th><td>로그인·서버 요청 시 IP 주소, 기기·SDK 정보</td><td>보안, 악용 방지 (Firebase Authentication·Cloudflare가 처리)</td></tr>
@@ -74,6 +74,7 @@
       <tr><th>Google LLC (미국 등)</th><td>Firebase Authentication(로그인: 계정 정보), Cloud Firestore(데이터 저장: 서울 리전), Google Analytics for Firebase(이용 통계), Google Play 결제</td><td>계정 삭제 또는 위 보관 기간까지</td></tr>
       <tr><th>Apple Inc. (미국)</th><td>Apple로 로그인(iOS), App Store 결제</td><td>Apple 정책에 따름</td></tr>
       <tr><th>Cloudflare, Inc. (미국 등)</th><td>마켓 영상·사진·도안 파일 저장(R2), 서버 처리(카카오 로그인 연결, 결제 확인, 쿠폰 확인, 파일 접근 권한 확인, 계정 삭제)</td><td>계정 삭제 시까지</td></tr>
+      <tr><th>토스페이먼츠 주식회사 (대한민국)</th><td>웹(coordi.dev) 결제 처리: 결제 수단 정보, 결제 금액·주문 정보</td><td>관련 법령과 토스페이먼츠 정책에 따름</td></tr>
       <tr><th>주식회사 카카오 (대한민국)</th><td>카카오 로그인(iOS): 회원번호, 닉네임</td><td>카카오 정책에 따름</td></tr>
     </tbody>
   </table></div>
@@ -109,14 +110,14 @@
 
   <section id="en" lang="en">
     <h1>Privacy Policy</h1>
-    <p class="meta">Effective: December 6, 2026 · replaces the policy of November 9, 2026</p>
+    <p class="meta">Effective: December 14, 2026 · replaces the policy of December 6, 2026 · change: Toss Payments added for web payments</p>
     <p>This policy covers the Coordi app by developer <b>sionhyeop</b> (“Coordi”): the <b>iOS app</b> (App Store), the <b>Android app</b> (Google Play, package <code>com.sionhyeop.knitcheck</code>) and the website coordi.dev.</p>
     <div class="summary">
       <ul>
         <li>Signing in is optional. Without an account your data stays <b>on your device</b>.</li>
         <li>Pattern PDFs you open stay <b>on your device</b> and are never uploaded (except pattern files creators upload to sell in the marketplace).</li>
         <li>We <b>never sell</b> your data, show no ads and <b>do not collect advertising IDs</b>.</li>
-        <li>Payments are handled by Apple and Google. We <b>never receive card details</b>.</li>
+        <li>Payments are handled by Apple and Google in the apps, and by Toss Payments on the web (coordi.dev). We <b>never receive card details</b>.</li>
         <li><b>Delete account</b> in the app deletes your account and data right away; only payment records the law requires us to keep remain.</li>
       </ul>
     </div>
@@ -129,7 +130,7 @@
       <li><b>Seller details</b> (creators): contact email, seller type (individual/business), business name, payout bank account — to pay creators and handle taxes; never shown publicly.</li>
       <li><b>Posts</b> (creators): uploaded videos, photos and pattern PDFs, product details, TikTok/YouTube links — public, except pattern files, which only buyers can download.</li>
       <li><b>Activity</b>: likes, views, purchases (item, price, time, refund status), coupon use — to deliver purchases, rank posts, show sellers their stats, pay sellers and prevent abuse.</li>
-      <li><b>Payments</b>: the transaction ID or purchase token, product and subscription status from Apple/Google — to verify purchases with the store; no card details.</li>
+      <li><b>Payments</b>: the transaction ID or purchase token, product and subscription status from Apple/Google, or for web payments the payment key, order number, amount and payment method type from Toss Payments — to verify purchases; no card details.</li>
       <li><b>Support and reports</b>: messages you send us and reports you file — to answer and moderate.</li>
       <li><b>Usage statistics</b>: Google Analytics for Firebase (screens, feature events, app instance ID, device type, OS/app version, language, approximate location from IP) — to improve the app. No pattern names or content, no advertising IDs.</li>
       <li><b>Technical data</b>: IP address and device/SDK details on sign-in and server requests — for security (Firebase Authentication, Cloudflare).</li>
@@ -152,7 +153,7 @@
     <p>We do not sell or provide personal data to third parties, except when required by law.</p>
 
     <h2>5. Service providers and international transfers</h2>
-    <p>Google LLC (USA and elsewhere: sign-in, Cloud Firestore in the Seoul region, Analytics, Google Play billing); Apple Inc. (USA: Sign in with Apple, App Store payments); Cloudflare, Inc. (USA and elsewhere: storage of marketplace videos, photos and pattern files; server tasks — Kakao sign-in, purchase and coupon checks, file access checks, account deletion); Kakao Corp. (Korea: Kakao sign-in on iOS). Data is sent encrypted over the network while you use the app. Embedded TikTok/YouTube videos play in those platforms’ players, which may process data under their own policies. You can use Coordi without an account to avoid transfers, without the marketplace, purchases or sync.</p>
+    <p>Google LLC (USA and elsewhere: sign-in, Cloud Firestore in the Seoul region, Analytics, Google Play billing); Apple Inc. (USA: Sign in with Apple, App Store payments); Cloudflare, Inc. (USA and elsewhere: storage of marketplace videos, photos and pattern files; server tasks — Kakao sign-in, purchase and coupon checks, file access checks, account deletion); Toss Payments Co., Ltd. (Korea: web payments on coordi.dev — payment method details, amount and order); Kakao Corp. (Korea: Kakao sign-in on iOS). Data is sent encrypted over the network while you use the app. Embedded TikTok/YouTube videos play in those platforms’ players, which may process data under their own policies. You can use Coordi without an account to avoid transfers, without the marketplace, purchases or sync.</p>
 
     <h2>6. Your rights</h2>
     <p>You can access, correct or delete your data, or ask us to stop processing it, at any time — edit your profile or delete your account in the app, or email us.</p>
