@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "file": "demo_lemon.pdf",
+      "name": {
+        "en": "Lemon Mittens",
+        "ko": "레몬 미튼",
+        "ja": "レモンのミトン",
+        "zh-Hant": "檸檬連指手套",
+        "vi": "Găng tay quả chanh",
+        "de": "Zitronen-Fäustlinge",
+        "fr": "Moufles citron",
+        "es": "Manoplas de limón",
+        "it": "Muffole al limone"
+      },
+      "pages": 1,
+      "charts": [
+        {
+          "pageIndex": 0,
+          "label": "Back of hand",
+          "stitches": 31,
+          "rows": 38,
+          "firstRow": 1
+        }
+      ]
+    },
+    {
+      "file": "demo_snowflake.pdf",
+      "name": {
+        "en": "Snowflake Beanie",
+        "ko": "눈꽃 비니",
+        "ja": "雪の結晶のニット帽",
+        "zh-Hant": "雪花毛帽",
+        "vi": "Mũ len bông tuyết",
+        "de": "Schneeflocken-Mütze",
+        "fr": "Bonnet flocons",
+        "es": "Gorro copo de nieve",
+        "it": "Berretto fiocco di neve"
+      },
+      "pages": 1,
+      "charts": [
+        {
+          "pageIndex": 0,
+          "label": "Colourwork band",
+          "stitches": 35,
+          "rows": 33,
+          "firstRow": 1
+        }
+      ]
+    },
+    {
+      "file": "demo_heart.pdf",
+      "name": {
+        "en": "Heart Pocket Cardigan",
+        "ko": "하트 포켓 가디건",
+        "ja": "ハートポケットのカーディガン",
+        "zh-Hant": "愛心口袋開襟衫",
+        "vi": "Áo cardigan túi tim",
+        "de": "Cardigan mit Herztasche",
+        "fr": "Gilet poche cœur",
+        "es": "Rebeca bolsillo corazón",
+        "it": "Cardigan con taschino a cuore"
+      },
+      "pages": 2,
+      "charts": [
+        {
+          "pageIndex": 0,
+          "label": "Pocket",
+          "stitches": 25,
+          "rows": 30,
+          "firstRow": 1
+        },
+        {
+          "pageIndex": 0,
+          "label": "Sleeve panel",
+          "stitches": 19,
+          "rows": 30,
+          "firstRow": 1
+        },
+        {
+          "pageIndex": 1,
+          "label": "Yoke",
+          "stitches": 41,
+          "rows": 40,
+          "firstRow": 31
+        }
+      ]
+    },
+    {
+      "file": "demo_tulip.pdf",
+      "name": {
+        "en": "Tulip Socks",
+        "ko": "튤립 양말",
+        "ja": "チューリップの靴下",
+        "zh-Hant": "鬱金香毛襪",
+        "vi": "Tất hoa tulip",
+        "de": "Tulpen-Socken",
+        "fr": "Chaussettes tulipes",
+        "es": "Calcetines de tulipanes",
+        "it": "Calzini con tulipani"
+      },
+      "pages": 1,
+      "charts": [
+        {
+          "pageIndex": 0,
+          "label": "Leg",
+          "stitches": 29,
+          "rows": 44,
+          "firstRow": 1
+        }
+      ]
+    },
+    {
+      "file": "demo_vest.pdf",
+      "name": {
+        "en": "V-neck Vest Front",
+        "ko": "브이넥 조끼 앞판",
+        "ja": "Vネックベストの前身頃",
+        "zh-Hant": "V 領背心前片",
+        "vi": "Thân trước áo gilê cổ V",
+        "de": "V-Ausschnitt-Weste, Vorderteil",
+        "fr": "Devant de gilet col V",
+        "es": "Delantero de chaleco de pico",
+        "it": "Davanti del gilet con scollo a V"
+      },
+      "demo": false,
+      "dense": true,
+      "pages": 1,
+      "charts": [
+        {
+          "pageIndex": 0,
+          "label": "Front",
+          "stitches": 47,
+          "rows": 72,
+          "firstRow": 1,
+          "shaped": true
+        }
+      ]
+    }
+  ]
+}

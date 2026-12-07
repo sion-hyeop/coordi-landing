@@ -1,24 +1,33 @@
 // 정산: every creator's paid sales, month by month.
-//   판매가 − 부가세(1/11) − 스토어 수수료 − 플랫폼 수수료 = 정산 대상 → 개인 판매자는 원천징수(3.3%)를 뺀 금액을 지급
+//   판매가 − 부가세(1/11) − 결제 수수료 − 플랫폼 수수료 = 정산 대상 → 개인 판매자는 원천징수(3.3%)를 뺀 금액을 지급
+//   결제 수수료: 앱(애플·구글) 판매는 스토어 수수료, 웹(coordi.dev, 토스페이먼츠) 판매는 웹 결제 수수료
 // A month is paid on the pay day of the next month once the unpaid total reaches the minimum;
 // less carries over. "지급 완료 처리" records the payout in settlements/{uid}_{yyyy-mm}.
 // The same arithmetic runs in the app (core-d: mobile/lib/services/settlement.dart).
 import { html, raw, num, won, dateTime, badge, loading, empty, errorBox, toast, dialog, shortId, $, $$ } from '../ui.js';
 import { ms, dropTest } from '../data.js';
 
-const DEFAULTS = { storeFeePct: 15, platformFeePct: 10, withholdPct: 3.3, minPayout: 10000, payDay: 15 };
+const DEFAULTS = { storeFeePct: 15, webFeePct: 3.4, platformFeePct: 10, withholdPct: 3.3, minPayout: 10000, payDay: 15 };
 const monthOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
 export function compute(sales, records, policy, individual, nowMonth) {
   const by = {};
-  for (const s of sales) { const m = (by[monthOf(ms(s.at))] ||= { month: monthOf(ms(s.at)), count: 0, gross: 0 }); m.count++; m.gross += s.price; }
-  by[nowMonth] ||= { month: nowMonth, count: 0, gross: 0 };
+  for (const s of sales) {
+    const m = (by[monthOf(ms(s.at))] ||= { month: monthOf(ms(s.at)), count: 0, gross: 0, grossWeb: 0 });
+    m.count++; m.gross += s.price;
+    if (s.platform === 'web') m.grossWeb += s.price; // sold on the web: card fee instead of the store's
+  }
+  by[nowMonth] ||= { month: nowMonth, count: 0, gross: 0, grossWeb: 0 };
+  const webPct = policy.webFeePct ?? DEFAULTS.webFeePct;
   const paid = new Map(records.map((r) => [r.month, r]));
   let carry = 0;
   return Object.values(by).sort((a, b) => a.month.localeCompare(b.month)).map((m) => {
-    m.vat = Math.round(m.gross / 11);
+    // the same split as the app (settlement.dart): VAT and the payment fee per channel
+    const grossApp = m.gross - m.grossWeb;
+    const vatApp = Math.round(grossApp / 11), vatWeb = Math.round(m.grossWeb / 11);
+    m.vat = vatApp + vatWeb;
     const supply = m.gross - m.vat;
-    m.storeFee = Math.round(supply * policy.storeFeePct / 100);
+    m.storeFee = Math.round((grossApp - vatApp) * policy.storeFeePct / 100) + Math.round((m.grossWeb - vatWeb) * webPct / 100);
     const afterStore = supply - m.storeFee;
     m.platformFee = Math.round(afterStore * policy.platformFeePct / 100);
     m.fee = m.vat + m.storeFee + m.platformFee;
@@ -55,7 +64,7 @@ function guide(policy) {
         <div class="sg-flow">
           ${node('구매자', '앱에서 도안 결제', '애플/구글 결제창 · 카드는 스토어가 처리')}
           <span class="sg-arrow" aria-hidden="true">→</span>
-          ${node('애플 · 구글', '부가세와 스토어 수수료를 떼고 보관', `수수료 ${policy.storeFeePct}% · 한 달씩 모아 지급`)}
+          ${node('애플 · 구글 / 토스페이먼츠', '부가세와 결제 수수료를 떼고 보관', `앱 ${policy.storeFeePct}% · 웹 카드 ${policy.webFeePct ?? DEFAULTS.webFeePct}%`)}
           <span class="sg-arrow" aria-hidden="true">→</span>
           ${node('코디 (회사 계좌)', '플랫폼 수수료를 떼고 판매자별로 나눔', `수수료 ${policy.platformFeePct}% · 이 화면에서 계산`)}
           <span class="sg-arrow" aria-hidden="true">→</span>
@@ -204,11 +213,12 @@ export function render(el, params, ctx) {
                 <button class="btn btn-tertiary btn-sm" data-act="acct" data-uid="${r.p.id}" type="button">계좌 보기</button>
                 <button class="btn btn-primary btn-sm" data-act="pay" data-uid="${r.p.id}" type="button" ${r.due ? '' : raw('disabled')}>지급 완료 처리</button></div></td></tr>`)}</tbody></table>`
             : empty('아직 정산할 판매가 없어요', '유료 도안이 팔리면 여기에 나타나요', 'inbox')}</div>
-          <div class="box-foot">개인 판매자는 원천징수 ${policy.withholdPct}%를 뺀 금액이 지급액이에요. 사업자 판매자는 세금 없이 계산돼요. 판매가에서 부가세(1/11)를 먼저 빼고 스토어·플랫폼 수수료를 계산해요. 환불된 판매는 빠져요. 이미 지급한 달의 판매가 나중에 환불되면 빨간 배지로 표시돼요(자동 차감은 아직 없어요).${ctx.includeTest() ? ' 지금은 테스트 결제도 포함해 보여요.' : ''}</div></section>
+          <div class="box-foot">개인 판매자는 원천징수 ${policy.withholdPct}%를 뺀 금액이 지급액이에요. 사업자 판매자는 세금 없이 계산돼요. 판매가에서 부가세(1/11)를 먼저 빼고 결제 수수료(앱 판매는 스토어 ${policy.storeFeePct}%, 웹 판매는 ${policy.webFeePct ?? DEFAULTS.webFeePct}%)와 플랫폼 수수료를 계산해요. 환불된 판매는 빠져요. 이미 지급한 달의 판매가 나중에 환불되면 빨간 배지로 표시돼요(자동 차감은 아직 없어요).${ctx.includeTest() ? ' 지금은 테스트 결제도 포함해 보여요.' : ''}</div></section>
 
         <section class="box"><div class="box-head"><h2>정산 규칙</h2><span class="desc">바꾸면 앱 판매자 센터의 안내와 계산에 바로 반영돼요.</span></div>
           <form class="box-body" id="pf"><div class="filters" style="background:none;border:0;padding:0">
             <label class="field"><span class="field-label">스토어 수수료 (%)</span><input class="input" name="store" type="number" step="0.1" min="0" max="50" value="${policy.storeFeePct}" style="width:130px"></label>
+            <label class="field"><span class="field-label">웹 결제 수수료 (%)</span><input class="input" name="web" type="number" step="0.1" min="0" max="50" value="${policy.webFeePct ?? DEFAULTS.webFeePct}" style="width:130px"></label>
             <label class="field"><span class="field-label">플랫폼 수수료 (%)</span><input class="input" name="plat" type="number" step="0.1" min="0" max="50" value="${policy.platformFeePct}" style="width:130px"></label>
             <label class="field"><span class="field-label">원천징수 (%) 개인</span><input class="input" name="tax" type="number" step="0.1" min="0" max="30" value="${policy.withholdPct}" style="width:130px"></label>
             <label class="field"><span class="field-label">최소 지급액 (원)</span><input class="input" name="min" type="number" min="0" step="1000" value="${policy.minPayout}" style="width:150px"></label>
@@ -227,7 +237,7 @@ export function render(el, params, ctx) {
     function wire(rows) {
       $('#pf', el).addEventListener('submit', async (e) => {
         e.preventDefault(); const f = e.target;
-        const next = { storeFeePct: Number(f.store.value) || 0, platformFeePct: Number(f.plat.value) || 0, withholdPct: Number(f.tax.value) || 0,
+        const next = { storeFeePct: Number(f.store.value) || 0, webFeePct: Number(f.web.value) || 0, platformFeePct: Number(f.plat.value) || 0, withholdPct: Number(f.tax.value) || 0,
           minPayout: Math.max(0, Number(f.min.value) || 0), payDay: Math.min(28, Math.max(1, Number(f.day.value) || 15)) };
         try { await ctx.api.saveSettlementPolicy(next); policy = next; toast('저장했어요'); draw(); } catch (err) { toast(`저장하지 못했어요: ${err.message || err.code}`, 'err'); }
       });

@@ -1,0 +1,11 @@
+// about.coordi.dev — the landing page (about/), served by Cloudflare as static files.
+// coordi.dev itself (the web app, admin/, privacy/ …) is GitHub Pages; this file only deploys about/.
+//   npx wrangler deploy        (CLOUDFLARE_ACCOUNT_ID=94f8aa917eca4f7e634ae0f00f0210c2)
+{
+  "name": "coordi-about",
+  "account_id": "94f8aa917eca4f7e634ae0f00f0210c2",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./about" },
+  "routes": [{ "pattern": "about.coordi.dev", "custom_domain": true }],
+  "workers_dev": true
+}

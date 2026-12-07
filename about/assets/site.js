@@ -16,7 +16,7 @@
       eyebrow: 'Knitting pattern reader',
       heroTitle: 'Open a pattern.<br>We count the <em>rows & stitches</em>.',
       heroLead: 'Coordi finds the charts in your PDF pattern and reads how many stitches every row has. Tap a row when it’s knitted and see exactly how far along you are.',
-      heroFine: 'iPhone · iPad · Android · Free',
+      heroFine: 'iPhone · iPad · Android · Web · Free',
       demoTitle: 'Lumi Cardigan', demoPage: 'p. 3', demoNextIdle: 'Reading the chart…',
       recTitle: 'Charts, read for you',
       recBody: 'Just open the PDF. Coordi finds the chart on every page, reads the grid and lists each row with its stitch count — dense charts and shaped fronts and sleeves too.',
@@ -39,7 +39,7 @@
       ex3: 'On every device', ex3s: 'Sign in with Apple, Google or Kakao to sync',
       ex4: '10 languages', ex4s: 'English · 한국어 · 日本語 · 繁體中文 …',
       dlTitle: 'Check off today’s first row', dlBody: 'Free to download.',
-      privacy: 'Privacy', support: 'Support',
+      privacy: 'Privacy', support: 'Support', storeWebSmall: 'NO INSTALL', storeWeb: 'Use on the web',
       storeAppleSmall: 'Download on the', storeGoogleSmall: 'GET IT ON',
     },
   };

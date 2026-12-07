@@ -1,8 +1,13 @@
 # coordi.dev
 
-Coordi(코어디) 앱 소개 페이지. GitHub Pages(main 브랜치 루트) + 도메인 coordi.dev(Cloudflare DNS, DNS only).
+| 주소 | 내용 | 배포 |
+|---|---|---|
+| **coordi.dev** | 코어디 웹 서비스 (Flutter 웹 앱: 도안 인식·단 체크·마켓·웹 결제). 루트의 `index.html`, `main.dart.js`, `flutter*.js`, `assets/`, `icons/`, `manifest.json`, `version.json`, `favicon.png` | core-d `mobile/tool/deploy_web.sh`가 빌드해서 복사 → 이 저장소 push (GitHub Pages, main 루트) |
+| coordi.dev/admin/ | 관리자 화면 (`admin/`, 자세한 내용은 `admin/README.md`) | push |
+| coordi.dev/privacy/ · /support/ · /delete-account/ | 정책·지원 페이지 (스토어 등록 주소라 그대로 둬요). 공용 아이콘은 `static/` | push |
+| coordi.dev/app/ | 예전 웹 앱 주소 → `/`로 이동 | push |
+| **about.coordi.dev** | 소개(랜딩) 페이지 (`about/`): 한국어/English, 스토어·웹 버튼 | `npx wrangler deploy` (Cloudflare Workers 정적 파일, `wrangler.jsonc`) |
 
-- `index.html`, `assets/`: 소개 페이지. 한국어/English(브라우저 언어로 자동, 오른쪽 위 버튼으로 전환). 데모 차트는 코드로 만든 무늬예요(실제 판매 도안 없음).
-- `admin/`: 관리자 화면(GA 인사이트, 마켓 콘텐츠, 사용자별 현황, 문의 답변, 디자인 시안). Google 로그인 + Firestore 보안 규칙으로 관리자만 데이터를 봐요. 자세한 내용은 `admin/README.md`. 검색엔진에는 noindex.
+도메인: Cloudflare DNS. coordi.dev → GitHub Pages(DNS only), about.coordi.dev → Cloudflare(커스텀 도메인, 자동 생성).
 
-로컬에서 보기: `python3 -m http.server 8000` → <http://localhost:8000>
+로컬에서 보기: `python3 -m http.server 8000` → <http://localhost:8000> (웹 앱), <http://localhost:8000/about/> (소개)

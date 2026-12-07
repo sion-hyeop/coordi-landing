@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coordi 코어디 — 뜨개 도안 자동 인식 · 단 체크</title>
+<meta name="description" content="PDF 뜨개 도안을 열면 차트를 자동으로 찾아 단과 코를 세고, 뜬 만큼 진행률을 보여주는 앱. iPhone · iPad · Android.">
+<meta name="theme-color" content="#FBF8F3">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://about.coordi.dev/">
+<meta property="og:title" content="Coordi 코어디 — 뜨개 도안 자동 인식 · 단 체크">
+<meta property="og:description" content="도안을 열면 단과 코를 세어 주고, 지금 몇 % 떴는지 알려줘요.">
+<meta property="og:image" content="https://about.coordi.dev/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-itunes-app" content="app-id=6832336699">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="./"><img src="assets/icon.png" alt="" width="32" height="32"><span>Coordi</span></a>
+  <nav class="nav-links">
+    <a href="#recognize" data-i18n="navRecognize">도안 인식</a>
+    <a href="#progress" data-i18n="navProgress">진행률</a>
+    <a href="#count" data-i18n="navCount">코·단 세기</a>
+    <a href="#ink" data-i18n="navInk">필기</a>
+  </nav>
+  <div class="nav-right">
+    <button class="lang" type="button" id="lang" aria-label="Language">EN</button>
+    <a class="nav-cta" href="#download" data-i18n="navDownload">다운로드</a>
+  </div>
+</header>
+
+<main>
+  <!-- hero -->
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow" data-i18n="eyebrow">뜨개 도안 리더</p>
+      <h1 data-i18n-html="heroTitle">도안을 열면<br><em>단과 코</em>를 세어 줘요</h1>
+      <p class="lead" data-i18n="heroLead">PDF 도안 속 차트를 자동으로 찾아 단마다 몇 코인지 읽어 둬요. 뜬 단을 누르기만 하면 지금 몇 %까지 왔는지 바로 보여요.</p>
+      <div class="stores" data-stores></div>
+      <p class="fine" data-i18n="heroFine">iPhone · iPad · Android · 웹 · 무료</p>
+    </div>
+    <div class="hero-demo">
+      <div class="phone" aria-hidden="true">
+        <div class="ph-top">
+          <span class="ph-back">‹</span>
+          <span class="ph-title" data-i18n="demoTitle">루미 카디건</span>
+        </div>
+        <div class="ph-prog">
+          <span class="ph-page" data-i18n="demoPage">3쪽</span>
+          <span class="bar"><i id="heroBar"></i></span>
+          <b id="heroPct">0%</b>
+        </div>
+        <div class="ph-nums" id="heroNums">&nbsp;</div>
+        <div class="ph-chart"><svg id="heroChart"></svg><span class="chip" id="heroChip"></span></div>
+        <div class="ph-bottom">
+          <span class="ph-tool">▦</span><span class="ph-tool">↶</span>
+          <span class="ph-next" id="heroNext">✓ <b data-i18n="demoNextIdle">차트 찾는 중…</b></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. recognition -->
+  <section class="feature" id="recognize">
+    <div class="feature-text">
+      <p class="num">01</p>
+      <h2 data-i18n="recTitle">도안 자동 인식</h2>
+      <p data-i18n="recBody">도안 PDF를 열기만 하세요. 페이지마다 차트를 찾아내고, 격자를 읽어 단 번호와 단마다의 코 수까지 정리해 둬요. 칸이 촘촘한 차트도, 모양이 들어간 앞판·소매 차트도 읽어요.</p>
+      <ol class="steps">
+        <li><b data-i18n="recStep1">PDF 열기</b><span data-i18n="recStep1s">파일 앱·메일·카톡에서 공유하거나 '도안 추가'</span></li>
+        <li><b data-i18n="recStep2">차트 찾기</b><span data-i18n="recStep2s">페이지에서 격자를 찾아 차트 영역을 표시</span></li>
+        <li><b data-i18n="recStep3">단·코 정리</b><span data-i18n="recStep3s">단 번호와 단마다 코 수를 자동으로</span></li>
+      </ol>
+      <p class="note" data-i18n="recNote">도안 파일은 서버에 올리지 않아요. 인식은 기기 안에서 해요.</p>
+    </div>
+    <div class="feature-demo card">
+      <div class="scan-page">
+        <div class="scan-lines"><i></i><i></i><i></i></div>
+        <svg id="recChart"></svg>
+        <div class="scan-beam" id="recBeam"></div>
+      </div>
+      <div class="rec-result" id="recResult">
+        <span><b id="recRows">0</b><small data-i18n="unitRows">단</small></span>
+        <span><b id="recCols">0</b><small data-i18n="unitSts">코</small></span>
+        <span><b id="recSts">0</b><small data-i18n="unitTotal">총 코</small></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. progress (interactive) -->
+  <section class="feature flip" id="progress">
+    <div class="feature-text">
+      <p class="num">02</p>
+      <h2 data-i18n="proTitle">누르면 체크, 바로 보이는 진행률</h2>
+      <p data-i18n="proBody">뜬 단을 한 번 누르면 노랗게 칠해져요. 다음에 뜰 단은 주황 네모로 알려 주고, 네모를 꾹 잡아 끌면 여러 단을 한 번에 채울 수 있어요. 코 수를 다 알고 있으니 진행률도 정확해요.</p>
+      <ul class="bullets">
+        <li data-i18n="proB1">쪽마다 완료한 단 · 코와 %</li>
+        <li data-i18n="proB2">'N단 완료' 버튼 하나로 다음 단 체크</li>
+        <li data-i18n="proB3">iPhone · iPad · Android 어디서든 이어서</li>
+      </ul>
+    </div>
+    <div class="feature-demo card try">
+      <div class="try-head">
+        <span class="try-label" data-i18n="tryLabel">직접 눌러 보세요</span>
+        <span class="try-prog"><span class="bar"><i id="tryBar"></i></span><b id="tryPct">0%</b></span>
+      </div>
+      <svg id="tryChart" class="tappable"></svg>
+      <div class="try-foot">
+        <span id="tryNums"></span>
+        <button type="button" class="try-next" id="tryNext"></button>
+      </div>
+      <p class="try-hint" data-i18n="tryHint">단을 누르거나, 주황 네모를 위로 끌어 보세요</p>
+    </div>
+  </section>
+
+  <!-- 3. counting -->
+  <section class="feature" id="count">
+    <div class="feature-text">
+      <p class="num">03</p>
+      <h2 data-i18n="cntTitle">코·단 세기</h2>
+      <p data-i18n="cntBody">"여기서 몇 코 더 가야 하지?" 칸을 누른 채 옆으로 밀면 코를, 위아래로 밀면 단을 세어 줘요. 손가락으로 칸을 짚어 가며 셀 필요가 없어요.</p>
+    </div>
+    <div class="feature-demo card">
+      <svg id="cntChart"></svg>
+    </div>
+  </section>
+
+  <!-- 4. ink -->
+  <section class="feature flip" id="ink">
+    <div class="feature-text">
+      <p class="num">04</p>
+      <h2 data-i18n="inkTitle">도안 위에 필기</h2>
+      <p data-i18n="inkBody">애플펜슬이나 손가락으로 도안에 바로 메모하세요. 선을 긋고 끝에서 잠깐 누르고 있으면 반듯한 직선이 되고, 형광펜은 글자 뒤로 칠해져 글씨가 그대로 보여요.</p>
+      <ul class="bullets">
+        <li data-i18n="inkB1">펜 · 형광펜 · 지우개, 원하는 색</li>
+        <li data-i18n="inkB2">꾹 누르면 직선</li>
+        <li data-i18n="inkB3">필기도 다른 기기와 동기화</li>
+      </ul>
+    </div>
+    <div class="feature-demo card ink-card">
+      <svg id="inkSvg" viewBox="0 0 360 240"></svg>
+    </div>
+  </section>
+
+  <!-- small features -->
+  <section class="extras">
+    <div class="extra"><b data-i18n="ex1">QR·링크 열기</b><span data-i18n="ex1s">도안에 인쇄된 QR 코드와 링크를 눌러서 바로</span></div>
+    <div class="extra"><b data-i18n="ex2">뜨개 기록</b><span data-i18n="ex2s">시작한 날, 실, 바늘 호수, 게이지</span></div>
+    <div class="extra"><b data-i18n="ex3">어디서나 이어서</b><span data-i18n="ex3s">카카오 · Apple · Google 로그인으로 동기화</span></div>
+    <div class="extra"><b data-i18n="ex4">10개 언어</b><span data-i18n="ex4s">한국어 · English · 日本語 · 繁體中文 …</span></div>
+  </section>
+
+  <!-- download -->
+  <section class="download" id="download">
+    <img src="assets/icon.png" alt="Coordi" width="96" height="96">
+    <h2 data-i18n="dlTitle">오늘 뜨는 단부터 체크해 보세요</h2>
+    <p data-i18n="dlBody">무료로 받을 수 있어요.</p>
+    <div class="stores" data-stores></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>© 2026 Coordi</span>
+  <a href="https://coordi.dev/privacy/" data-i18n="privacy">개인정보 처리방침</a>
+  <a href="https://coordi.dev/support/" data-i18n="support">고객 지원</a>
+</footer>
+
+<template id="storesTpl">
+  <a class="store" href="https://apps.apple.com/app/id6832336699" target="_blank" rel="noopener">
+    <svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+    <span><small data-i18n="storeAppleSmall">Download on the</small><b>App Store</b></span>
+  </a>
+  <a class="store" href="https://play.google.com/store/apps/details?id=com.sionhyeop.knitcheck" target="_blank" rel="noopener">
+    <svg viewBox="0 0 512 512" aria-hidden="true"><path fill="#34A853" d="M48 59c-5 5-8 13-8 23v348c0 10 3 18 8 23l2 2 195-195v-4L50 57z"/><path fill="#FBBC04" d="M310 321l-65-65v-4l65-65 2 1 77 44c22 12 22 33 0 45l-77 44z"/><path fill="#EA4335" d="M312 320l-67-66L48 453c7 8 19 9 33 1l231-134"/><path fill="#4285F4" d="M312 188L81 57c-14-8-26-7-33 1l197 197z"/></svg>
+    <span><small data-i18n="storeGoogleSmall">GET IT ON</small><b>Google Play</b></span>
+  </a>
+  <!-- the service itself: coordi.dev runs the app in the browser -->
+  <a class="store" href="https://coordi.dev/">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
+    <span><small data-i18n="storeWebSmall">설치 없이 바로</small><b data-i18n="storeWeb">웹에서 쓰기</b></span>
+  </a>
+</template>
+
+<script src="assets/site.js"></script>
+</body>
+</html>
