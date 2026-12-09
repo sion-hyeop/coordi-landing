@@ -20,9 +20,6 @@ const MENU = [
   { group: '개요', id: 'overview', items: [
     { key: 'dashboard', label: '대시보드 · GA 인사이트', icon: 'chart', view: dashboard, desc: 'Google 애널리틱스로 본 앱 사용 흐름과 인사이트예요.' },
   ] },
-  { group: '기획', id: 'planning', items: [
-    { key: 'plans', label: '기획 문서', icon: 'slides', view: plans, desc: '날짜별로 쌓인 기획 슬라이드를 웹에서 바로 봐요.' },
-  ] },
   { group: '마켓', id: 'market', items: [
     { key: 'content', label: '마켓플레이스 콘텐츠', icon: 'grid', view: content, desc: '마켓에 올라온 게시물을 고치거나 숨겨요.' },
     { key: 'users', label: '사용자별 현황', icon: 'users', view: users, desc: '사용자마다 조회·좋아요·구매 현황을 봐요.' },
@@ -38,6 +35,9 @@ const MENU = [
     { key: 'resources', label: '리소스 사용량', icon: 'gauge', view: resources, desc: 'Firebase·Cloudflare·GA 무료 한도를 오늘 얼마나 썼는지 개발자용으로 모아 봐요.' },
     { key: 'designs', label: '디자인 시안', icon: 'phone', view: designs, desc: '앱 화면 디자인 시안을 비교해요.' },
     { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
+  ] },
+  { group: '기획', id: 'planning', items: [
+    { key: 'plans', label: '기획 문서', icon: 'slides', view: plans, desc: '날짜별로 쌓인 기획 슬라이드를 웹에서 바로 봐요.' },
   ] },
 ];
 const FOLD_KEY = 'coordi-admin-side-closed';
