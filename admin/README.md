@@ -20,7 +20,7 @@
 | `gate.js` | 디자인 시안 페이지(`current/` 등)의 로그인 확인 |
 | `current/`, `a/`, `b/`, `c/`, `shared/` | 앱 디자인 시안 (아래 참고) |
 
-주소는 해시 라우팅이에요: `#/dashboard`, `#/content`, `#/content/{postId}`, `#/users`, `#/users/{uid}`, `#/inquiries`, `#/inquiries/{id}`, `#/designs`, `#/designs/{current|a|b|c}`.
+주소는 해시 라우팅이에요: `#/dashboard`, `#/content`, `#/content/{postId}`, `#/users`, `#/users/{uid}`, `#/inquiries`, `#/inquiries/{id}`, `#/designs`, `#/designs/{current|a|b|c}`, `#/plans`, `#/plans/{id}`.
 
 ## 로그인과 권한
 
@@ -86,3 +86,10 @@ GA → 관리 → 데이터 표시 → 맞춤 정의 → **맞춤 측정기준 �
 
 - `?preview=1` (localhost에서만 동작): Firebase 없이 가짜 데이터로 모든 화면을 보여요. 수정·숨김·답변도 메모리에서 동작해요.
 - `?preview=signin`, `?preview=denied`: 로그인 화면, 권한 없음 화면.
+
+## 기획 문서
+
+- 날짜별 기획 슬라이드(HTML)를 목록으로 보여 주고, 누르면 그 자리에서 슬라이드를 넘겨 봐요. [전체 화면]도 있어요.
+- 문서 파일은 이 공개 저장소에 두지 않아요. 비공개 앱 저장소의 `plans/`에서 만들고 `python3 plans/publish.py --upload`로 R2(`plans/`)에 올려요.
+- 미디어 Worker의 `GET /admin/plans`, `GET /admin/plans/{id}`가 관리자 토큰을 확인한 뒤에만 내려 줘요.
+- 슬라이드는 `sandbox="allow-scripts"` iframe에서 열려서, 안에 들어 있는 AI 생성 HTML이 관리자 화면에 접근하지 못해요.

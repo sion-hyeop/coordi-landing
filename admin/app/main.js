@@ -13,11 +13,15 @@ import * as versions from './views/versions.js';
 import * as promos from './views/promos.js';
 import * as settlements from './views/settlements.js';
 import * as resources from './views/resources.js';
+import * as plans from './views/plans.js';
 
 // Sidebar groups (each folds open/closed; the state is remembered per browser).
 const MENU = [
   { group: '개요', id: 'overview', items: [
     { key: 'dashboard', label: '대시보드 · GA 인사이트', icon: 'chart', view: dashboard, desc: 'Google 애널리틱스로 본 앱 사용 흐름과 인사이트예요.' },
+  ] },
+  { group: '기획', id: 'planning', items: [
+    { key: 'plans', label: '기획 문서', icon: 'slides', view: plans, desc: '날짜별로 쌓인 기획 슬라이드를 웹에서 바로 봐요.' },
   ] },
   { group: '마켓', id: 'market', items: [
     { key: 'content', label: '마켓플레이스 콘텐츠', icon: 'grid', view: content, desc: '마켓에 올라온 게시물을 고치거나 숨겨요.' },

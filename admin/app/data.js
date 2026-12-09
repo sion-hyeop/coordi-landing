@@ -107,6 +107,9 @@ export function firestoreApi({ F, db, auth }) {
     async listChangelog() { return (await all(['changelog'])).sort(byTimeDesc('at')); },
     /** 리소스 사용량: Firestore / Cloudflare / GA quotas through the media Worker. */
     async getUsage() { return (await media('GET', '/admin/usage')).json(); },
+    /** 기획 문서: planning decks in R2 (built and uploaded from the app repo, plans/publish.py). */
+    async listPlans() { return (await (await media('GET', '/admin/plans')).json()).plans || []; },
+    async getPlanHtml(id) { return (await media('GET', `/admin/plans/${encodeURIComponent(id)}`)).text(); },
     /** Korean one-line summaries by the media Worker's AI for commits that have none (up to 8). */
     async summarizeChangelog(ids) {
       const r = await fetch(`${MEDIA_BASE}/ai/changelog`, {
@@ -247,6 +250,14 @@ export function memoryApi(seed) {
       emit(); return later();
     },
     setInquiryStatus: (id, status) => { Object.assign(db.inquiries.find((q) => q.id === id), { status, updatedAt: now() }); emit(); return later(); },
+    listPlans: () => later(structuredClone(PREVIEW_PLANS)),
+    getPlanHtml: (id) => later(previewDeck(PREVIEW_PLANS.find((p) => p.id === id))),
     markInquiryRead: (id) => { const q = db.inquiries.find((x) => x.id === id); if (q && q.adminUnread) { q.adminUnread = false; setTimeout(emit, 0); } return later(); },
   };
 }
+
+// 기획 문서 in the preview: made-up entries and a two-slide stand-in deck (the real decks live in R2)
+const PREVIEW_PLANS = [
+  { id: '2026-12-09-1', date: '2026-12-09', round: 1, title: '예시 기획 문서', topics: ['안건 하나', '안건 둘'], summary: '미리보기용 예시예요.', slides: 2 },
+];
+const previewDeck = (p) => `<!doctype html><meta charset="utf-8"><style>body{margin:0;height:100vh;display:grid;place-items:center;background:#1c1c1e;font:600 28px sans-serif;color:#fff}</style><p>${p ? p.title : '없는 문서'} · 미리보기</p>`;

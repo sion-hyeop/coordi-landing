@@ -627,3 +627,18 @@ img { max-width: 100%; }
 .rcols .rmini { width: 56px; }
 .rcols .rweek th, .rcols .rweek td { padding-left: 10px; padding-right: 10px; }
 @media (max-width: 1100px) { .rcols { grid-template-columns: 1fr; } }
+
+/* 기획 문서 */
+.plan-list { display: grid; gap: 12px; }
+.plan-card { display: grid; grid-template-columns: 150px 1fr auto; gap: 20px; align-items: start; padding: 20px 24px; color: inherit; text-decoration: none; }
+.plan-card:hover { border-color: var(--primary-line); background: var(--primary-bg); }
+.plan-date b { display: block; font-size: 17px; font-weight: 700; }
+.plan-date span { font-size: 13px; color: var(--g50); }
+.plan-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-sum { margin-top: 6px; font-size: 14.5px; color: var(--g60); }
+.plan-topics { margin: 8px 0 0 18px; font-size: 14px; color: var(--g70); display: grid; gap: 2px; }
+.plan-meta { text-align: right; font-size: 13px; color: var(--g50); display: grid; gap: 6px; }
+.plan-go { color: var(--primary-hover); font-weight: 700; font-size: 14px; }
+.plan-frame { padding: 0; overflow: hidden; background: #1c1c1e; }
+.plan-frame iframe { display: block; width: 100%; border: 0; }
+@media (max-width: 720px) { .plan-card { grid-template-columns: 1fr; gap: 8px; } .plan-meta { text-align: left; } }
