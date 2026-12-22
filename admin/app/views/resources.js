@@ -103,11 +103,11 @@ export function render(el, params, ctx) {
           ai: (cf.ai || []).filter((x) => x.date === d).reduce((a, x) => a + x.neurons, 0) }));
       const others = [...new Set(wToday.map((x) => x.script).filter((s) => s !== 'coordi-media'))];
       cfBox = html`
-        ${meter('Workers 요청 (오늘, 계정 전체)', allReq, L.workers.requests, num, html`그중 코어디(coordi-media) <b>${num(ours)}</b>건${others.length ? html` · 같은 계정의 다른 Worker: ${others.join(', ')}` : ''}`)}
+        ${meter('Workers 요청 (오늘, 계정 전체)', allReq, L.workers.requests, num, html`그중 보관함·마켓(coordi-media) <b>${num(ours)}</b>건${others.length ? html` · 같은 계정의 다른 Worker: ${others.join(', ')}` : ''}`)}
         ${meter('Workers AI (오늘)', Math.round(neurons), L.ai.neurons, num, '버전 기록 한글 요약에 써요. 커밋 1건에 약 15 neuron.')}
         ${live.bytes == null ? meter('R2 저장 용량 (coordi-media)', r2?.bytes || 0, L.r2.storageBytes, (b) => bytes(b, 1000), `파일 ${num(r2?.objects || 0)}개 · 마켓 영상·사진·도안 PDF. 내려받기 트래픽은 무료예요.`) : html`<p class="muted small">R2 저장 용량은 위 <b>R2 파일 저장소</b> 칸에 실시간으로 나와요.</p>`}
         <h3 class="rsub">최근 7일 (UTC 기준 하루)</h3>
-        ${week(days, [['all', 'Workers 요청 (계정 전체)', L.workers.requests], ['ours', '그중 코어디'], ['ai', 'AI neuron', L.ai.neurons]])}`;
+        ${week(days, [['all', 'Workers 요청 (계정 전체)', L.workers.requests], ['ours', '그중 보관함·마켓'], ['ai', 'AI neuron', L.ai.neurons]])}`;
     }
 
     // ---- GA ----

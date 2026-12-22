@@ -72,7 +72,7 @@ const messages = {
   q2: [{ id: 'm1', from: 'user', text: '레몬 미튼 도안을 샀는데 PDF가 안 열려요.', at: t(1, 4) }],
   q3: [
     { id: 'm1', from: 'user', text: '마켓에 올린 도안이 팔렸는데 정산은 언제 되나요?', at: t(3) },
-    { id: 'm2', from: 'admin', text: '안녕하세요, 코어디예요. 지금은 테스트 결제 기간이라 실제 금액은 오가지 않아요.', at: t(2, 7), adminUid: 'preview' },
+    { id: 'm2', from: 'admin', text: '안녕하세요, 운영팀입니다. 지금은 테스트 결제 기간이라 실제 금액은 오가지 않아요.', at: t(2, 7), adminUid: 'preview' },
     { id: 'm3', from: 'admin', text: '정산 기능은 정식 결제가 열리면 함께 안내드릴게요.', at: t(2, 6), adminUid: 'preview' },
   ],
   q4: [

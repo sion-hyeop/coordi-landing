@@ -24,7 +24,7 @@
   ];
   const CATS = [['all', '전체'], ['top', '상의·카디건'], ['hat', '모자'], ['scarf', '목도리·숄'], ['bag', '가방'], ['doll', '인형·소품']];
   const PACKS = [[5, 1100], [12, 2500], [30, 5900]];
-  const CREATOR = { name: '코어디 샘플 공방', bio: '마켓 테스트용 가상 도안이에요.' };
+  const CREATOR = { name: '샘플 공방', bio: '마켓 테스트용 가상 도안이에요.' };
 
   const S = {
     stack: [{ s: 'login' }], tab: 'home', homeTab: 'active', sort: 'recent', msort: 'new', pro: false, streak: 3, plan: 'yearly', coupon: null, upStep: 0, cat: 'all', role: null, nick: '', buttons: 0, extra: 0, count: false,
@@ -33,7 +33,7 @@
       { id: 'p1', name: '레몬 미튼', cols: 31, rows: 38, done: 14, last: '2시간 전' },
       { id: 'p2', name: '눈꽃 비니', cols: 35, rows: 33, done: 33, last: '3일 전' },
     ],
-    inq: [{ id: 1, cat: '결제', subject: '결제했는데 Pro가 안 열려요', status: '답변 완료', unread: true, msgs: [['u', '1년 요금제를 결제했는데 아직 무료로 나와요.'], ['a', '안녕하세요, 코어디예요. 확인해 보니 결제 확인이 늦어졌어요. 지금은 Pro가 정상으로 열려 있어요.']] }],
+    inq: [{ id: 1, cat: '결제', subject: '결제했는데 Pro가 안 열려요', status: '답변 완료', unread: true, msgs: [['u', '1년 요금제를 결제했는데 아직 무료로 나와요.'], ['a', '안녕하세요, 운영팀입니다. 확인해 보니 결제 확인이 늦어졌어요. 지금은 Pro가 정상으로 열려 있어요.']] }],
     seq: 3,
   };  // ?screen=home opens signed in, on the home tab (the admin 시안 tab shows login and home side by side)
   if (/[?&]screen=home\b/.test(location.search)) S.stack = [{ s: 'root' }];
@@ -106,7 +106,7 @@
     else if (S.sort === 'progress') list.sort((a, b) => pct(b) - pct(a));
     else list.sort((a, b) => (a.done >= a.rows) - (b.done >= b.rows) || at(a) - at(b));
     const sorts = { recent: '최근 뜬 순', progress: '진행률 순', name: '이름 순' };
-    return `<section class="scr"><header class="hd"><h1>코어디</h1><button class="streak" data-act="toast" data-t="${S.streak}일 연속으로 떴어요">${ic('local_fire_department')}<b>${S.streak}</b>일</button>
+    return `<section class="scr"><header class="hd"><h1>내 도안</h1><button class="streak" data-act="toast" data-t="${S.streak}일 연속으로 떴어요">${ic('local_fire_department')}<b>${S.streak}</b>일</button>
       <button class="crown ${S.pro ? 'on' : ''}" data-act="pro" aria-label="요금제">${crown}</button></header>
       <div class="body"><div class="stitle"><h2>내 도안</h2><span class="slot">${S.pro ? 'Pro · 도안 무제한' : `무료 ${S.patterns.length} / ${FREE}`}</span></div>
       ${count(S.patterns.length, '개의 도안', sortBtn('sort', sorts[S.sort]))}
@@ -209,10 +209,10 @@
   V.thread = (t) => {
     const q = S.inq.find((x) => x.id === t.id);
     const team = `<span class="tav">${ic('support_agent')}</span>`;
-    return `<section class="scr chat"><header class="vbar"><button data-act="back" aria-label="뒤로">${ic('arrow_back_ios_new')}</button>${team}<b class="vt">코어디 운영팀</b></header>
+    return `<section class="scr chat"><header class="vbar"><button data-act="back" aria-label="뒤로">${ic('arrow_back_ios_new')}</button>${team}<b class="vt">운영팀</b></header>
       <div class="sheetbody"><div class="topic lc">${ic('assignment_turned_in')}<b>${esc(q.subject)}</b>${pill(q.status, q.status === '답변 완료' ? 'ok' : 'mut')}</div>
       <div class="thread" id="thread"><div class="dayl"><span>2026년 12월 7일 월요일</span></div><div class="sysl">${ic('campaign')}문의가 접수됐어요. 답변이 오면 알려 드릴게요.</div>
-      ${q.msgs.map(([w, m]) => w === 'a' ? `<div class="m a">${team}<div><small><b>코어디 운영팀</b> 오후 2:14</small><p>${esc(m)}</p></div></div>` : `<div class="m u"><small>오후 2:10 <b>나</b></small><p>${esc(m)}</p></div>`).join('')}</div></div>
+      ${q.msgs.map(([w, m]) => w === 'a' ? `<div class="m a">${team}<div><small><b>운영팀</b> 오후 2:14</small><p>${esc(m)}</p></div></div>` : `<div class="m u"><small>오후 2:10 <b>나</b></small><p>${esc(m)}</p></div>`).join('')}</div></div>
       <form class="reply pillin" data-form="reply" data-id="${q.id}"><input name="t" placeholder="메시지를 입력해 주세요" autocomplete="off"><button class="send" aria-label="보내기">${ic('send')}</button></form></section>`;
   };
   V.newinq = () => `<section class="scr"><header class="vbar"><button data-act="back" aria-label="뒤로">${ic('arrow_back_ios_new')}</button><b class="vt">새 문의</b></header><form class="body form" data-form="newinq" id="niq">
@@ -245,7 +245,7 @@
     const done = [(S.nick || '').length >= 2, !!S.bio, (S.ints || []).length > 0, true].filter(Boolean).length / 4;
     return `<section class="scr"><header class="vbar"><button data-act="back" aria-label="뒤로">${ic('arrow_back_ios_new')}</button><b class="vt">마켓 프로필</b></header>
       <div class="comp lc"><div><i class="ms">auto_awesome</i><b>프로필 완성도</b><em>${Math.round(done * 100)}%</em></div><span class="bar acc"><i style="width:${done * 100}%"></i></span></div>
-      <div class="body form">${ftitle('코어디를 어떻게 쓰실 건가요?')}
+      <div class="body form">${ftitle('어떻게 이용하실 건가요?')}
       <div class="roles"><button class="role ${role === 'user' ? 'on' : ''}" data-act="role" data-v="user"><b>${ic('favorite_border')}일반 사용자</b><small>도안을 보고 살 거예요</small></button><button class="role ${role === 'creator' ? 'on' : ''}" data-act="role" data-v="creator"><b>${ic('videocam')}크리에이터</b><small>도안을 올려 팔 거예요</small></button></div>
       <p class="fh">일반 사용자로 시작해도 나중에 크리에이터로 바꿀 수 있어요.</p>
       ${ftitle(role === 'creator' ? '크리에이터 이름 (공방·채널명)' : '닉네임', true)}<input id="nick" maxlength="20" placeholder="2~20자" value="${esc(S.nick || '')}">
@@ -387,7 +387,7 @@
     newinq(f) {
       const q = { id: ++S.seq, cat: f.cat.value, subject: f.s.value, status: '답변 대기', unread: false, msgs: [['u', f.b.value]] };
       S.inq.unshift(q); S.stack.pop(); S.stack.push({ s: 'thread', id: q.id }); render(); toast('문의를 보냈어요');
-      setTimeout(() => { q.msgs.push(['a', '안녕하세요, 코어디예요. 문의 주셔서 감사해요. 확인하고 곧 답변드릴게요.']); q.status = '답변 완료'; q.unread = top().s !== 'thread' || top().id !== q.id; if (top().s === 'thread' && top().id === q.id) render(); else { render(); toast('새 답변이 도착했어요'); } }, 2500);
+      setTimeout(() => { q.msgs.push(['a', '안녕하세요, 운영팀입니다. 문의 주셔서 감사해요. 확인하고 곧 답변드릴게요.']); q.status = '답변 완료'; q.unread = top().s !== 'thread' || top().id !== q.id; if (top().s === 'thread' && top().id === q.id) render(); else { render(); toast('새 답변이 도착했어요'); } }, 2500);
     },
     newpost() { const p = { id: 'u' + ++S.seq, title: S.upTitle || '새 도안', price: +(S.upPrice ?? 3000) || 0, cat: S.upCat || 'top', diff: '초급', yarn: '-', needle: '-', gauge: '-', size: '-', pages: 4, tags: ['새글'], likes: 0, views: 0, v: POSTS[2].v, th: POSTS[2].th, up: true, mine: true }; POSTS.unshift(p); S.stack.pop(); S.tab = 'market'; S.stack = [{ s: 'root' }]; render(); toast('마켓에 올렸어요'); },
   };

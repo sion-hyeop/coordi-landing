@@ -17,8 +17,8 @@ function genCode() {
 }
 
 function summary(c) {
-  if (c.kind === 'free') return `Pro ${num(c.days)}일 무료`;
-  if (c.kind === 'lifetime') return 'Pro 평생 무료';
+  if (c.kind === 'free') return `5 GB · ${num(c.days)}일 무료`;
+  if (c.kind === 'lifetime') return '평생권 1 GB';
   return `${PLAN[c.plan] || '모든 요금제'} ${num(c.pct)}% 할인`;
 }
 function state(c) {
@@ -41,19 +41,19 @@ export function render(el, params, ctx) {
 
     const draw = () => {
       el.innerHTML = html`<div class="stack">
-        <section class="box"><div class="box-head"><h2>자동 프로모션</h2><span class="desc">코드 없이 모든 사용자에게 보이는 혜택이에요.</span></div>
+        <section class="box"><div class="box-head"><h2>자동 프로모션</h2><span class="desc">개발용 설정이에요. 실제 스토어 결제에는 적용되지 않아요.</span></div>
           <form class="box-body" id="pf" style="display:grid;gap:18px">
             <label class="check" style="white-space:normal;align-items:flex-start"><input type="checkbox" name="first" ${promo.firstPeriodFree ? raw('checked') : ''}>
-              <span><b>첫 결제 기간 무료</b> — 처음 구독하는 사용자는 1개월·1년 요금제의 첫 기간이 무료이고, 그 다음 기간부터 결제돼요. (평생 이용권은 해당 없음)</span></label>
+              <span><b>첫 결제 기간 무료</b> — 기존 테스트 빌드에서만 사용해요.</span></label>
             <div class="form-row">
               <label class="field"><span class="field-label">할인 이벤트 (%)</span><input class="input" name="pct" type="number" min="0" max="90" value="${promo.salePct || 0}"><span class="field-help">0이면 끔</span></label>
               <label class="field span-2"><span class="field-label">이벤트 이름 (앱에 보여요)</span><input class="input" name="label" maxlength="20" value="${promo.saleLabel || ''}" placeholder="예: 겨울 맞이 할인"></label>
               <label class="field"><span class="field-label">종료일</span><input class="input" name="until" type="date" value="${toInput(promo.saleUntil)}"><span class="field-help">비우면 계속</span></label>
             </div>
-            <div class="btn-row"><button class="btn btn-primary" type="submit">저장</button><span class="muted small">저장하면 앱 요금제 화면에 바로 반영돼요.</span></div>
+            <div class="btn-row"><button class="btn btn-primary" type="submit">저장</button><span class="muted small">출시 기념 300 MB 체험은 ‘공지 · 이벤트’에서 게시해 주세요.</span></div>
           </form></section>
 
-        <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">코드를 받은 사용자가 앱 요금제 화면의 ‘쿠폰 코드’ 칸에 입력해요. 계정당 한 번만 쓸 수 있어요.</span></div>
+        <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">웹 보관함에서 계정당 한 번 등록할 수 있어요. 기간권은 5 GB, 평생권은 1 GB예요.</span></div>
           <form class="box-body" id="cf" style="display:grid;gap:16px">
             <div class="form-row">
               <label class="field"><span class="field-label">종류</span><select class="select" name="kind">

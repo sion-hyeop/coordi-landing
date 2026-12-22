@@ -11,6 +11,7 @@ import * as inquiries from './views/inquiries.js';
 import * as designs from './views/designs.js';
 import * as versions from './views/versions.js';
 import * as promos from './views/promos.js';
+import * as notices from './views/notices.js';
 import * as settlements from './views/settlements.js';
 import * as resources from './views/resources.js';
 import * as plans from './views/plans.js';
@@ -25,10 +26,11 @@ const MENU = [
     { key: 'users', label: '사용자별 현황', icon: 'users', view: users, desc: '사용자마다 조회·좋아요·구매 현황을 봐요.' },
   ] },
   { group: '결제 · 정산', id: 'money', items: [
-    { key: 'promos', label: '프로모션 · 쿠폰', icon: 'tag', view: promos, desc: 'Pro 요금제의 무료 체험·할인 이벤트와 쿠폰 코드를 만들고 관리해요.' },
+    { key: 'promos', label: '프로모션 · 쿠폰', icon: 'tag', view: promos, desc: '도안 보관함의 이용권 쿠폰과 테스트 프로모션을 관리해요.' },
     { key: 'settlements', label: '정산', icon: 'won', view: settlements, desc: '판매자별 매출을 수수료·세금으로 나눠 월별로 정산하고, 지급 완료를 기록해요.' },
   ] },
   { group: '고객 지원', id: 'support', items: [
+    { key: 'notices', label: '공지 · 이벤트', icon: 'info', view: notices, desc: '앱과 웹의 새 소식에 공지와 참여형 이벤트를 게시해요.' },
     { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
   { group: '개발 · 기록', id: 'records', items: [
@@ -60,9 +62,9 @@ const GOOGLE_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA433
 // ---------- standalone screens (signed out / denied / errors) ----------
 function authFrame(inner) {
   root.innerHTML = html`<div class="auth">
-    <header class="header"><a class="brand" href="./"><img src="shared/logo.png" alt=""><b>Coordi 관리자</b><span>코어디 앱 운영</span></a></header>
+    <header class="header"><a class="brand" href="./"><img src="shared/logo.png" alt=""><b>관리자</b><span>앱 운영</span></a></header>
     <main class="auth-main">${inner}</main>
-    <footer class="footer">Coordi(코어디) 앱 운영자 전용 화면이에요. 관리자 권한은 Firestore 보안 규칙에서 확인해요.</footer></div>`.s;
+    <footer class="footer">앱 운영자 전용 화면이에요. 관리자 권한은 Firestore 보안 규칙에서 확인해요.</footer></div>`.s;
 }
 function renderLoading(text) {
   authFrame(html`<div class="loading"><span class="spinner"></span>${text}</div>`);
@@ -213,7 +215,7 @@ function startApp(ctx) {
   root.innerHTML = html`
     <header class="header">
       <button class="menu-btn" type="button" aria-label="메뉴 열기" aria-expanded="false" id="menuBtn">${icon('menu')}</button>
-      <a class="brand" href="#/dashboard"><img src="shared/logo.png" alt=""><b>Coordi 관리자</b><span>코어디 앱 운영</span></a>
+      <a class="brand" href="#/dashboard"><img src="shared/logo.png" alt=""><b>관리자</b><span>앱 운영</span></a>
       <div class="spacer"></div>
       <div class="account">
         <label class="check" title="테스트 계정(관리자가 표시한 계정·샘플 공방)의 수치를 목록과 합계에 넣을지 정해요"><input type="checkbox" id="incTest" ${ctx.includeTest() ? raw('checked') : ''}> 테스트 계정 수치</label>
@@ -237,7 +239,7 @@ function startApp(ctx) {
           <div class="page-head"><div><h1 id="title"></h1><p id="desc"></p></div><div class="actions" id="actions"></div></div>
           <div id="view"></div>
         </main>
-        <footer class="footer">Coordi(코어디) 관리자 · 사용자 정보는 운영 목적으로만 열람하세요.</footer>
+        <footer class="footer">관리자 · 사용자 정보는 운영 목적으로만 열람하세요.</footer>
       </div>
     </div>
     ${ctx.preview ? raw('<div class="preview-flag">미리보기 (localhost)</div>') : ''}`.s;

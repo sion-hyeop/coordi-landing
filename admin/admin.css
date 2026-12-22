@@ -642,3 +642,20 @@ img { max-width: 100%; }
 .plan-frame { padding: 0; overflow: hidden; background: #1c1c1e; }
 .plan-frame iframe { display: block; width: 100%; border: 0; }
 @media (max-width: 720px) { .plan-card { grid-template-columns: 1fr; gap: 8px; } .plan-meta { text-align: left; } }
+
+/* Give account actions a full, reachable row on small screens. */
+@media (max-width: 800px) {
+  .account .who { display: none; }
+  .brand { white-space: nowrap; }
+}
+@media (max-width: 620px) {
+  :root { --header-h: 100px; }
+  .header { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: 48px 38px; gap: 1px 12px; padding: 5px 12px 8px; }
+  .header .spacer { display: none; }
+  .account { grid-column: 1 / -1; width: 100%; gap: 6px; }
+  .account .check { margin-right: auto; font-size: 12px; gap: 4px; }
+  .account .btn-sm { padding-inline: 8px; font-size: 12px; }
+}
+@media (max-width: 350px) {
+  .account .btn-sm { padding-inline: 4px; }
+}

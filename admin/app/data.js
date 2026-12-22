@@ -147,6 +147,18 @@ export function firestoreApi({ F, db, auth }) {
       for (const r of rows) b.set(doc(db, 'settlements', `${creatorUid}_${r.month}`), { creatorUid, month: r.month, amount: r.amount, count: r.count, gross: r.gross, note: r.note || '', paidAt: serverTimestamp() });
       return b.commit();
     },
+    async getAnnouncement() {
+      const s = await getDoc(doc(db, 'config', 'announcement'));
+      return s.exists() ? s.data() : null;
+    },
+    async publishAnnouncement(next, expectedId) {
+      const ref = doc(db, 'config', 'announcement');
+      await F.runTransaction(db, async tx => {
+        const prior = (await tx.get(ref)).data();
+        if ((prior?.id || null) !== expectedId) throw new Error('다른 관리자가 변경했어요. 새로고침 후 다시 확인해 주세요.');
+        tx.set(ref, { ...next, updatedAt: serverTimestamp() });
+      });
+    },
     async getPromo() { const s = await getDoc(doc(db, 'config', 'promo')); return s.exists() ? s.data() : {}; },
     // config/app: switches the app follows live (marketOn: false closes the 마켓 for everyone)
     async getAppConfig() { const s = await getDoc(doc(db, 'config', 'app')); return s.exists() ? s.data() : {}; },
@@ -229,6 +241,12 @@ export function memoryApi(seed) {
     setCouponActive: (code, active) => { Object.assign(db.coupons.find((c) => c.id === code), { active }); return later(); },
     deleteCoupon: (code) => { db.coupons = db.coupons.filter((c) => c.id !== code); return later(); },
     listRedemptions: () => later([]),
+    getAnnouncement: () => later(db.announcement ? { ...db.announcement } : null),
+    async publishAnnouncement(next, expectedId) {
+      if ((db.announcement?.id || null) !== expectedId) throw new Error('다른 관리자가 변경했어요. 새로고침 후 다시 확인해 주세요.');
+      db.announcement = { ...next, updatedAt: now() };
+      return later();
+    },
     getPromo: () => later({ ...(db.promo || {}) }),
     getAppConfig: () => later({ ...(db.appConfig || {}) }),
     saveAppConfig: (p) => { db.appConfig = { ...(db.appConfig || {}), ...p }; return later(); },

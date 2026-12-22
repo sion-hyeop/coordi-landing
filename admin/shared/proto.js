@@ -21,7 +21,7 @@
   ];
   const CATS = [['all', '전체'], ['top', '상의·카디건'], ['hat', '모자'], ['scarf', '목도리·숄'], ['bag', '가방'], ['doll', '인형·소품']];
   const PACKS = [[5, 1100], [12, 2500], [30, 5900]];
-  const CREATOR = { name: '코어디 샘플 공방', bio: '마켓 테스트용 가상 도안이에요.' };
+  const CREATOR = { name: '샘플 공방', bio: '마켓 테스트용 가상 도안이에요.' };
 
   const S = {
     stack: [{ s: 'login' }], tab: 'home', homeTab: 'active', cat: 'all', role: null, nick: '', buttons: 0, extra: 0, count: false,
@@ -30,7 +30,7 @@
       { id: 'p1', name: '레몬 미튼', cols: 31, rows: 38, done: 14, last: '2시간 전' },
       { id: 'p2', name: '눈꽃 비니', cols: 35, rows: 33, done: 33, last: '3일 전' },
     ],
-    inq: [{ id: 1, cat: '결제', subject: '단추가 안 들어왔어요', status: '답변 완료', unread: true, msgs: [['u', '광고를 봤는데 단추가 늘지 않았어요.'], ['a', '안녕하세요, 코어디예요. 확인해 보니 반영이 늦어졌어요. 지금은 정상으로 들어가 있어요.']] }],
+    inq: [{ id: 1, cat: '결제', subject: '단추가 안 들어왔어요', status: '답변 완료', unread: true, msgs: [['u', '광고를 봤는데 단추가 늘지 않았어요.'], ['a', '안녕하세요, 운영팀입니다. 확인해 보니 반영이 늦어졌어요. 지금은 정상으로 들어가 있어요.']] }],
     seq: 3,
   };  // ?screen=home opens signed in, on the home tab (the admin 시안 tab shows login and home side by side)
   if (/[?&]screen=home\b/.test(location.search)) S.stack = [{ s: 'root' }];
@@ -88,7 +88,7 @@
   V.home = () => {
     const act = S.patterns.filter((p) => p.done < p.rows), dn = S.patterns.filter((p) => p.done >= p.rows);
     const list = S.homeTab === 'active' ? act : S.homeTab === 'done' ? dn : S.patterns;
-    return `<section class="scr"><header class="hd"><h1>코어디</h1><button class="coinpill" data-act="coin">${coin()}<b>${S.buttons}</b></button><button data-act="me" class="avbtn">${avatar()}${S.inq.some((q) => q.unread) ? '<i class="dot"></i>' : ''}</button></header>
+    return `<section class="scr"><header class="hd"><h1>내 도안</h1><button class="coinpill" data-act="coin">${coin()}<b>${S.buttons}</b></button><button data-act="me" class="avbtn">${avatar()}${S.inq.some((q) => q.unread) ? '<i class="dot"></i>' : ''}</button></header>
       <div class="body"><button class="upcard" data-act="upload"><i class="upic">${ic('upload_file')}</i><div><b>PDF 도안 올리기</b><small>차트를 찾아 단마다 체크할 수 있게 준비해요</small><em>도안 자리 ${S.patterns.length} / ${slots()}</em></div>${ic('chevron_right', 'mut')}</button>
       <h3 class="sec">내 도안</h3>
       <div class="tabs3">${[['active', '진행 중', act.length], ['done', '완성', dn.length], ['all', '전체', S.patterns.length]].map(([k, l, n]) => `<button data-act="hometab" data-v="${k}" class="${S.homeTab === k ? 'on' : ''}">${l} ${n}</button>`).join('')}</div>
@@ -166,7 +166,7 @@
     ${S.inq.map((q) => `<button class="qrow" data-act="thread" data-id="${q.id}"><div><b>${esc(q.subject)}${q.unread ? '<i class="dot s"></i>' : ''}</b><small>${q.cat} · ${esc(q.msgs[q.msgs.length - 1][1])}</small></div><span class="st ${q.status === '답변 완료' ? 'ok' : ''}">${q.status}</span></button>`).join('')}</div></section>`;
   V.thread = (t) => {
     const q = S.inq.find((x) => x.id === t.id);
-    return `<section class="scr"><header class="vbar"><button data-act="back" aria-label="뒤로">${ic('arrow_back_ios_new')}</button><b class="vt">${esc(q.subject)}</b></header><div class="body thread" id="thread">${q.msgs.map(([w, m]) => `<div class="m ${w}">${w === 'a' ? '<small>코어디 운영팀</small>' : ''}<p>${esc(m)}</p></div>`).join('')}</div>
+    return `<section class="scr"><header class="vbar"><button data-act="back" aria-label="뒤로">${ic('arrow_back_ios_new')}</button><b class="vt">${esc(q.subject)}</b></header><div class="body thread" id="thread">${q.msgs.map(([w, m]) => `<div class="m ${w}">${w === 'a' ? '<small>운영팀</small>' : ''}<p>${esc(m)}</p></div>`).join('')}</div>
       <form class="reply" data-form="reply" data-id="${q.id}"><input name="t" placeholder="추가로 남길 말" autocomplete="off"><button class="send" aria-label="보내기">${ic('send')}</button></form></section>`;
   };
   V.newinq = () => `<section class="scr"><header class="vbar"><button data-act="back" aria-label="뒤로">${ic('arrow_back_ios_new')}</button><b class="vt">새 문의</b></header><form class="body form" data-form="newinq">
@@ -277,7 +277,7 @@
     newinq(f) {
       const q = { id: ++S.seq, cat: f.cat.value, subject: f.s.value, status: '답변 대기', unread: false, msgs: [['u', f.b.value]] };
       S.inq.unshift(q); S.stack.pop(); S.stack.push({ s: 'thread', id: q.id }); render(); toast('문의를 보냈어요');
-      setTimeout(() => { q.msgs.push(['a', '안녕하세요, 코어디예요. 문의 주셔서 감사해요. 확인하고 곧 답변드릴게요.']); q.status = '답변 완료'; q.unread = top().s !== 'thread' || top().id !== q.id; if (top().s === 'thread' && top().id === q.id) render(); else { render(); toast('새 답변이 도착했어요'); } }, 2500);
+      setTimeout(() => { q.msgs.push(['a', '안녕하세요, 운영팀입니다. 문의 주셔서 감사해요. 확인하고 곧 답변드릴게요.']); q.status = '답변 완료'; q.unread = top().s !== 'thread' || top().id !== q.id; if (top().s === 'thread' && top().id === q.id) render(); else { render(); toast('새 답변이 도착했어요'); } }, 2500);
     },
     newpost(f) { const p = { id: 'u' + ++S.seq, title: f.t.value, price: +f.p.value || 0, cat: f.c.value, diff: '초급', yarn: '-', needle: '-', gauge: '-', size: '-', pages: 4, tags: ['새글'], likes: 0, views: 0, v: POSTS[2].v, th: POSTS[2].th, up: true, mine: true }; POSTS.unshift(p); S.stack.pop(); S.tab = 'market'; S.stack = [{ s: 'root' }]; render(); toast('마켓에 올렸어요'); },
   };
