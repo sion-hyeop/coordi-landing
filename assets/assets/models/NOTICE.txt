@@ -1,0 +1,9 @@
+MobileNet V1 0.50/160
+Copyright 2018 The TensorFlow Authors
+Licensed under the Apache License, Version 2.0, included in LICENSE.txt.
+https://www.kaggle.com/models/tensorflow/mobilenet-v1/TfLite/0-50-160
+https://github.com/tensorflow/models/blob/master/research/slim/nets/mobilenet_v1.md
+
+Modified for this app. The original ImageNet classifier has been repacked
+into signed 16-bit weights with per-channel scale and floating-point bias.
+See tool/garment/pack.py for the conversion. The model runs on the device.

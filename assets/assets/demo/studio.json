@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "file": "studio_ivory.pdf",
+      "name": {
+        "ko": "케이블 스웨터",
+        "en": "Cable Knit",
+        "ja": "ケーブルニット",
+        "zh-Hant": "米白麻花毛衣",
+        "vi": "Áo vặn thừng",
+        "de": "Zopfpullover",
+        "fr": "Pull torsadé",
+        "es": "Jersey de ochos",
+        "it": "Maglia a trecce"
+      },
+      "pages": 2,
+      "art": "ivory",
+      "charts": [
+        {
+          "pageIndex": 1,
+          "label": "Aran cable sampler",
+          "stitches": 32,
+          "rows": 38,
+          "firstRow": 1
+        }
+      ]
+    },
+    {
+      "file": "studio_sky.pdf",
+      "name": {
+        "ko": "모헤어 가디건",
+        "en": "Soft Mohair",
+        "ja": "モヘアカーデ",
+        "zh-Hant": "馬海毛開襟衫",
+        "vi": "Áo mohair",
+        "de": "Mohairjacke",
+        "fr": "Gilet mohair",
+        "es": "Cárdigan",
+        "it": "Cardigan"
+      },
+      "pages": 2,
+      "art": "sky",
+      "charts": [
+        {
+          "pageIndex": 1,
+          "label": "Cloud rib sampler",
+          "stitches": 32,
+          "rows": 38,
+          "firstRow": 1
+        }
+      ]
+    },
+    {
+      "file": "studio_hobo.pdf",
+      "name": {
+        "ko": "마르쉐 네트백",
+        "en": "Market Bag",
+        "ja": "マルシェバッグ",
+        "zh-Hant": "編織提袋",
+        "vi": "Túi đi chợ",
+        "de": "Markttasche",
+        "fr": "Sac de marché",
+        "es": "Bolso de mercado",
+        "it": "Borsa a rete"
+      },
+      "pages": 2,
+      "art": "hobo",
+      "charts": [
+        {
+          "pageIndex": 1,
+          "label": "Basket weave sampler",
+          "stitches": 32,
+          "rows": 38,
+          "firstRow": 1
+        }
+      ]
+    },
+    {
+      "file": "studio_mocha.pdf",
+      "name": {
+        "ko": "모카 집업",
+        "en": "Mocha Zip Knit",
+        "ja": "モカのジップニット",
+        "zh-Hant": "摩卡拉鍊外套",
+        "vi": "Áo khoác nâu",
+        "de": "Mokkajacke",
+        "fr": "Gilet moka",
+        "es": "Chaqueta moka",
+        "it": "Giacca moka"
+      },
+      "pages": 2,
+      "art": "mocha",
+      "charts": [
+        {
+          "pageIndex": 1,
+          "label": "Tweed cable sampler",
+          "stitches": 32,
+          "rows": 38,
+          "firstRow": 1
+        }
+      ]
+    }
+  ]
+}
