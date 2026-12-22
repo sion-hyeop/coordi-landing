@@ -36,7 +36,7 @@
       inkB1: 'Pen, highlighter, eraser — any colour', inkB2: 'Hold to draw a straight line', inkB3: 'Notes sync to your other devices',
       ex1: 'QR codes & links', ex1s: 'Tap the QR codes and links printed in the pattern',
       ex2: 'Project notes', ex2s: 'Start date, yarn, needle size, gauge',
-      ex3: 'On every device', ex3s: 'Sign in with Apple, Google or Kakao to sync',
+      ex3: 'On every device', ex3s: 'Sync PDFs, folders and progress on the same account', terms: 'Terms',
       ex4: '10 languages', ex4s: 'English · 한국어 · 日本語 · 繁體中文 …',
       dlTitle: 'Check off today’s first row', dlBody: 'Free to download.',
       privacy: 'Privacy', support: 'Support', storeWebSmall: 'NO INSTALL', storeWeb: 'Use on the web',

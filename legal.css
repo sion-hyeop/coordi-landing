@@ -1,7 +1,7 @@
-/* coordi.dev/privacy, /support, /delete-account */
-:root { --bg:#FFFFFF; --ink:#191919; --muted:#6B6B6B; --line:#E6E6E6; --soft:#F5F5F5; --accent:#E2552B; --card:#FFFFFF; }
+/* coordi.dev/privacy, /support, /delete-account, /terms */
+:root { --bg:#fbfaf8; --ink:#202c3e; --muted:#5c6878; --line:#dde2ea; --soft:#edf2f8; --accent:#345a86; --card:#FFFFFF; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#141414; --ink:#F2F2F2; --muted:#A8A8A8; --line:#2E2E2E; --soft:#1F1F1F; --card:#1A1A1A; }
+  :root { --bg:#141414; --ink:#F2F2F2; --muted:#A8A8A8; --line:#2E2E2E; --soft:#1F1F1F; --card:#1A1A1A; --accent:#a4c7ef; }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -37,3 +37,14 @@ details div { margin-top: 8px; }
 .contact span { display: block; color: var(--muted); font-size: 14px; }
 .btn { display: inline-block; background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 700; padding: 10px 16px; border-radius: 10px; }
 footer { margin-top: 40px; color: var(--muted); font-size: 14px; }
+
+body { word-break: keep-all; overflow-wrap:anywhere; letter-spacing: -.015em; }
+.plan-terms { padding: 18px 22px; border-radius: 20px; background:var(--soft); }
+.plan-terms h2 { margin: 0 0 10px; color:var(--accent); }
+.plan-terms p { margin:6px 0; }
+@media (max-width: 480px) {
+  th, td { font-size: 14px; word-break: normal; padding: 9px 7px; }
+  .wrap { padding-inline: 18px; }
+}
+
+.proposal { padding: 16px 18px; background: var(--soft); color: var(--ink); border-radius: 14px; font-size: 15px; }
