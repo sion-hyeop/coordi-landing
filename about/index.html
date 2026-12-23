@@ -3,37 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>뜨개 도안 자동 인식 · 단 체크</title>
-<meta name="description" content="PDF 뜨개 도안을 열면 차트를 자동으로 찾아 단과 코를 세고, 뜬 만큼 진행률을 보여주는 앱. iPhone · iPad · Android.">
-<meta name="theme-color" content="#FBF8F3">
+<title data-i18n="pageTitle">내 도안 · 뜨개 PDF와 단 체크</title>
+<meta name="description" content="완성 사진과 폴더로 뜨개 도안 PDF를 정리하고, 단마다 코 수와 진행률을 확인하세요. 같은 Google 계정으로 iPhone, iPad, Android, 웹에서 이어 떠요.">
+<meta name="theme-color" content="#FCFBF8">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://about.coordi.dev/">
-<meta property="og:title" content="뜨개 도안 자동 인식 · 단 체크">
-<meta property="og:description" content="도안을 열면 단과 코를 세어 주고, 지금 몇 % 떴는지 알려줘요.">
-<meta property="og:image" content="https://about.coordi.dev/assets/og.png">
+<meta property="og:title" content="내 도안 · 뜨개 PDF와 단 체크">
+<meta property="og:description" content="완성 사진으로 도안을 찾고, 마지막으로 뜬 단부터 이어 떠요. iPhone · iPad · Android · 웹">
+<meta property="og:image" content="https://about.coordi.dev/assets/og.png?v=140">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta property="og:image:alt" content="미색과 하늘색, 갈색 스웨터를 포갠 사진. 내 뜨개 도안, 한눈에.">
+<link rel="preload" href="assets/ivory.webp" as="image" fetchpriority="high">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="apple-itunes-app" content="app-id=6832336699">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=140">
 </head>
 <body>
 
 <header class="nav">
-  <a class="brand" href="./"><img src="assets/icon.png" alt="" width="32" height="32"><span>Coordi</span></a>
+  <a class="brand" href="./"><img src="assets/icon.png" alt="" width="32" height="32"><span data-i18n="brand">내 도안</span></a>
   <nav class="nav-links">
+    <a href="#library" data-i18n="navLibrary">보관함</a>
     <a href="#recognize" data-i18n="navRecognize">도안 인식</a>
-    <a href="#progress" data-i18n="navProgress">진행률</a>
+    <a href="#progress" data-i18n="navProgress">단 체크</a>
     <a href="#count" data-i18n="navCount">코·단 세기</a>
     <a href="#ink" data-i18n="navInk">필기</a>
   </nav>
   <div class="nav-right">
     <button class="lang" type="button" id="lang" aria-label="Language">EN</button>
-    <a class="nav-cta" href="#download" data-i18n="navDownload">다운로드</a>
+    <a class="nav-cta" href="https://coordi.dev/" data-i18n="navWeb">웹에서 열기</a>
   </div>
 </header>
 
@@ -41,17 +46,20 @@
   <!-- hero -->
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow" data-i18n="eyebrow">뜨개 도안 리더</p>
-      <h1 data-i18n-html="heroTitle">도안을 열면<br><em>단과 코</em>를 세어 줘요</h1>
-      <p class="lead" data-i18n="heroLead">PDF 도안 속 차트를 자동으로 찾아 단마다 몇 코인지 읽어 둬요. 뜬 단을 누르기만 하면 지금 몇 %까지 왔는지 바로 보여요.</p>
+      <p class="eyebrow" data-i18n="eyebrow">뜨개 도안 PDF 리더</p>
+      <h1 data-i18n-html="heroTitle">어제 뜨던 단부터<br><em>오늘도 이어서</em></h1>
+      <p class="lead" data-i18n="heroLead">도안 속 차트를 찾아 단마다 몇 코인지 세어 드려요. 다 뜬 단을 누르면 다음에 뜰 단과 진행률이 한눈에 보여요.</p>
       <div class="stores" data-stores></div>
-      <p class="fine" data-i18n="heroFine">iPhone · iPad · Android · 웹 · 무료</p>
+      <a class="try-link" href="#progress"><span data-i18n="heroTry">단 체크 체험하기</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v11m-5-5 5 5 5-5"/></svg>
+      </a>
     </div>
     <div class="hero-demo">
+      <img class="hero-cover" src="assets/ivory.webp" width="900" height="1125" fetchpriority="high" alt="">
       <div class="phone" aria-hidden="true">
         <div class="ph-top">
-          <span class="ph-back">‹</span>
-          <span class="ph-title" data-i18n="demoTitle">루미 카디건</span>
+          <svg class="ph-back" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4-6 6 6 6"/></svg>
+          <span class="ph-title" data-i18n="demoTitle">케이블 스웨터</span>
         </div>
         <div class="ph-prog">
           <span class="ph-page" data-i18n="demoPage">3쪽</span>
@@ -61,25 +69,78 @@
         <div class="ph-nums" id="heroNums">&nbsp;</div>
         <div class="ph-chart"><svg id="heroChart"></svg><span class="chip" id="heroChip"></span></div>
         <div class="ph-bottom">
-          <span class="ph-tool">▦</span><span class="ph-tool">↶</span>
+          <svg class="ph-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+          <svg class="ph-tool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h9a7 7 0 0 1 7 7M9 5l-5 5 5 5"/></svg>
           <span class="ph-next" id="heroNext">✓ <b data-i18n="demoNextIdle">차트 찾는 중…</b></span>
         </div>
       </div>
     </div>
   </section>
 
+  <section class="library" id="library" aria-labelledby="library-title">
+    <div class="shelf-header">
+      <div>
+        <h2 id="library-title" data-i18n="shelfTitle">사진으로 찾고, 폴더로 정리해요</h2>
+        <p data-i18n="shelfLead">PDF에서 완성 사진을 찾아 표지로 보여 드려요. 사진을 찾지 못하면 표지나 차트를 보여 드려요.</p>
+      </div>
+      <div class="folders" role="group" aria-labelledby="library-title">
+        <button type="button" data-folder="all" aria-pressed="true" aria-controls="shelf" data-i18n="all">전체</button>
+        <button type="button" data-folder="garment" aria-pressed="false" aria-controls="shelf">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+          <span data-i18n="garment">옷</span>
+        </button>
+        <button type="button" data-folder="accessory" aria-pressed="false" aria-controls="shelf">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+          <span data-i18n="accessory">소품</span>
+        </button>
+      </div>
+    </div>
+    <div class="shelf" id="shelf">
+      <figure data-kind="garment">
+        <img src="assets/ivory.webp" alt="" width="900" height="1125" loading="lazy">
+        <figcaption>
+          <b data-i18n="ivory">케이블 스웨터</b><span>44.7%</span>
+          <div class="bar"><i style="width:44.7%"></i></div>
+        </figcaption>
+      </figure>
+      <figure data-kind="garment">
+        <img src="assets/sky.webp" alt="" width="360" height="450" loading="lazy">
+        <figcaption>
+          <b data-i18n="sky">모헤어 카디건</b><span>71.1%</span>
+          <div class="bar"><i style="width:71.1%"></i></div>
+        </figcaption>
+      </figure>
+      <figure data-kind="accessory">
+        <img src="assets/hobo.webp" alt="" width="360" height="450" loading="lazy">
+        <figcaption>
+          <b data-i18n="hobo">네트 백</b><span>29.6%</span>
+          <div class="bar"><i style="width:29.6%"></i></div>
+        </figcaption>
+      </figure>
+      <figure data-kind="garment">
+        <img src="assets/mocha.webp" alt="" width="360" height="450" loading="lazy">
+        <figcaption>
+          <b data-i18n="mocha">집업 카디건</b><span>100%</span>
+          <div class="bar"><i style="width:100%"></i></div>
+        </figcaption>
+      </figure>
+    </div>
+    <p class="sr-only" role="status" id="folder-count"></p>
+    <p class="sync-note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a5 5 0 0 1-.4-10 7 7 0 0 1 13 2A4.1 4.1 0 0 1 18 18H6Z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="shelfSync">같은 Google 계정으로 로그인하면 앱과 웹에서 백업된 PDF와 폴더, 뜨던 단을 이어 볼 수 있어요.</span></p>
+  </section>
+
   <!-- 1. recognition -->
   <section class="feature" id="recognize">
     <div class="feature-text">
       <p class="num">01</p>
-      <h2 data-i18n="recTitle">도안 자동 인식</h2>
-      <p data-i18n="recBody">도안 PDF를 열기만 하세요. 페이지마다 차트를 찾아내고, 격자를 읽어 단 번호와 단마다의 코 수까지 정리해 둬요. 칸이 촘촘한 차트도, 모양이 들어간 앞판·소매 차트도 읽어요.</p>
+      <h2 data-i18n="recTitle">PDF를 열면 차트가 보여요</h2>
+      <p data-i18n="recBody">쪽마다 차트의 격자를 읽고 단 번호와 코 수를 정리해요. 소매처럼 폭이 달라지는 차트도 단별로 확인할 수 있어요.</p>
       <ol class="steps">
-        <li><b data-i18n="recStep1">PDF 열기</b><span data-i18n="recStep1s">파일 앱·메일·카톡에서 공유하거나 '도안 추가'</span></li>
-        <li><b data-i18n="recStep2">차트 찾기</b><span data-i18n="recStep2s">페이지에서 격자를 찾아 차트 영역을 표시</span></li>
-        <li><b data-i18n="recStep3">단·코 정리</b><span data-i18n="recStep3s">단 번호와 단마다 코 수를 자동으로</span></li>
+        <li><b data-i18n="recStep1">PDF 열기</b><span data-i18n="recStep1s">파일이나 메일에서 공유하거나 보관함에서 추가하세요.</span></li>
+        <li><b data-i18n="recStep2">차트 찾기</b><span data-i18n="recStep2s">격자가 보이는 영역을 자동으로 찾아요.</span></li>
+        <li><b data-i18n="recStep3">단·코 정리</b><span data-i18n="recStep3s">첫 단부터 마지막 단까지 코 수를 확인하세요.</span></li>
       </ol>
-      <p class="note" data-i18n="recNote">도안 파일은 서버에 올리지 않아요. 인식은 기기 안에서 해요.</p>
+      <p class="note" data-i18n="recNote">차트는 기기에서 인식해요. 로그인하면 보관함에 여유가 있는 만큼 PDF 원본을 계정에 자동으로 백업해요.</p>
     </div>
     <div class="feature-demo card">
       <div class="scan-page">
@@ -99,12 +160,12 @@
   <section class="feature flip" id="progress">
     <div class="feature-text">
       <p class="num">02</p>
-      <h2 data-i18n="proTitle">누르면 체크, 바로 보이는 진행률</h2>
-      <p data-i18n="proBody">뜬 단을 한 번 누르면 노랗게 칠해져요. 다음에 뜰 단은 주황 네모로 알려 주고, 네모를 꾹 잡아 끌면 여러 단을 한 번에 채울 수 있어요. 코 수를 다 알고 있으니 진행률도 정확해요.</p>
+      <h2 data-i18n="proTitle">한 단 뜨고, 한 번 톡</h2>
+      <p data-i18n="proBody">다 뜬 단은 노란색으로, 다음에 뜰 단은 주황색 테두리로 보여요. 테두리를 위로 끌면 여러 단을 한 번에 체크해요.</p>
       <ul class="bullets">
-        <li data-i18n="proB1">쪽마다 완료한 단 · 코와 %</li>
-        <li data-i18n="proB2">'N단 완료' 버튼 하나로 다음 단 체크</li>
-        <li data-i18n="proB3">iPhone · iPad · Android 어디서든 이어서</li>
+        <li data-i18n="proB1">쪽마다 완료한 단과 코 수 확인</li>
+        <li data-i18n="proB2">‘단 완료’ 버튼으로 한 단씩 체크</li>
+        <li data-i18n="proB3">뜬 코 수에 맞춰 진행률 계산</li>
       </ul>
     </div>
     <div class="feature-demo card try">
@@ -114,7 +175,7 @@
       </div>
       <svg id="tryChart" class="tappable"></svg>
       <div class="try-foot">
-        <span id="tryNums"></span>
+        <span id="tryNums" role="status"></span>
         <button type="button" class="try-next" id="tryNext"></button>
       </div>
       <p class="try-hint" data-i18n="tryHint">단을 누르거나, 주황 네모를 위로 끌어 보세요</p>
@@ -125,8 +186,8 @@
   <section class="feature" id="count">
     <div class="feature-text">
       <p class="num">03</p>
-      <h2 data-i18n="cntTitle">코·단 세기</h2>
-      <p data-i18n="cntBody">"여기서 몇 코 더 가야 하지?" 칸을 누른 채 옆으로 밀면 코를, 위아래로 밀면 단을 세어 줘요. 손가락으로 칸을 짚어 가며 셀 필요가 없어요.</p>
+      <h2 data-i18n="cntTitle">몇 코 남았는지 궁금할 땐</h2>
+      <p data-i18n="cntBody">칸을 누른 채 옆으로 밀면 코를, 위아래로 밀면 단을 세어 드려요. 다음 무늬까지 몇 코 남았는지 손끝으로 확인하세요.</p>
     </div>
     <div class="feature-demo card">
       <svg id="cntChart"></svg>
@@ -137,12 +198,12 @@
   <section class="feature flip" id="ink">
     <div class="feature-text">
       <p class="num">04</p>
-      <h2 data-i18n="inkTitle">도안 위에 필기</h2>
-      <p data-i18n="inkBody">애플펜슬이나 손가락으로 도안에 바로 메모하세요. 선을 긋고 끝에서 잠깐 누르고 있으면 반듯한 직선이 되고, 형광펜은 글자 뒤로 칠해져 글씨가 그대로 보여요.</p>
+      <h2 data-i18n="inkTitle">내 손에 맞게 메모해요</h2>
+      <p data-i18n="inkBody">소매를 조금 더 길게 뜨고 싶다면 바꿀 단 수를 적어 두세요. 손가락이나 Apple Pencil로 도안 위에 바로 쓸 수 있어요.</p>
       <ul class="bullets">
-        <li data-i18n="inkB1">펜 · 형광펜 · 지우개, 원하는 색</li>
-        <li data-i18n="inkB2">꾹 누르면 직선</li>
-        <li data-i18n="inkB3">필기도 다른 기기와 동기화</li>
+        <li data-i18n="inkB1">펜과 형광펜, 지우개로 자유롭게 필기</li>
+        <li data-i18n="inkB2">선을 그은 뒤 잠시 누르면 반듯한 직선으로</li>
+        <li data-i18n="inkB3">필기도 같은 계정의 다른 기기에서 이어 보기</li>
       </ul>
     </div>
     <div class="feature-demo card ink-card">
@@ -150,25 +211,37 @@
     </div>
   </section>
 
-  <!-- small features -->
-  <section class="extras">
-    <div class="extra"><b data-i18n="ex1">QR·링크 열기</b><span data-i18n="ex1s">도안에 인쇄된 QR 코드와 링크를 눌러서 바로</span></div>
-    <div class="extra"><b data-i18n="ex2">뜨개 기록</b><span data-i18n="ex2s">시작한 날, 실, 바늘 호수, 게이지</span></div>
-    <div class="extra"><b data-i18n="ex3">어디서나 이어서</b><span data-i18n="ex3s">같은 계정에서 PDF와 폴더, 진행률 동기화</span></div>
-    <div class="extra"><b data-i18n="ex4">10개 언어</b><span data-i18n="ex4s">한국어 · English · 日本語 · 繁體中文 …</span></div>
+  <section class="faq" id="storage">
+    <h2 data-i18n="faqTitle">내 도안은 어디에 저장되나요?</h2>
+    <div class="answers">
+      <details open>
+        <summary data-i18n="localQ">로그인 없이 쓸 수 있나요?</summary>
+        <p data-i18n="localA">네. 로그인하지 않으면 도안과 기록은 지금 쓰는 기기에만 저장돼요. 기기에 여유 공간이 있는 한 50 MB가 넘는 PDF도 열 수 있어요. 앱을 지우거나 브라우저 데이터를 삭제하기 전에 원본을 따로 보관해 주세요.</p>
+      </details>
+      <details>
+        <summary data-i18n="syncQ">휴대폰과 태블릿, 웹에서 어떻게 이어 뜨나요?</summary>
+        <p data-i18n="syncA">iPhone, iPad, Android, 웹에서 같은 Google 계정으로 로그인하세요. 계정에 자동으로 백업된 PDF와 폴더, 진행률, 필기를 다른 기기에서도 볼 수 있어요. 프로필의 도안 보관함에서 백업 상태를 확인할 수 있어요.</p>
+      </details>
+      <details>
+        <summary data-i18n="spaceQ">무료 동기화 용량은 얼마인가요?</summary>
+        <p data-i18n="spaceA">계정에 백업한 PDF 원본의 합계가 50 MB까지 무료예요. 공간이 모자라면 새 도안은 기기에만 저장되고, 이미 백업한 파일은 계속 열거나 내려받을 수 있어요. 요금제와 관계없이 백업할 수 있는 PDF 한 개의 최대 크기는 60 MB예요.</p>
+      </details>
+      <details>
+        <summary data-i18n="paidQ">더 많은 도안을 백업하려면 어떻게 하나요?</summary>
+        <p data-i18n="paidA">앱의 월간·연간 구독에는 5 GB의 보관 공간과 폴더별 ZIP 내보내기가 포함돼요. 구독과 구매 복원은 로그인한 뒤에만 가능해요. 구독은 해지 전까지 갱신되며, 연간 요금은 1년치를 한 번에 결제해요.</p>
+      </details>
+    </div>
   </section>
 
-  <!-- download -->
   <section class="download" id="download">
-    <img src="assets/icon.png" alt="Coordi" width="96" height="96">
-    <h2 data-i18n="dlTitle">오늘 뜨는 단부터 체크해 보세요</h2>
-    <p data-i18n="dlBody">무료로 받을 수 있어요.</p>
+    <h2 data-i18n="dlTitle">오늘은 어디까지 뜰까요?</h2>
+    <p data-i18n="dlBody">좋아하는 도안 PDF로 가볍게 시작하세요.</p>
     <div class="stores" data-stores></div>
   </section>
 </main>
 
 <footer class="foot">
-  <span>© 2026 Coordi</span>
+  <span>© 2026 비가시연구소</span>
   <a href="https://coordi.dev/terms/" data-i18n="terms">이용약관</a>
   <a href="https://coordi.dev/privacy/" data-i18n="privacy">개인정보 처리방침</a>
   <a href="https://coordi.dev/support/" data-i18n="support">고객 지원</a>
@@ -187,10 +260,10 @@
   <!-- the service itself: coordi.dev runs the app in the browser -->
   <a class="store" href="https://coordi.dev/">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
-    <span><small data-i18n="storeWebSmall">설치 없이 바로</small><b data-i18n="storeWeb">웹에서 쓰기</b></span>
+    <span><small data-i18n="storeWebSmall">설치 없이 바로</small><b data-i18n="storeWeb">웹에서 열기</b></span>
   </a>
 </template>
 
-<script src="assets/site.js"></script>
+<script src="assets/site.js?v=140"></script>
 </body>
 </html>

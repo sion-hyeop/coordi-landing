@@ -12,35 +12,46 @@
   const T = {
     ko: {},
     en: {
-      navRecognize: 'Chart reading', navProgress: 'Progress', navCount: 'Counting', navInk: 'Notes', navDownload: 'Download',
-      eyebrow: 'Knitting pattern reader',
-      heroTitle: 'Open a pattern.<br>We count the <em>rows & stitches</em>.',
-      heroLead: 'Coordi finds the charts in your PDF pattern and reads how many stitches every row has. Tap a row when it’s knitted and see exactly how far along you are.',
-      heroFine: 'iPhone · iPad · Android · Web · Free',
-      demoTitle: 'Lumi Cardigan', demoPage: 'p. 3', demoNextIdle: 'Reading the chart…',
-      recTitle: 'Charts, read for you',
-      recBody: 'Just open the PDF. Coordi finds the chart on every page, reads the grid and lists each row with its stitch count — dense charts and shaped fronts and sleeves too.',
-      recStep1: 'Open the PDF', recStep1s: 'Share it from Files, Mail or a chat, or tap “Add pattern”',
-      recStep2: 'Find the charts', recStep2s: 'The grid on each page is found and outlined',
-      recStep3: 'Rows & stitches', recStep3s: 'Row numbers and stitches per row, automatically',
-      recNote: 'Your pattern files never leave your device. Reading happens on the phone.',
+      pageTitle: 'My Patterns · Knitting PDFs & row tracking', brand: 'My Patterns', navWeb: 'Web app',
+      navLibrary: 'Library', navRecognize: 'Charts', navProgress: 'Rows', navCount: 'Counting', navInk: 'Notes',
+      eyebrow: 'Knitting PDF reader',
+      heroTitle: 'Pick up where<br><em>you left off</em>',
+      heroLead: 'Open a pattern to see stitch counts for each row. Tap the rows you’ve finished to track your progress and find the next one.',
+      heroTry: 'Try the row tracker',
+      demoTitle: 'Cable Sweater', demoPage: 'p. 3', demoNextIdle: 'Reading the chart…',
+      shelfTitle: 'Find it by photo. File it by folder.',
+      shelfLead: 'A photo of the finished knit becomes the cover. If no photo is found, you’ll see the title page or chart.',
+      all: 'All', garment: 'Clothing', accessory: 'Accessories',
+      ivory: 'Cable Sweater', sky: 'Mohair Cardigan', hobo: 'Market Bag', mocha: 'Zip Cardigan',
+      shelfSync: 'Sign in with the same Google account to sync backed-up PDFs, folders and progress across the app and web.',
+      recTitle: 'Find charts in your PDF',
+      recBody: 'The reader looks for grids on each page and lists the stitches in every row, even when the width changes as you shape a sleeve.',
+      recStep1: 'Open your PDF', recStep1s: 'Share it from Files or Mail, or add it to the library.',
+      recStep2: 'Find the charts', recStep2s: 'The reader highlights the grids on each page.',
+      recStep3: 'Check stitch counts', recStep3s: 'See the stitch count for each row, from first to last.',
+      recNote: 'Charts are read on your device. When you sign in, original PDFs are backed up automatically within your storage allowance.',
       unitRows: 'rows', unitSts: 'sts wide', unitTotal: 'sts total',
-      proTitle: 'Tap to check. See your progress.',
-      proBody: 'Tap a knitted row and it turns yellow. The next row has an orange box — hold it and slide to fill several rows at once. Coordi knows every stitch, so the percentage is exact.',
-      proB1: 'Rows, stitches and % for every page', proB2: 'One “Row done” button for the next row', proB3: 'Pick up where you left off on any device',
-      tryLabel: 'Try it', tryHint: 'Tap a row, or drag the orange box up',
-      cntTitle: 'Count stitches and rows',
-      cntBody: '“How many more stitches to the marker?” Hold a cell and slide sideways to count stitches, or up and down to count rows. No more counting with your fingertip.',
-      inkTitle: 'Write on your pattern',
-      inkBody: 'Make notes right on the chart with Apple Pencil or a finger. Draw a line and hold at the end to straighten it; the highlighter goes behind the print, so the text stays sharp.',
-      inkB1: 'Pen, highlighter, eraser — any colour', inkB2: 'Hold to draw a straight line', inkB3: 'Notes sync to your other devices',
-      ex1: 'QR codes & links', ex1s: 'Tap the QR codes and links printed in the pattern',
-      ex2: 'Project notes', ex2s: 'Start date, yarn, needle size, gauge',
-      ex3: 'On every device', ex3s: 'Sync PDFs, folders and progress on the same account', terms: 'Terms',
-      ex4: '10 languages', ex4s: 'English · 한국어 · 日本語 · 繁體中文 …',
-      dlTitle: 'Check off today’s first row', dlBody: 'Free to download.',
-      privacy: 'Privacy', support: 'Support', storeWebSmall: 'NO INSTALL', storeWeb: 'Use on the web',
-      storeAppleSmall: 'Download on the', storeGoogleSmall: 'GET IT ON',
+      proTitle: 'One tap per row',
+      proBody: 'Yellow marks the rows you’ve knitted. The orange outline shows where to start next. Drag it up to finish several rows at once.',
+      proB1: 'See completed rows and stitches by page', proB2: 'Tap “Row done” to move on', proB3: 'Track progress by the stitches you’ve knitted',
+      tryLabel: 'Try it', tryHint: 'Tap a row or drag the orange outline up.',
+      cntTitle: 'How many stitches to go?',
+      cntBody: 'Hold a square and slide across to count stitches or up and down to count rows. See how far you are from the next repeat.',
+      inkTitle: 'Make the pattern yours',
+      inkBody: 'Planning longer sleeves? Jot down the extra rows on the pattern with your finger or Apple Pencil.',
+      inkB1: 'Write, highlight and erase', inkB2: 'Hold at the end of a stroke to straighten it', inkB3: 'Sync notes with the same account on another device',
+      faqTitle: 'Where are my patterns saved?',
+      localQ: 'Can I knit without signing in?',
+      localA: 'Yes. When signed out, your patterns and notes stay on this device. You can open files larger than 50 MB if you have enough space. Keep a separate copy before deleting the app or clearing browser data.',
+      syncQ: 'How do I switch between devices?',
+      syncA: 'Sign in with the same Google account on iPhone, iPad, Android and the web. Your backed-up PDFs, folders, progress and annotations sync across devices. Check backup status in the library on your profile.',
+      spaceQ: 'How much storage is free?',
+      spaceA: 'You can back up 50 MB of original PDFs in total for free. When your storage is full, new files stay on your device. You can still open and download earlier backups. Each PDF you back up can be up to 60 MB on any plan.',
+      paidQ: 'How do I back up more patterns?',
+      paidA: 'The monthly and annual app subscriptions include 5 GB of storage and ZIP exports by folder. You must sign in to subscribe or restore a purchase. Subscriptions renew until cancelled. The annual price is charged in full.',
+      dlTitle: 'Ready for the next row?', dlBody: 'Start with a PDF of a pattern you love.',
+      terms: 'Terms', privacy: 'Privacy', support: 'Support', storeWebSmall: 'No install', storeWeb: 'Open on web',
+      storeAppleSmall: 'iPhone · iPad', storeGoogleSmall: 'Android',
     },
   };
   // Korean texts are the ones in the HTML
@@ -52,7 +63,8 @@
     allDone: '모두 완료!',
     nums: (dr, r, ds, s) => `${dr} / ${r}단 · ${fmt(ds)} / ${fmt(s)}코`,
     countSts: (n) => `${n}코`, countRows: (n) => `${n}단`,
-    storeAppleSmall: 'App Store에서', storeGoogleSmall: '다운로드하기',
+    storeAppleSmall: 'iPhone · iPad', storeGoogleSmall: 'Android', storeWebSmall: '설치 없이 바로', storeWeb: '웹에서 열기',
+    patternCount: (n) => n + '개 도안',
     inkNote: '소매 늘림 6단마다', inkPrint: '12–18단: 양쪽 1코씩 줄이기',
   });
   Object.assign(T.en, {
@@ -61,11 +73,12 @@
     allDone: 'All done!',
     nums: (dr, r, ds, s) => `${dr} / ${r} rows · ${fmt(ds)} / ${fmt(s)} sts`,
     countSts: (n) => `${n} sts`, countRows: (n) => `${n} rows`,
+    patternCount: (n) => n === 1 ? '1 pattern' : n + ' patterns',
     inkNote: 'inc every 6th row', inkPrint: 'Rows 12–18: dec 1 st each side',
   });
-  let lang = 'ko';
+  let lang = '';
   try { lang = localStorage.getItem('lang') || ''; } catch (e) { /* storage blocked */ }
-  if (!T[lang]) lang = (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+  if (lang !== 'ko' && lang !== 'en') lang = (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en';
   const t = (k, ...a) => { const v = T[lang][k] ?? T.ko[k]; return typeof v === 'function' ? v(...a) : v; };
   const listeners = [];
   function applyLang() {
@@ -73,6 +86,7 @@
     document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = t(e.dataset.i18n); });
     document.querySelectorAll('[data-i18n-html]').forEach((e) => { e.innerHTML = t(e.dataset.i18nHtml); });
     $('#lang').textContent = lang === 'ko' ? 'EN' : '한국어';
+    $('#lang').setAttribute('aria-label', lang === 'ko' ? 'Switch to English' : '한국어로 보기');
     listeners.forEach((f) => f());
   }
   $('#lang').addEventListener('click', () => {
@@ -85,13 +99,27 @@
   const tpl = $('#storesTpl');
   document.querySelectorAll('[data-stores]').forEach((el) => el.appendChild(tpl.content.cloneNode(true)));
 
+  // The figures are sample projects. A folder filters this preview only.
+  const folders = document.querySelectorAll('[data-folder]');
+  const projects = document.querySelectorAll('#shelf figure');
+  const updateCount = () => {
+    $('#folder-count').textContent = t('patternCount', $('#shelf').querySelectorAll('figure:not([hidden])').length);
+  };
+  listeners.push(updateCount);
+  folders.forEach((button) => button.addEventListener('click', () => {
+    const key = button.dataset.folder;
+    folders.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+    projects.forEach((item) => { item.hidden = key !== 'all' && item.dataset.kind !== key; });
+    updateCount();
+  }));
+
   // nav border once scrolled
   const nav = $('.nav');
   addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
 
   // reveal sections
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
-  document.querySelectorAll('.feature, .extras, .download').forEach((el) => { el.classList.add('reveal'); io.observe(el); });
+  document.querySelectorAll('.feature, .download').forEach((el) => { el.classList.add('reveal'); io.observe(el); });
 
   // run a looping demo only while it is on screen
   function whileVisible(el, loop) {
@@ -195,7 +223,7 @@
 
   // ---------------------------------------------------------------- recognition
   (function recognize() {
-    const ch = makeChart($('#recChart'), { cols: 25, rows: 18, cell: 12 });
+    const ch = makeChart($('#recChart'), { cols: 21, rows: 18, cell: 12 });
     const beam = $('#recBeam'), page = $('.scan-page');
     const rowsEl = $('#recRows'), colsEl = $('#recCols'), stsEl = $('#recSts');
     const show = (k) => {
@@ -256,24 +284,34 @@
     };
     let drag = null;
     svg.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
       const { r } = rowAt(e);
-      const n = nextRow();
-      if (n != null && r === n) { drag = true; svg.setPointerCapture(e.pointerId); return; }
       if (r < 0 || r >= ch.rows) return;
+      if (r === nextRow()) {
+        drag = { id: e.pointerId, start: r, moved: false };
+        svg.setPointerCapture(e.pointerId);
+        return;
+      }
       if (done.has(r)) done.delete(r); else done.add(r);
       render();
     });
     svg.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      // like the app: every row below the box is done, the box and above are not
+      if (!drag || drag.id !== e.pointerId) return;
       const r = Math.max(0, Math.min(ch.rows, rowAt(e).r));
+      if (!drag.moved && r === drag.start) return;
+      drag.moved = true;
       done.clear();
       for (let i = 0; i < r; i++) done.add(i);
       render();
     });
-    const end = () => { drag = null; };
-    svg.addEventListener('pointerup', end);
-    svg.addEventListener('pointercancel', end);
+    svg.addEventListener('pointerup', (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      if (!drag.moved) { done.add(drag.start); render(); }
+      drag = null;
+    });
+    svg.addEventListener('lostpointercapture', (e) => {
+      if (drag && drag.id === e.pointerId) drag = null;
+    });
     btn.addEventListener('click', () => { const n = nextRow(); if (n != null) { done.add(n); render(); } });
   })();
 
@@ -294,7 +332,14 @@
       tx.textContent = n;
     }
     const finger = () => ch.add(ch.over, 'circle', { r: 9, fill: 'rgba(43,38,32,.18)', stroke: 'rgba(43,38,32,.35)', 'stroke-width': 1.5 });
-    if (reduce) { for (let i = 0; i < 12; i++) cellMark(4 + i, 5, i + 1); bubble((4 + 11.5) * ch.cell, ch.H - 6 * ch.cell, t('countSts', 12)); return; }
+    if (reduce) {
+      for (let i = 0; i < 12; i++) cellMark(4 + i, 5, i + 1);
+      listeners.push(() => {
+        ch.over.innerHTML = '';
+        bubble(15.5 * ch.cell, ch.H - 6 * ch.cell, t('countSts', 12));
+      });
+      return;
+    }
     whileVisible(svg, async (alive) => {
       // stitches: slide sideways along row 6
       ch.fills.innerHTML = ''; ch.over.innerHTML = '';
@@ -356,7 +401,7 @@
       try { await document.fonts.load("25px 'Nanum Pen Script'"); } catch (e) { /* fall back */ }
       const n = note.getNumberOfChars();
       setMask(190); nib.setAttribute('opacity', 1);
-      for (let i = 0; i < n && alive(); i++) {
+      for (let i = 0; i < n && alive() && i < note.getNumberOfChars(); i++) {
         const a = note.getStartPositionOfChar(i).x, b = note.getEndPositionOfChar(i).x;
         const ch = note.textContent[i];
         if (ch === ' ') { setMask(b); await sleep(140); continue; }
@@ -377,7 +422,7 @@
     // a hand-drawn line from under the chart strip, ending near the note
     const wobble = (k) => { const x = 24 + k * 160, y = 196 + Math.sin(k * 9) * 3 + Math.sin(k * 23) * 1.4 - k * 4; return [x, y]; };
     const drawHl = (w) => { hl.innerHTML = `<rect x="20" y="40" width="${w}" height="22" rx="4" fill="var(--hl)" style="mix-blend-mode:multiply" opacity=".85"/>`; };
-    if (reduce) { drawHl(print.getComputedTextLength() + 10); pen.setAttribute('d', 'M24 196 L184 192'); setMask(400); return; }
+    if (reduce) { listeners.push(() => drawHl(print.getComputedTextLength() + 10)); pen.setAttribute('d', 'M24 196 L184 192'); setMask(400); return; }
     whileVisible(svg, async (alive) => {
       hl.innerHTML = ''; pen.setAttribute('d', ''); setMask(190); nib.setAttribute('opacity', 0); hold.setAttribute('opacity', 0);
       await sleep(500);
