@@ -32,7 +32,7 @@
   <div class="tbl"><table>
     <thead><tr><th>구분</th><th>항목</th><th>목적</th></tr></thead>
     <tbody>
-      <tr><th>계정 (로그인한 경우)</th><td>Google·Apple(iOS)·카카오(iOS) 로그인 시 해당 서비스가 주는 사용자 식별자(ID), 이메일 주소, 이름 또는 닉네임. Apple ‘나의 이메일 가리기’를 쓰면 중계 주소만 받아요.</td><td>회원 식별, 로그인, 여러 기기 간 동기화</td></tr>
+      <tr><th>계정 (로그인한 경우)</th><td>Google과 Apple(iOS) 로그인 시 해당 서비스가 제공하는 사용자 식별자(ID), 이메일 주소와 이름. 카카오(iOS·Android) 로그인 시 회원번호와 닉네임. Apple ‘나의 이메일 가리기’를 쓰면 중계 주소만 받아요.</td><td>회원 식별, 로그인, 여러 기기 간 동기화</td></tr>
       <tr><th>도안 기록 (로그인한 경우)</th><td>도안 PDF 원본 파일과 크기, 폴더 이름과 분류, 도안 이름(PDF 파일 이름), 도안에서 읽어 낸 차트 정보(칸 위치·색·기호), 체크한 단 등 진행 상황, 펜·형광펜 필기, 뜨개 기록(시작일·실·바늘·게이지)</td><td>기기 간·웹 동기화와 백업 (PDF 원본은 본인만 받을 수 있어요)</td></tr>
       <tr><th>마켓 프로필</th><td>닉네임, 역할(일반 사용자·크리에이터), 소개, 프로필 사진, SNS 링크(YouTube·Instagram·TikTok)</td><td>마켓 이용, 크리에이터 소개 (<b>다른 사용자에게 공개</b>돼요)</td></tr>
       <tr><th>판매자 정보 (크리에이터)</th><td>연락용 이메일, 판매자 유형(개인·사업자), 상호, 정산 계좌(은행·계좌번호·예금주)</td><td>판매 대금 정산, 세금 처리, 연락 (공개되지 않아요)</td></tr>
@@ -77,7 +77,7 @@
       <tr><th>Apple Inc. (미국)</th><td>Apple로 로그인(iOS), App Store 결제 및 계정 연결용 무작위 식별자</td><td>Apple 정책에 따름</td></tr>
       <tr><th>Cloudflare, Inc. (미국 등)</th><td>마켓 영상·사진·도안 파일과 로그인한 사용자의 도안 PDF 백업 저장(R2), 서버 처리(카카오 로그인 연결, 결제 확인, 쿠폰 확인, 파일 접근 권한 확인, 계정 삭제)</td><td>계정 삭제 시까지</td></tr>
       <tr><th>토스페이먼츠 주식회사 (대한민국)</th><td>웹(coordi.dev) 결제 처리: 결제 수단 정보, 결제 금액·주문 정보, 계정 연결용 무작위 식별자</td><td>관련 법령과 토스페이먼츠 정책에 따름</td></tr>
-      <tr><th>주식회사 카카오 (대한민국)</th><td>카카오 로그인(iOS): 회원번호, 닉네임</td><td>카카오 정책에 따름</td></tr>
+      <tr><th>주식회사 카카오 (대한민국)</th><td>iOS·Android에서 카카오 로그인 시 회원번호와 닉네임</td><td>카카오 정책에 따름</td></tr>
     </tbody>
   </table></div>
   <p>마켓에 TikTok·YouTube 영상이 걸려 있으면 그 영상은 해당 플랫폼의 플레이어로 재생되고, 재생하는 동안 TikTok·Google(YouTube)이 자기 방침에 따라 정보를 직접 처리할 수 있어요. 국외 이전을 원하지 않으면 로그인 없이 사용할 수 있어요. 다만 마켓, 결제, 동기화 기능은 쓸 수 없어요.</p>
@@ -127,7 +127,7 @@
     <h2>1. What we process and why</h2>
     <p>Photo selection for pattern covers runs on your device. This process does not send PDFs to an external recognition service. Signed-in PDF backup is described below.</p>
     <ul>
-      <li><b>Account</b> (if you sign in with Google, Apple on iOS or Kakao on iOS): the user ID, email address and name or nickname provided by that service — to sign you in and sync your devices.</li>
+      <li><b>Account</b> — We use your Google or Apple (iOS) user ID, email address and name, or your Kakao user ID and nickname on iOS and Android, to sign you in and sync your devices.</li>
       <li><b>Pattern records</b> (signed in): the original pattern PDFs (downloadable only by you), sizes, folders, pattern names (PDF file names), chart data read from your patterns, progress, pen/highlighter notes and knitting notes (start date, yarn, needle, gauge) — for sync and backup.</li>
       <li><b>Storage and launch event</b> account storage usage and allowance, plus the start and end times of claimed benefits to apply the right capacity and prevent duplicate claims.</li>
       <li><b>Marketplace profile</b>: nickname, role, bio, profile photo, social links — <b>shown to other users</b>.</li>
@@ -157,7 +157,7 @@
     <p>We do not sell or provide personal data to third parties, except when required by law.</p>
 
     <h2>5. Service providers and international transfers</h2>
-    <p>Google LLC (USA and elsewhere: sign-in, Cloud Firestore in the Seoul region, Analytics, Google Play billing); Apple Inc. (USA: Sign in with Apple, App Store payments); Cloudflare, Inc. (USA and elsewhere: storage of marketplace videos, photos and pattern files, and signed-in users’ pattern PDF backups; server tasks — Kakao sign-in, purchase and coupon checks, file access checks, account deletion); Toss Payments Co., Ltd. (Korea: web payments on coordi.dev — payment method details, amount and order); Kakao Corp. (Korea: Kakao sign-in on iOS). We send a separate random account identifier to each payment provider you use. Data is sent encrypted over the network while you use the app. Embedded TikTok/YouTube videos play in those platforms’ players, which may process data under their own policies. You can use Coordi without an account to avoid transfers, without the marketplace, purchases or sync.</p>
+    <p>Google LLC (USA and elsewhere: sign-in, Cloud Firestore in the Seoul region, Analytics, Google Play billing); Apple Inc. (USA: Sign in with Apple, App Store payments); Cloudflare, Inc. (USA and elsewhere: storage of marketplace videos, photos and pattern files, and signed-in users’ pattern PDF backups; server tasks — Kakao sign-in, purchase and coupon checks, file access checks, account deletion); Toss Payments Co., Ltd. (Korea: web payments on coordi.dev — payment method details, amount and order); Kakao Corp. (Korea) for Kakao sign-in on iOS and Android using the Kakao user ID and nickname. We send a separate random account identifier to each payment provider you use. Data is sent encrypted over the network while you use the app. Embedded TikTok/YouTube videos play in those platforms’ players, which may process data under their own policies. You can use Coordi without an account to avoid transfers, without the marketplace, purchases or sync.</p>
 
     <h2>6. Your rights</h2>
     <p>You can access, correct or delete your data, or ask us to stop processing it, at any time — edit your profile or delete your account in the app, or email us.</p>
