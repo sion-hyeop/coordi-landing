@@ -265,7 +265,7 @@
     <div class="soft">${notes(['판매가에서 부가세(10%)를 빼고, 스토어 수수료 15%와 코디 수수료 10%를 뺀 금액이 정산 대상이에요.', '매달 15일에 지난달까지의 금액을 입금해요. ₩10,000 미만이면 다음 달로 이월돼요.'])}</div></div></section>`;
 
   // ---------- sheets ----------
-  const PLANS = [['yearly', '1년 구독', 14990, 36000, '58% 파격 할인 · 월 약 1,249원'], ['monthly', '월 구독', 3000, 3000, '매월 자동 갱신']];
+  const PLANS = [['yearly', '1년 구독', 14900, 36000, '59% 파격 할인 · 월 약 1,242원'], ['monthly', '월 구독', 3000, 3000, '매월 자동 갱신']];
   function proSheet() {
     const pl = PLANS.find((p) => p[0] === S.plan), disc = S.coupon ? Math.round(pl[2] * 0.2 / 10) * 10 : 0, total = pl[2] - disc;
     sheet(`<div class="cs pro"><h3><i class="crown on">${crown}</i>도안 보관함</h3><p class="mut">5 GB 백업 · 폴더별 ZIP 내보내기</p>
