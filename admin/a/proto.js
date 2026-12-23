@@ -265,16 +265,16 @@
     <div class="soft">${notes(['판매가에서 부가세(10%)를 빼고, 스토어 수수료 15%와 코디 수수료 10%를 뺀 금액이 정산 대상이에요.', '매달 15일에 지난달까지의 금액을 입금해요. ₩10,000 미만이면 다음 달로 이월돼요.'])}</div></div></section>`;
 
   // ---------- sheets ----------
-  const PLANS = [['yearly', '1년', 39000, 59000, '월 ₩3,250꼴'], ['monthly', '1개월', 4900, 4900, ''], ['lifetime', '평생 이용권', 79000, 99000, '한 번만']];
+  const PLANS = [['yearly', '1년 구독', 14990, 36000, '58% 파격 할인 · 월 약 1,249원'], ['monthly', '월 구독', 3000, 3000, '매월 자동 갱신']];
   function proSheet() {
     const pl = PLANS.find((p) => p[0] === S.plan), disc = S.coupon ? Math.round(pl[2] * 0.2 / 10) * 10 : 0, total = pl[2] - disc;
-    sheet(`<div class="cs pro"><h3><i class="crown on">${crown}</i>코디 Pro</h3><p class="mut">도안을 제한 없이 올리고 끝까지 볼 수 있어요</p>
-      ${PLANS.map(([k, l, pr, list, sub]) => `<button class="plan ${S.plan === k ? 'on' : ''}" data-act="plan" data-v="${k}"><i class="rd"></i><span><b>${l}</b>${list > pr ? `<s>${won(list)}</s>` : ''}${sub ? `<small>${sub}</small>` : ''}</span><strong>${won(pr)}</strong></button>`).join('')}
+    sheet(`<div class="cs pro"><h3><i class="crown on">${crown}</i>도안 보관함</h3><p class="mut">5 GB 백업 · 폴더별 ZIP 내보내기</p>
+      ${PLANS.map(([k, l, pr, list, sub]) => `<button class="plan ${S.plan === k ? 'on' : ''}" data-act="plan" data-v="${k}"><i class="rd"></i><span><b>${l}</b>${list > pr ? `<s style="text-decoration-color:#e22d3e;text-decoration-thickness:2px">${won(list)}</s>` : ''}${sub ? `<small>${sub}</small>` : ''}</span><strong>${won(pr)}</strong></button>`).join('')}
       <div class="soft cpn"><b>쿠폰 등록하기</b><input id="cpn" placeholder="쿠폰 코드를 입력해 주세요" value="${S.coupon || ''}"><button class="btn wide" data-act="coupon">등록</button></div>
       ${S.coupon ? `<div class="ticket"><b>할인 쿠폰</b><em>20% 할인</em><small>${esc(S.coupon)} · 다음 결제에 적용돼요</small><button class="btn ghost" data-act="coupon-off">사용 취소</button></div>` : ''}
       ${notes(['쿠폰은 한 계정에서 한 번만 쓸 수 있어요.', '할인 쿠폰은 다음 결제 한 번에 적용돼요.'])}
-      <div class="sumr"><div><span>상품 금액</span><b>${won(pl[3])}</b></div><div><span>할인</span><b class="acc">− ${won(pl[3] - total)}</b></div><div class="tot"><span>총 결제 금액</span><b>${won(total)}</b></div></div>
-      <button class="btn wide pro" data-act="probuy">${S.plan === 'lifetime' ? '평생 이용권 구매하기' : 'Pro 시작하기'}</button><small class="mut c">테스트 모드: 실제 결제는 일어나지 않아요.</small></div>`);
+      <div class="sumr"><div><span>${S.plan === 'yearly' ? '월 3,000원 × 12개월' : '상품 금액'}</span><b>${won(pl[3])}</b></div><div><span>할인</span><b class="acc">− ${won(pl[3] - total)}</b></div><div class="tot"><span>총 결제 금액</span><b>${won(total)}</b></div></div>
+      <button class="btn wide pro" data-act="probuy">${S.plan === 'yearly' ? '1년 구독하기' : '월 구독하기'}</button><small class="mut c">테스트 모드: 실제 결제는 일어나지 않아요.</small></div>`);
   }
   function buySheet(id) {
     const p = post(id), own = S.owned.has(id), rows = [['난이도', p.diff], ['종류', CATS.find((c) => c[0] === p.cat)[1]], ['실', p.yarn], ['바늘', p.needle], ['게이지', p.gauge], ['사이즈', p.size], ['도안', `PDF ${p.pages}쪽`]];

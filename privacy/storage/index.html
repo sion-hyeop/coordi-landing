@@ -39,7 +39,7 @@
       <tr><th>게시물 (크리에이터)</th><td>올린 영상·사진·도안 PDF 파일, 제목·설명·가격 등 상품 정보, TikTok·YouTube 영상 링크</td><td>마켓 상품 게시와 판매. 영상·사진·상품 정보는 공개되고, 도안 파일은 구매한 사람만 받을 수 있어요</td></tr>
       <tr><th>이용 기록</th><td>좋아요, 게시물 조회, 구매 기록(상품·금액·시각·환불 여부), 쿠폰 사용 기록</td><td>구매한 도안 제공, 인기순 정렬, 판매자 통계, 정산, 부정 이용 방지</td></tr>
       <tr><th>보관함과 출시 이벤트</th><td>계정별 보관 용량과 사용량, 참여한 경우 혜택 시작·종료 시각</td><td>남은 저장 공간 안내, 이용권 적용, 한 계정의 중복 참여 방지</td></tr>
-      <tr><th>결제</th><td>Apple·Google이 준 거래 ID 또는 구매 토큰, 상품 ID, 구독 기간·상태. 웹 결제는 토스페이먼츠가 준 결제 키, 주문 번호, 금액, 결제 수단 종류(예: 카드)</td><td>결제가 진짜인지 스토어에 확인, 보관함 이용권과 구매 도안 제공, 환불 반영. <b>카드번호 등 결제수단 정보는 받지 않아요</b></td></tr>
+      <tr><th>결제</th><td>로그인 계정과 구매를 연결하기 위해 결제처마다 따로 만드는 무작위 식별자, Apple·Google이 준 거래 ID 또는 구매 토큰, 상품 ID, 구독 기간·상태. 웹 결제는 토스페이먼츠가 준 결제 키, 주문 번호, 금액, 결제 수단 종류(예: 카드)</td><td>구매 계정과 결제 내역 확인, 보관함 이용권과 구매 도안 제공, 환불 반영. <b>카드번호 등 결제수단 정보는 받지 않아요</b></td></tr>
       <tr><th>문의·신고</th><td>문의하기로 보낸 메시지, 게시물 신고 사유와 내용</td><td>문의 답변, 신고 처리와 콘텐츠 관리</td></tr>
       <tr><th>이용 통계</th><td>Google Analytics for Firebase가 수집하는 앱 사용 정보: 본 화면, 기능 사용 이벤트(예: 도안 열기, 좋아요), 스토어와 SDK 설정에 따른 구매·구독 이벤트(상품 ID·이름·가격), 앱 인스턴스 ID, 기기 종류, OS·앱 버전, 언어, 대략적 지역(IP로 추정한 국가·도시)</td><td>서비스 개선과 오류 파악. <b>도안 이름이나 내용은 보내지 않고</b>, 광고 식별자(IDFA·광고 ID)는 수집하지 않아요</td></tr>
       <tr><th>자동 생성 정보</th><td>로그인·서버 요청 시 IP 주소, 기기·SDK 정보</td><td>보안, 악용 방지 (Firebase Authentication·Cloudflare가 처리)</td></tr>
@@ -73,10 +73,10 @@
   <div class="tbl"><table>
     <thead><tr><th>받는 자 (국가)</th><th>맡기는 일과 항목</th><th>보유 기간</th></tr></thead>
     <tbody>
-      <tr><th>Google LLC (미국 등)</th><td>Firebase Authentication(로그인: 계정 정보), Cloud Firestore(데이터 저장: 서울 리전), Google Analytics for Firebase(이용 통계), Google Play 결제</td><td>계정 삭제 또는 위 보관 기간까지</td></tr>
-      <tr><th>Apple Inc. (미국)</th><td>Apple로 로그인(iOS), App Store 결제</td><td>Apple 정책에 따름</td></tr>
+      <tr><th>Google LLC (미국 등)</th><td>Firebase Authentication(로그인: 계정 정보), Cloud Firestore(데이터 저장: 서울 리전), Google Analytics for Firebase(이용 통계), Google Play 결제 및 계정 연결용 무작위 식별자</td><td>계정 삭제 또는 위 보관 기간까지</td></tr>
+      <tr><th>Apple Inc. (미국)</th><td>Apple로 로그인(iOS), App Store 결제 및 계정 연결용 무작위 식별자</td><td>Apple 정책에 따름</td></tr>
       <tr><th>Cloudflare, Inc. (미국 등)</th><td>마켓 영상·사진·도안 파일과 로그인한 사용자의 도안 PDF 백업 저장(R2), 서버 처리(카카오 로그인 연결, 결제 확인, 쿠폰 확인, 파일 접근 권한 확인, 계정 삭제)</td><td>계정 삭제 시까지</td></tr>
-      <tr><th>토스페이먼츠 주식회사 (대한민국)</th><td>웹(coordi.dev) 결제 처리: 결제 수단 정보, 결제 금액·주문 정보</td><td>관련 법령과 토스페이먼츠 정책에 따름</td></tr>
+      <tr><th>토스페이먼츠 주식회사 (대한민국)</th><td>웹(coordi.dev) 결제 처리: 결제 수단 정보, 결제 금액·주문 정보, 계정 연결용 무작위 식별자</td><td>관련 법령과 토스페이먼츠 정책에 따름</td></tr>
       <tr><th>주식회사 카카오 (대한민국)</th><td>카카오 로그인(iOS): 회원번호, 닉네임</td><td>카카오 정책에 따름</td></tr>
     </tbody>
   </table></div>
@@ -134,7 +134,7 @@
       <li><b>Seller details</b> (creators): contact email, seller type (individual/business), business name, payout bank account — to pay creators and handle taxes; never shown publicly.</li>
       <li><b>Posts</b> (creators): uploaded videos, photos and pattern PDFs, product details, TikTok/YouTube links — public, except pattern files, which only buyers can download.</li>
       <li><b>Activity</b>: likes, views, purchases (item, price, time, refund status), coupon use — to deliver purchases, rank posts, show sellers their stats, pay sellers and prevent abuse.</li>
-      <li><b>Payments</b>: the transaction ID or purchase token, product and subscription status from Apple/Google, or for web payments the payment key, order number, amount and payment method type from Toss Payments — to verify purchases; no card details.</li>
+      <li><b>Payments</b> use a separate random identifier for each payment provider to link purchases to your signed-in account. Apple and Google return a transaction ID or purchase token, product and subscription status. For web payments, Toss Payments returns the payment key, order number, amount and payment method type. We verify the transaction without receiving card details.</li>
       <li><b>Support and reports</b>: messages you send us and reports you file — to answer and moderate.</li>
       <li><b>Usage statistics</b>: Google Analytics for Firebase (screens, feature events, purchase and subscription events such as product ID, product name and price where enabled by the store and SDK, app instance ID, device type, OS/app version, language, approximate location from IP) — to improve the app. No pattern names or content, no advertising IDs.</li>
       <li><b>Technical data</b>: IP address and device/SDK details on sign-in and server requests — for security (Firebase Authentication, Cloudflare).</li>
@@ -157,7 +157,7 @@
     <p>We do not sell or provide personal data to third parties, except when required by law.</p>
 
     <h2>5. Service providers and international transfers</h2>
-    <p>Google LLC (USA and elsewhere: sign-in, Cloud Firestore in the Seoul region, Analytics, Google Play billing); Apple Inc. (USA: Sign in with Apple, App Store payments); Cloudflare, Inc. (USA and elsewhere: storage of marketplace videos, photos and pattern files, and signed-in users’ pattern PDF backups; server tasks — Kakao sign-in, purchase and coupon checks, file access checks, account deletion); Toss Payments Co., Ltd. (Korea: web payments on coordi.dev — payment method details, amount and order); Kakao Corp. (Korea: Kakao sign-in on iOS). Data is sent encrypted over the network while you use the app. Embedded TikTok/YouTube videos play in those platforms’ players, which may process data under their own policies. You can use Coordi without an account to avoid transfers, without the marketplace, purchases or sync.</p>
+    <p>Google LLC (USA and elsewhere: sign-in, Cloud Firestore in the Seoul region, Analytics, Google Play billing); Apple Inc. (USA: Sign in with Apple, App Store payments); Cloudflare, Inc. (USA and elsewhere: storage of marketplace videos, photos and pattern files, and signed-in users’ pattern PDF backups; server tasks — Kakao sign-in, purchase and coupon checks, file access checks, account deletion); Toss Payments Co., Ltd. (Korea: web payments on coordi.dev — payment method details, amount and order); Kakao Corp. (Korea: Kakao sign-in on iOS). We send a separate random account identifier to each payment provider you use. Data is sent encrypted over the network while you use the app. Embedded TikTok/YouTube videos play in those platforms’ players, which may process data under their own policies. You can use Coordi without an account to avoid transfers, without the marketplace, purchases or sync.</p>
 
     <h2>6. Your rights</h2>
     <p>You can access, correct or delete your data, or ask us to stop processing it, at any time — edit your profile or delete your account in the app, or email us.</p>

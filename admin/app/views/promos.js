@@ -1,12 +1,12 @@
 // 프로모션 · 쿠폰: what the app's Pro paywall offers beyond the list price.
 //  - config/promo   : "첫 결제 기간 무료" on/off, and a sale (percent off every plan until a date)
-//  - coupons/{CODE} : codes users type in the app: 무료 N일 (free days), 평생 무료 (lifetime),
+//  - coupons/{CODE} : codes users type in the app: 무료 N일 (free days),
 //                     할인 N% (percent off the next payment, for one plan or any)
 import { html, raw, num, date, dateTime, badge, loading, empty, errorBox, icon, toast, dialog, $, $$ } from '../ui.js';
 import { ms } from '../data.js';
 
-const KIND = { free: '무료 이용', lifetime: '평생 무료', discount: '할인' };
-const PLAN = { any: '모든 요금제', monthly: '1개월', yearly: '1년', lifetime: '평생 이용권' };
+const KIND = { free: '무료 이용', discount: '테스트 할인' };
+const PLAN = { any: '모든 요금제', monthly: '1개월', yearly: '1년' };
 const dayEnd = (s) => (s ? new Date(`${s}T23:59:59`).getTime() : 0);
 const toInput = (v) => { const t = ms(v); if (!t) return ''; const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -16,12 +16,14 @@ function genCode() {
   return [...r].map((n) => A[n % A.length]).join('');
 }
 
+const retired = c => c.kind === 'lifetime' || c.plan === 'lifetime';
 function summary(c) {
   if (c.kind === 'free') return `5 GB · ${num(c.days)}일 무료`;
-  if (c.kind === 'lifetime') return '평생권 1 GB';
+  if (retired(c)) return '기존 1 GB 이용권';
   return `${PLAN[c.plan] || '모든 요금제'} ${num(c.pct)}% 할인`;
 }
 function state(c) {
+  if (retired(c)) return badge('발급 종료', 'gray');
   const exp = ms(c.expiresAt);
   if (!c.active) return badge('중지', 'gray');
   if (exp && exp < Date.now()) return badge('기간 만료', 'danger');
@@ -53,7 +55,7 @@ export function render(el, params, ctx) {
             <div class="btn-row"><button class="btn btn-primary" type="submit">저장</button><span class="muted small">출시 기념 300 MB 체험은 ‘공지 · 이벤트’에서 게시해 주세요.</span></div>
           </form></section>
 
-        <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">웹 보관함에서 계정당 한 번 등록할 수 있어요. 기간권은 5 GB, 평생권은 1 GB예요.</span></div>
+        <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">웹에서 5 GB 기간권을 계정당 한 번 등록할 수 있어요. 할인 쿠폰은 테스트용이에요.</span></div>
           <form class="box-body" id="cf" style="display:grid;gap:16px">
             <div class="form-row">
               <label class="field"><span class="field-label">종류</span><select class="select" name="kind">
@@ -77,14 +79,14 @@ export function render(el, params, ctx) {
             <thead><tr><th class="l">코드</th><th class="l">내용</th><th>사용</th><th>만료</th><th>상태</th><th class="l">메모</th><th style="width:210px"></th></tr></thead>
             <tbody>${coupons.map((c) => html`<tr>
               <td class="l"><b style="font-family:ui-monospace,monospace;letter-spacing:.5px">${c.id}</b></td>
-              <td class="l">${badge(KIND[c.kind] || c.kind, c.kind === 'discount' ? 'info' : 'success')} ${summary(c)}</td>
+              <td class="l">${badge(retired(c) ? '이전 상품' : KIND[c.kind] || c.kind, c.kind === 'discount' ? 'info' : 'success')} ${summary(c)}</td>
               <td class="num">${num(c.used)} / ${c.maxUses ? num(c.maxUses) : '∞'}</td>
               <td class="num">${ms(c.expiresAt) ? date(ms(c.expiresAt)) : '—'}</td>
               <td>${state(c)}</td>
               <td class="l">${c.note || ''}</td>
               <td><div class="btn-row end">
-                <button class="btn btn-tertiary btn-sm" data-act="copy" data-code="${c.id}" type="button">복사</button>
-                <button class="btn btn-tertiary btn-sm" data-act="toggle" data-code="${c.id}" type="button">${c.active ? '중지' : '다시 켜기'}</button>
+                ${retired(c) ? '' : html`<button class="btn btn-tertiary btn-sm" data-act="copy" data-code="${c.id}" type="button">복사</button>
+                <button class="btn btn-tertiary btn-sm" data-act="toggle" data-code="${c.id}" type="button">${c.active ? '중지' : '다시 켜기'}</button>`}
                 <button class="btn btn-danger-line btn-sm" data-act="del" data-code="${c.id}" type="button">삭제</button></div></td></tr>`)}</tbody></table>`
             : empty('아직 쿠폰이 없어요', '위에서 만들어 보세요', 'inbox')}</div></section>
       </div>`.s;
@@ -105,6 +107,7 @@ export function render(el, params, ctx) {
       cf.addEventListener('submit', async (e) => {
         e.preventDefault();
         const kind = cf.kind.value;
+        if (!Object.hasOwn(KIND, kind) || (kind === 'discount' && !Object.hasOwn(PLAN, cf.plan.value))) return;
         const code = (cf.code.value.trim().toUpperCase() || genCode()).replace(/[^A-Z0-9_-]/g, '');
         if (code.length < 4) { toast('코드는 영문·숫자 4자 이상이어야 해요', 'err'); return; }
         const c = { code, kind, maxUses: Math.max(0, Number(cf.max.value) || 0), expiresAt: dayEnd(cf.exp.value), note: cf.note.value.trim() };
