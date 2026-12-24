@@ -3,7 +3,7 @@ import { templates, statusOf, toKst, collect } from '../announcement.js';
 
 const time = ms => toKst(ms).replace('T', ' ');
 const dates = doc => `${time(doc.startMs)} – ${time(doc.endMs)} (한국 시간)`;
-const giftTerms = '계정당 한 번, 참여일부터 30일간 총 300 MB예요. 카드 등록이나 자동 결제는 없어요. 종료 후 무료 50 MB로 돌아가도 기존 도안은 열 수 있어요.';
+const giftTerms = '계정당 한 번, 참여일부터 30일간 총 300 MB예요. 카드 등록이나 자동 결제는 없어요. 종료 후 무료(도안 2개, 50 MB)로 돌아가도 기존 도안은 열 수 있어요.';
 
 export function render(el, params, ctx) {
   let alive = true, saving = false, live;
