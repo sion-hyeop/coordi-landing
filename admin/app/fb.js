@@ -51,8 +51,8 @@ export function clearGaToken() {
   try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* storage blocked */ }
 }
 
-// Google sign-in popup that also asks for read access to Google Analytics; the OAuth access token
-// is kept for this tab (about an hour) to call the GA Data API from the browser.
+// Google sign-in popup. It still asks for read access to Google Analytics and keeps the access token for this
+// tab, but the reports come through the media Worker (ga.js) and need neither.
 export async function signInGoogle(m) {
   const { A, auth } = m;
   const provider = new A.GoogleAuthProvider();

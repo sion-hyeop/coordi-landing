@@ -41,7 +41,17 @@ export function duration(sec) {
   sec = Math.round(Number(sec) || 0);
   if (sec < 60) return `${sec}초`;
   const m = Math.floor(sec / 60), s = sec % 60;
+  if (m >= 60) return m % 60 ? `${num(Math.floor(m / 60))}시간 ${m % 60}분` : `${num(m / 60)}시간`;
   return s ? `${m}분 ${s}초` : `${m}분`;
+}
+// Firebase states its sizes in 1024s, Cloudflare in 1000s
+export function bytes(b, base = 1024) {
+  if (b == null) return '—';
+  if (b < base) return `${b} B`;
+  const u = ['KB', 'MB', 'GB', 'TB'];
+  let i = -1, v = b;
+  do { v /= base; i++; } while (v >= base && i < u.length - 1);
+  return `${v.toFixed(v < 10 ? 2 : 1)} ${u[i]}`;
 }
 export const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
 export const shortId = (id) => (id && id.length > 10 ? `${id.slice(0, 6)}…${id.slice(-3)}` : id || '');

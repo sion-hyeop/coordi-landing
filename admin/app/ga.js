@@ -1,26 +1,33 @@
-// Google Analytics 4 Data API (runReport) straight from the browser with the admin's OAuth token,
-// plus sample numbers for when GA can't be reached, and plain-language insights from either.
+// Google Analytics 4 through the media Worker: the rows of every device (devices.js makes people and
+// numbers of them), sample ones for when GA can't be reached, and plain-language insights from either.
 import { GA_PROPERTY } from './config.js';
+import { ACTIONS, KEYS, LOCAL_HOST, PLACES, VIRTUAL, buildDevices } from './devices.js';
+import { sampleRows } from './ga-sample.js';
 
 export const SCREEN_LABEL = {
   home: '홈 (도안 목록)', viewer: '도안 보기', viewer_count: '도안 보기 · 코/단 세기', viewer_ink: '도안 보기 · 필기',
-  viewer_rescan: '도안 보기 · 도안 재인식', viewer_pages: '도안 보기 · 페이지', me: '내 정보', login: '로그인',
-  pattern_menu: '도안 메뉴', knit_notes: '뜨개 노트', ink_color: '필기 색 고르기', market: '마켓',
-  market_post: '마켓 게시물', creator_profile: '크리에이터 프로필', upload: '게시물 올리기', inquiry: '문의하기', buttons: '버튼 충전',
+  viewer_rescan: '도안 보기 · 도안 재인식', viewer_pages: '도안 보기 · 페이지', me: '프로필', login: '로그인',
+  pattern_menu: '도안 메뉴', pattern_limit: '무료 도안 개수 안내', knit_notes: '뜨개 노트', ink_color: '필기 색 고르기', color_picker: '색 고르기',
+  storage: '구독 · 저장 공간', pro: '구독 안내', purchase: '구매', slot_gate: '도안 자리 열기', buttons: '버튼 충전', inquiry: '문의하기',
+  market: '마켓', market_post: '마켓 게시물', creator_profile: '크리에이터 프로필', seller_center: '판매자 센터', upload: '게시물 올리기',
+  liked: '좋아요한 도안', profile_setup: '프로필 만들기',
 };
 export const EVENT_LABEL = {
-  first_open: '첫 실행', session_start: '세션 시작', user_engagement: '사용자 참여', screen_view: '화면 조회',
+  first_open: '앱 첫 실행', first_visit: '웹 첫 방문', session_start: '접속 시작', user_engagement: '화면을 보고 있음', screen_view: '화면 조회', page_view: '웹 페이지 조회',
   login: '로그인', pattern_add: '도안 추가', pattern_open: '도안 열기', row_done: '단 완료', pattern_complete: '도안 완성',
-  tool_open: '도구 열기', ink_stroke: '필기 획', link_open: '링크 열기 (QR)', knit_notes_save: '뜨개 노트 저장',
-  post_view: '게시물 조회', post_like: '게시물 좋아요', purchase_start: '구매 시작', purchase_done: '구매 완료',
-  slot_unlock: '슬롯 열기', ad_reward: '광고 보상', inquiry_send: '문의 보내기', app_remove: '앱 삭제',
-  os_update: 'OS 업데이트', app_update: '앱 업데이트', notification_receive: '알림 수신',
+  tool_open: '도구 열기', ink_stroke: '필기 획', link_open: '링크 열기 (QR)', knit_notes_save: '뜨개 노트 저장', profile_save: '프로필 저장',
+  post_view: '게시물 조회', post_like: '게시물 좋아요', post_upload: '게시물 올리기', post_report: '게시물 신고',
+  paywall_open: '구독 안내 열기', purchase_start: '구매 시작', purchase_done: '구매 완료', coupon_redeem: '쿠폰 사용',
+  slot_unlock: '슬롯 열기', ad_reward: '광고 보상', inquiry_send: '문의 보내기', app_remove: '앱 삭제 (Android)', app_clear_data: '앱 데이터 지우기',
+  app_exception: '앱 오류', os_update: 'OS 업데이트', app_update: '앱 업데이트', notification_receive: '알림 수신', scroll: '웹 화면 끝까지 스크롤', click: '웹 외부 링크 클릭',
+  form_start: '웹 입력 시작', form_submit: '웹 입력 보내기',
 };
 export const TOOL_LABEL = { count: '코/단 세기', ink: '필기', pages: '페이지', pen: '펜', hl: '형광펜' };
 export const METHOD_LABEL = { tap: '차트 탭', button: '완료 버튼', slide: '밀어서 완료' };
+export const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오', password: '비밀번호', other: '기타' };
 
 export const KNIT_FUNNEL = [
-  ['first_open', '첫 실행', '앱을 처음 연 사용자'], ['pattern_add', '도안 추가', 'PDF·공유·샘플로 추가'],
+  ['session_start', '앱 열기', '앱이나 웹을 연 사용자'], ['pattern_add', '도안 추가', 'PDF·공유·샘플로 추가'],
   ['pattern_open', '도안 열기', '뷰어로 도안을 연 사용자'], ['row_done', '단 완료', '한 단 이상 체크'],
   ['pattern_complete', '도안 완성', '마지막 단까지 완료'],
 ];
@@ -43,83 +50,112 @@ export class GaError extends Error {
 let idTokenFn = null;
 export function setGaAuth(fn) { idTokenFn = fn; }
 
-async function runReport(_token, body) {
-  let res;
+async function runReport(body) {
+  let res, json;
   try {
     res = await fetch('https://media.coordi.dev/ga/report', {
       method: 'POST', headers: { Authorization: `Bearer ${await idTokenFn()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000), // one that hangs would keep its place in run() from the others
     });
+    json = await res.json().catch((e) => { if (res.ok) throw e; return {}; });
   } catch (e) {
     throw new GaError(0, e.message || 'network error', 'NETWORK');
   }
-  const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = json.error || {};
+    const err = typeof json.error === 'string' ? { message: json.error } : json.error || {}; // the Worker's own, or Google's
     const reason = (err.details || []).map((d) => d.reason).filter(Boolean).join(',') || err.status;
     throw new GaError(res.status, err.message || res.statusText, reason);
   }
-  return (json.rows || []).map((r) => ({
+  const rows = (json.rows || []).map((r) => ({
     d: (r.dimensionValues || []).map((v) => v.value),
     m: (r.metricValues || []).map((v) => Number(v.value)),
   }));
+  const { dataLossFromOtherRow, subjectToThresholding } = json.metadata || {};
+  return { rows, cut: (json.rowCount || 0) > rows.length || !!dataLossFromOtherRow || !!subjectToThresholding };
 }
 
-const RANGE = [{ startDate: '27daysAgo', endDate: 'today' }];
-const eventIn = (names) => ({ filter: { fieldName: 'eventName', inListFilter: { values: names } } });
+// ---------- the devices ----------
+const SINCE = '2026-12-01'; // the first event reached GA on 5 December 2026
+export const RANGES = { 28: ['최근 28일', '27daysAgo'], all: ['전체 기간', SINCE] };
 
-function ymd(s) { return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`; }
-function last28() {
-  const out = [];
-  for (let i = 27; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 86400000);
-    out.push(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`);
-  }
-  return out;
-}
-const dayLabel = (s) => `${Number(s.slice(4, 6))}.${Number(s.slice(6, 8))}`;
+const is = (fieldName, value) => ({ filter: { fieldName, stringFilter: { matchType: 'EXACT', value } } });
+const oneOf = (fieldName, values) => ({ filter: { fieldName, inListFilter: { values } } });
+const like = (fieldName, value) => ({ filter: { fieldName, stringFilter: { matchType: 'PARTIAL_REGEXP', value } } });
+const not = (notExpression) => ({ notExpression });
+const web = is('platform', 'web'), virtual = like('deviceModel', VIRTUAL), ownHost = like('hostName', LOCAL_HOST);
+const FAMILY = { app: [not(web), not(virtual)], virtual: [not(web), virtual], web: [web, not(ownHost)], local: [web, ownHost] };
 
-// Everything the dashboard shows. Core reports must work (or the whole thing throws GaError);
-// the custom-dimension reports may fail on their own and are reported in `custom.error`.
-export async function loadGa(token) {
-  const R = (body) => runReport(token, { dateRanges: RANGE, ...body });
-  const [act, totals, daily, platform, screens, events] = await Promise.all([
-    R({ metrics: [{ name: 'active1DayUsers' }, { name: 'active7DayUsers' }, { name: 'active28DayUsers' }] }),
-    R({ metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }, { name: 'sessions' }, { name: 'userEngagementDuration' }] }),
-    R({ dimensions: [{ name: 'date' }], metrics: [{ name: 'activeUsers' }] }),
-    R({ dimensions: [{ name: 'platform' }], metrics: [{ name: 'activeUsers' }] }),
-    R({ dimensions: [{ name: 'unifiedScreenName' }], metrics: [{ name: 'screenPageViews' }, { name: 'activeUsers' }, { name: 'userEngagementDuration' }],
-      orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }], limit: 20 }),
-    R({ dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
-      orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }], limit: 60 }),
-  ]);
-  const a = act[0]?.m || [0, 0, 0], t = totals[0]?.m || [0, 0, 0, 0];
-  const byDay = Object.fromEntries(daily.map((r) => [r.d[0], r.m[0]]));
-  const data = {
-    kpi: { d1: a[0], d7: a[1], d28: a[2], active: t[0], newUsers: t[1], sessions: t[2], engagement: t[3] },
-    daily: last28().map((s) => ({ label: dayLabel(s), full: ymd(s), value: byDay[s] || 0 })),
-    platform: platform.map((r) => ({ name: r.d[0], users: r.m[0] })),
-    screens: screens.map((r) => ({ name: r.d[0], views: r.m[0], users: r.m[1], engagement: r.m[2] })),
-    events: events.map((r) => ({ name: r.d[0], count: r.m[0], users: r.m[1] })),
-    custom: { tool: null, method: null, error: null },
+function limited(n) {
+  let busy = 0;
+  const queue = [];
+  return async (job) => {
+    if (busy >= n) await new Promise((go) => queue.push(go)); else busy++;
+    try { return await job(); } finally { if (queue.length) queue.shift()(); else busy--; }
   };
-  try {
-    const [tool, method] = await Promise.all([
-      R({ dimensions: [{ name: 'eventName' }, { name: 'customEvent:tool' }], metrics: [{ name: 'eventCount' }], dimensionFilter: eventIn(['tool_open', 'ink_stroke']) }),
-      R({ dimensions: [{ name: 'customEvent:method' }], metrics: [{ name: 'eventCount' }], dimensionFilter: eventIn(['row_done']) }),
-    ]);
-    data.custom.tool = tool.map((r) => ({ event: r.d[0], value: r.d[1], count: r.m[0] }));
-    data.custom.method = method.map((r) => ({ value: r.d[0], count: r.m[0] }));
-  } catch (e) {
-    data.custom.error = e;
-  }
-  return data;
+}
+const run = limited(8); // GA answers at most ten requests of a property at a time, whichever page they come from
+
+const kept = new Map(); // range → {at, answer}
+/** Everything the dashboard and the device list show, over the last 28 days or all time ('all').
+ *  Kept for five minutes, so both show the same. Rejects with a GaError. */
+export function loadGa(range = '28', force = false) {
+  const k = kept.get(range);
+  if (k && !force && Date.now() - k.at < 300_000) return k.answer;
+  const now = { at: Date.now(), answer: read(range) };
+  kept.set(range, now);
+  now.answer.catch(() => { if (kept.get(range) === now) kept.delete(range); });
+  return now.answer;
+}
+
+async function read(range) {
+  const period = { startDate: RANGES[range][1], endDate: 'today' }, ever = { startDate: SINCE, endDate: 'today' };
+  const both = [{ ...period, name: 'period' }, { startDate: '6daysAgo', endDate: 'today', name: 'week' }];
+  let cut = false;
+  const ask = async (dimensions, metrics, filters, dateRanges) => {
+    const r = await run(() => runReport({
+      dateRanges, dimensions: dimensions.map((name) => ({ name })), metrics: metrics.map((name) => ({ name })), limit: 100000,
+      ...(filters.length ? { dimensionFilter: { andGroup: { expressions: filters } } } : {}),
+    }));
+    cut ||= r.cut;
+    return r.rows;
+  };
+  // one report for each kind of traffic, with the parts of its key in front
+  const per = async (families, dimensions, metrics, dateRanges = [period], ...filters) => Object.fromEntries(await Promise.all(
+    families.map(async (f) => [f, await ask([...KEYS[f], ...dimensions], metrics, [...FAMILY[f], ...filters], dateRanges)])));
+
+  const every = Object.keys(KEYS), out = ['app', 'web'];
+  let customError = null;
+  // a parameter that is not registered as a custom dimension is refused; the rest does without it
+  const unregistered = (e) => { if (e.status !== 400) throw e; customError = e; return {}; };
+  const [total, base, acted, days, hours, events, screens, births, gone, logins, custom, names, ...places] = await Promise.all([
+    ask([], ['activeUsers'], [], both),
+    // GA leaves out a row of nothing but zeros: the events keep a phone in on which the app was only taken off
+    per(every, [], ['activeUsers', 'newUsers', 'sessions', 'userEngagementDuration', 'eventCount'], both),
+    per(['web'], [], ['totalUsers'], [ever], oneOf('eventName', ACTIONS)),
+    per(every, ['date'], ['activeUsers', 'sessions', 'userEngagementDuration']),
+    // what happens to an app outside of it is no use of it
+    per(every, ['dateHour'], ['eventCount'], [period], not(oneOf('eventName', ['app_remove', 'app_clear_data']))),
+    per(every, ['eventName'], ['eventCount', 'totalUsers']),
+    per(every, ['unifiedScreenName'], ['screenPageViews', 'activeUsers', 'userEngagementDuration']),
+    per(out, ['dateHourMinute'], ['eventCount'], [ever], oneOf('eventName', ['first_open', 'first_visit'])),
+    per(['app'], ['dateHourMinute'], ['eventCount'], [period], is('eventName', 'app_remove')),
+    per(out, ['customEvent:method'], ['eventCount'], [ever], is('eventName', 'login')).catch(unregistered),
+    per(every, ['customEvent:tool', 'customEvent:method'], ['eventCount'], [period], oneOf('eventName', ['tool_open', 'ink_stroke', 'row_done'])).catch(unregistered),
+    per(['app'], ['mobileDeviceBranding', 'mobileDeviceModel', 'mobileDeviceMarketingName'], ['eventCount']),
+    ...Object.entries(PLACES).map(([f, attributes]) => per([f], attributes, ['userEngagementDuration', 'eventCount'])),
+  ]);
+  const devices = buildDevices({ base, acted, days, hours, events, screens, births, gone, logins, custom, names, places: Object.assign({}, ...places) });
+  return {
+    sample: false, range, at: Date.now(), devices, cut, customError,
+    total: total.find((r) => r.d[0] === 'period')?.m[0] || 0, until: devices.reduce((h, g) => (g.hour > h ? g.hour : h), ''),
+  };
 }
 
 // What went wrong and what to do about it, in plain words.
 export function explain(e) {
   if (!e) return { title: 'GA가 연결되지 않았어요', steps: ['아래 [GA 다시 연결]을 눌러 Google 계정 창에서 "Google 애널리틱스 데이터 보기"를 허용하세요.'] };
   const msg = `${e.message || ''} ${e.reason || ''}`;
-  if (e.status === 401) return { title: 'GA 연결이 만료됐어요', steps: ['GA 접근 토큰은 약 1시간 동안만 유효해요. [GA 다시 연결]을 누르세요.'] };
+  if (e.status === 401) return { title: '로그인을 확인하지 못했어요', steps: ['로그아웃했다가 다시 로그인해 주세요.'] };
   if (/SCOPE_INSUFFICIENT|insufficient authentication scopes/i.test(msg)) {
     return { title: '애널리틱스 읽기 권한이 허용되지 않았어요', steps: ['[GA 다시 연결]을 누르고 Google 계정 창에서 "Google 애널리틱스 데이터 보기" 체크박스를 켜세요.', '"확인되지 않은 앱" 경고가 나오면 고급 → 이동을 눌러 계속할 수 있어요 (OAuth 동의 화면 검증 전이라 나오는 경고예요).'] };
   }
@@ -129,67 +165,53 @@ export function explain(e) {
   if (e.status === 403) {
     return { title: 'GA를 불러올 권한이 없어요', steps: [`GA 관리 → 속성(${GA_PROPERTY}) → 속성 액세스 관리에서 coordi-ga-reader@core-d-7ef1e.iam.gserviceaccount.com 이 "뷰어"인지 확인하세요.`, '관리자 목록에 없는 계정이면 GA를 볼 수 없어요.'] };
   }
-  if (e.reason === 'NETWORK') return { title: 'GA 서버에 연결하지 못했어요', steps: ['네트워크나 광고 차단 확장 프로그램이 analyticsdata.googleapis.com을 막고 있는지 확인하세요.'] };
+  if (e.reason === 'NETWORK') return { title: 'GA 서버에 연결하지 못했어요', steps: ['네트워크나 광고 차단 확장 프로그램이 media.coordi.dev를 막고 있는지 확인하세요.'] };
   return { title: 'GA 데이터를 불러오지 못했어요', steps: ['잠시 뒤 다시 시도하세요. 계속되면 아래 오류 내용을 확인하세요.'] };
 }
 
-// ---------- sample data (clearly labelled as such in the UI) ----------
-export function sampleGa() {
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const daily = last28().map((s, i) => {
-    const wd = new Date(ymd(s)).getDay();
-    return { label: dayLabel(s), full: ymd(s), value: Math.round(18 + i * 0.9 + (wd === 0 || wd === 6 ? 14 : 0) + rnd() * 8) };
-  });
-  const ev = { first_open: [260, 260], session_start: [2400, 410], user_engagement: [5200, 405], screen_view: [9800, 405], login: [180, 150],
-    pattern_add: [520, 214], pattern_open: [3100, 171], row_done: [14200, 120], pattern_complete: [46, 31], tool_open: [1650, 98],
-    ink_stroke: [2300, 54], link_open: [64, 40], knit_notes_save: [210, 47], post_view: [880, 132], post_like: [140, 61],
-    purchase_start: [72, 48], purchase_done: [39, 29], slot_unlock: [18, 14], ad_reward: [95, 33], inquiry_send: [11, 9] };
-  const sc = { viewer: [3900, 171, 52000], home: [2600, 390, 21000], viewer_count: [900, 74, 15000], market: [760, 140, 9000],
-    viewer_ink: [610, 54, 8000], market_post: [880, 132, 7400], pattern_menu: [420, 96, 1800], me: [300, 120, 1500],
-    viewer_pages: [280, 61, 900], knit_notes: [240, 47, 2600], login: [210, 180, 600], viewer_rescan: [90, 35, 700], inquiry: [20, 12, 300] };
+/** The same from made-up devices, clearly labelled as such in the UI. */
+export function sampleGa(range = '28') {
+  const devices = buildDevices(sampleRows());
   return {
-    kpi: { d1: daily[27].value, d7: 168, d28: 412, active: 412, newUsers: 260, sessions: 2400, engagement: 412 * 286 },
-    daily,
-    platform: [{ name: 'Android', users: 251 }, { name: 'iOS', users: 161 }],
-    screens: Object.entries(sc).map(([name, [views, users, engagement]]) => ({ name, views, users, engagement })).sort((a, b) => b.views - a.views),
-    events: Object.entries(ev).map(([name, [count, users]]) => ({ name, count, users })).sort((a, b) => b.count - a.count),
-    custom: {
-      tool: [{ event: 'tool_open', value: 'count', count: 900 }, { event: 'tool_open', value: 'ink', count: 610 }, { event: 'tool_open', value: 'pages', count: 140 },
-        { event: 'ink_stroke', value: 'pen', count: 1500 }, { event: 'ink_stroke', value: 'hl', count: 800 }],
-      method: [{ value: 'button', count: 8400 }, { value: 'slide', count: 3600 }, { value: 'tap', count: 2200 }],
-      error: null,
-    },
+    sample: true, range, at: Date.now(), devices, cut: false, customError: null,
+    total: devices.reduce((s, g) => s + g.n, 0), until: devices.reduce((h, g) => (g.hour > h ? g.hour : h), ''),
   };
 }
 
-// ---------- derived ----------
+// ---------- derived from summarize() ----------
+export const PLATFORM_LABEL = { iOS: 'iOS', Android: 'Android', web: '웹' };
 export const usersOf = (data, name) => data.events.find((e) => e.name === name)?.users || 0;
 export const countOf = (data, name) => data.events.find((e) => e.name === name)?.count || 0;
 export const funnelSteps = (data, def) => def.map(([name, label, desc]) => ({ name, label, desc, value: usersOf(data, name) }));
+/** Who knits from a pattern of last month has been through the first steps, too: every step holds whoever got further. */
+export const knitSteps = (data) => funnelSteps(data, KNIT_FUNNEL).map((s, i, all) => ({ ...s, value: Math.max(...all.slice(i).map((x) => x.value)) }));
+/** The viewer's tools (tool_open) and the pens (ink_stroke) come in one parameter. */
+export const toolsOf = (data, names) => data.tools.filter((t) => names.includes(t.name)).map((t) => ({ label: TOOL_LABEL[t.name] || t.name, value: t.count }));
 
 const STEP_ADVICE = {
-  pattern_add: '처음 연 뒤 도안을 넣지 않고 떠나요. 첫 화면의 도안 추가 안내와 샘플 도안을 점검해 보세요.',
+  pattern_add: '앱을 열고도 도안을 넣지 않고 떠나요. 첫 화면의 도안 추가 안내와 샘플 도안을 점검해 보세요.',
   pattern_open: '도안을 추가하고도 열지 않아요. 추가 직후 바로 열리는지, 목록에서 눈에 띄는지 확인해 보세요.',
   row_done: '도안을 열고 단 완료까지 가지 않아요. 완료 버튼·밀어서 완료 안내가 충분한지 확인해 보세요.',
   pattern_complete: '완성은 시간이 걸리는 단계라 비율이 낮은 게 자연스러워요. 오래 멈춘 도안에 다시 오게 하는 방법을 생각해 볼 수 있어요.',
-  post_like: '게시물을 보고 좋아요까지는 잘 가지 않아요.',
-  purchase_start: '게시물을 보고 구매 버튼까지 가지 않아요. 가격·미리보기 이미지·설명을 점검해 보세요.',
-  purchase_done: '구매를 시작하고 끝내지 않아요. 결제 단계에서 막히는 곳이 없는지 확인해 보세요.',
 };
 
+// The day by which the apps of both stores had GA in them. Until then those who had the app before appeared one by one
+// as they updated: against a week before that day, old users would pass for new ones.
+const IN_STORES = '2026-12-23';
+
 export function insights(data) {
-  const out = [];
-  const d = data.daily.map((x) => x.value);
-  const last7 = d.slice(-7).reduce((s, v) => s + v, 0) / 7, prev7 = d.slice(-14, -7).reduce((s, v) => s + v, 0) / 7;
-  if (prev7 > 0) {
+  const out = [], k = data.kpi;
+  const d = data.daily.map((x) => x.value), mean = (list) => list.reduce((s, v) => s + v, 0) / list.length;
+  const last7 = mean(d.slice(-8, -1)), prev7 = mean(d.slice(-15, -8)), one = (v) => String(Math.round(v * 10) / 10); // today is not over yet
+  if (prev7 > 0 && data.daily.at(-15).full > IN_STORES) {
     const ch = Math.round(((last7 - prev7) / prev7) * 100);
     out.push({ tone: ch >= 0 ? 'up' : 'down', title: '활성 사용자 추세',
-      text: `최근 7일 하루 평균 ${Math.round(last7)}명이 앱을 썼어요. 그 전 7일(${Math.round(prev7)}명)보다 ${Math.abs(ch)}% ${ch >= 0 ? '늘었어요' : '줄었어요'}.` });
+      text: `어제까지 7일 동안 하루 평균 ${one(last7)}명이 썼어요. 그 전 7일(${one(prev7)}명)${ch ? `보다 ${Math.abs(ch)}% ${ch > 0 ? '늘었어요' : '줄었어요'}` : '과 같아요'}.` });
   } else if (last7 > 0) {
-    out.push({ tone: 'up', title: '활성 사용자 추세', text: `최근 7일 하루 평균 ${Math.round(last7)}명이 앱을 썼어요.` });
+    out.push({ tone: 'info', title: '활성 사용자 추세', text: `어제까지 7일 동안 하루 평균 ${one(last7)}명이 썼어요.` });
   }
-  const steps = funnelSteps(data, KNIT_FUNNEL);
+  if (k.d28) out.push({ tone: 'info', title: '다시 온 사용자', text: `28일 동안 쓴 ${k.d28}명 가운데 ${k.back}명(${Math.round((k.back / k.d28) * 100)}%)이 이틀 이상 썼어요.` });
+  const steps = knitSteps(data);
   let worst = null;
   for (let i = 1; i < steps.length; i++) {
     const prev = steps[i - 1].value; if (!prev) continue;
@@ -200,18 +222,16 @@ export function insights(data) {
     out.push({ tone: 'warn', title: '가장 큰 이탈 구간',
       text: `'${steps[worst.i - 1].label}' → '${steps[worst.i].label}' 단계에서 ${worst.prev}명 중 ${worst.cur}명(${Math.round(worst.rate * 100)}%)만 다음으로 넘어가요. ${STEP_ADVICE[steps[worst.i].name] || ''}` });
   }
-  const pf = data.platform.reduce((s, p) => s + p.users, 0);
-  if (pf) out.push({ tone: 'info', title: '플랫폼', text: data.platform.slice().sort((a, b) => b.users - a.users).map((p) => `${p.name} ${Math.round((p.users / pf) * 100)}%`).join(' · ') + ' 비율로 쓰고 있어요.' });
+  if (k.d28) out.push({ tone: 'info', title: '플랫폼', text: data.platform.slice().sort((a, b) => b.users - a.users).map((p) => `${PLATFORM_LABEL[p.name] || p.name} ${Math.round((p.users / k.d28) * 100)}%`).join(' · ') + ' 비율로 쓰고 있어요.' });
   const top = data.screens[0];
   if (top) {
     out.push({ tone: 'info', title: '가장 많이 본 화면',
-      text: `'${SCREEN_LABEL[top.name] || top.name}' 화면이 ${top.views.toLocaleString()}회로 가장 많이 열렸고, 1인당 평균 ${Math.round(top.engagement / Math.max(1, top.users) / 60)}분 머물렀어요.` });
+      text: `'${SCREEN_LABEL[top.name] || top.name}' 화면이 ${top.views.toLocaleString()}회로 가장 많이 열렸고, 1인당 평균 ${Math.round(top.seconds / Math.max(1, top.users) / 60)}분 머물렀어요.` });
   }
-  const tools = (data.custom.tool || []).filter((x) => x.event === 'tool_open').sort((a, b) => b.count - a.count);
-  if (tools[0]) out.push({ tone: 'info', title: '많이 쓰는 도구', text: `뷰어 도구 중 '${TOOL_LABEL[tools[0].value] || tools[0].value}'을(를) 가장 많이 열어요 (${tools[0].count.toLocaleString()}회).` });
-  const methods = (data.custom.method || []).slice().sort((a, b) => b.count - a.count);
-  const mTotal = methods.reduce((s, m) => s + m.count, 0);
-  if (methods[0] && mTotal) out.push({ tone: 'info', title: '단 완료 방법', text: `단 완료의 ${Math.round((methods[0].count / mTotal) * 100)}%는 '${METHOD_LABEL[methods[0].value] || methods[0].value}'로 해요.` });
+  const tool = data.tools.find((t) => TOOL_LABEL[t.name] && !['pen', 'hl'].includes(t.name));
+  if (tool) out.push({ tone: 'info', title: '많이 쓰는 도구', text: `뷰어 도구 중 '${TOOL_LABEL[tool.name]}'를 가장 많이 열어요 (${tool.count.toLocaleString()}회).` });
+  const checks = data.ways.reduce((s, m) => s + m.count, 0), way = data.ways[0];
+  if (way) out.push({ tone: 'info', title: '단 완료 방법', text: `단을 완료할 때 '${METHOD_LABEL[way.name] || way.name}' 방식을 가장 많이 써요 (${Math.round((way.count / checks) * 100)}%).` });
   const pv = usersOf(data, 'post_view'), pd = usersOf(data, 'purchase_done');
   if (pv) out.push({ tone: 'info', title: '마켓 전환', text: `마켓 게시물을 본 ${pv}명 중 ${pd}명(${Math.round((pd / pv) * 100)}%)이 구매까지 했어요.` });
   else out.push({ tone: 'muted', title: '마켓', text: '아직 마켓 이벤트(post_view, purchase_done)가 없어요. 앱에 마켓이 나오면 여기서 전환율을 볼 수 있어요.' });

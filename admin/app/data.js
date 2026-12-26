@@ -104,6 +104,13 @@ export function firestoreApi({ F, db, auth }) {
         ['profiles', 'likes', 'views', 'purchases', 'posts'].map((c) => all([c])));
       return { profiles, likes, views, purchases, posts };
     },
+    /** 사용자별 현황 (개요): one entry per account; the media Worker masks names and addresses. */
+    async listPeople() { return (await media('GET', '/admin/people')).json(); },
+    /** What one account bought and asked. */
+    async recordsOf(uid) {
+      const [purchases, inquiries] = await Promise.all([whereEq('purchases', 'uid', uid), whereEq('inquiries', 'uid', uid)]);
+      return { purchases: purchases.sort(byTimeDesc('at')), inquiries: inquiries.sort(byTimeDesc('updatedAt')) };
+    },
     async listChangelog() { return (await all(['changelog'])).sort(byTimeDesc('at')); },
     /** 리소스 사용량: Firestore / Cloudflare / GA quotas through the media Worker. */
     async getUsage() { return (await media('GET', '/admin/usage')).json(); },
@@ -215,6 +222,8 @@ export function memoryApi(seed) {
       purchases: db.purchases.filter((x) => x.postId === postId).sort(byTimeDesc('at')),
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
+    listPeople: () => later({ ok: true, at: now(), accounts: 'ok', partial: false, people: structuredClone(db.people) }),
+    recordsOf: (uid) => later({ purchases: db.purchases.filter((x) => x.uid === uid).sort(byTimeDesc('at')), inquiries: db.inquiries.filter((x) => x.uid === uid).sort(byTimeDesc('updatedAt')) }),
     listChangelog: () => later([...(db.changelog || [])].sort(byTimeDesc('at'))),
     getUsage: () => {
       const day = (n, tz) => { const d = new Date(Date.now() - n * 864e5); return tz ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(d) : d.toISOString().slice(0, 10); };

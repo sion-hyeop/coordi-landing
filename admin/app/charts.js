@@ -4,28 +4,28 @@ import { html, raw, num, pct, esc } from './ui.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
-function niceMax(v) {
-  if (v <= 4) return 4;
-  const p = 10 ** Math.floor(Math.log10(v)), n = v / p;
-  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+/** Whole, round steps for an axis from 0 to at least [v]. */
+function ticksTo(v) {
+  let step = 1;
+  for (let p = 1; step * 4 < v; p *= 10) for (const n of [1, 2, 5]) if (step * 4 < v) step = n * p;
+  return Array.from({ length: Math.ceil(v / step) + 1 }, (_, i) => i * step);
 }
 
 // data: [{label, value}] — redrawn at the container's real width so text stays readable on phones
-export function lineChart(el, data, { unit = '명' } = {}) {
+export function lineChart(el, data, { unit = '명', label = '날짜별 활성 사용자' } = {}) {
   el.classList.add('chart-line');
   const draw = () => {
     const W = Math.max(280, el.clientWidth), H = W < 520 ? 200 : 240;
     const L = 44, R = 16, T = 16, B = 28, iw = W - L - R, ih = H - T - B;
-    const max = niceMax(Math.max(1, ...data.map((d) => d.value)));
+    const ticks = ticksTo(Math.max(4, ...data.map((d) => d.value))), max = ticks.at(-1);
     const x = (i) => L + (data.length < 2 ? iw / 2 : (i * iw) / (data.length - 1));
     const y = (v) => T + ih - (v / max) * ih;
-    const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
     const every = Math.ceil(data.length / (W < 520 ? 4 : 7));
     const pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.value).toFixed(1)}`).join(' ');
     const last = data.length - 1;
-    el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 활성 사용자 선 그래프">
+    el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} 선 그래프">
       ${ticks.map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>
-        <text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${num(Math.round(v))}</text>`).join('')}
+        <text class="tick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${num(v)}</text>`).join('')}
       ${data.map((d, i) => (i % every === 0 || i === last) && (i === last || last - i >= every / 2)
     ? `<text class="tick" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>` : '').join('')}
       <polygon class="area" points="${L},${T + ih} ${pts} ${x(last)},${T + ih}"/>
@@ -68,14 +68,15 @@ export function barList(rows, { unit = '', empty = '데이터가 없어요' } = 
 }
 
 // parts: [{label, value, color}] → one split bar with a legend that also carries the numbers
-export function splitBar(parts) {
+// (legend: false where a table beside it says the same)
+export function splitBar(parts, { legend = true } = {}) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   if (!total) return html`<p class="muted small">데이터가 없어요</p>`;
   return html`<div class="split" role="img" aria-label="${parts.map((p) => `${p.label} ${pct(p.value, total)}`).join(', ')}">
       ${parts.filter((p) => p.value > 0).map((p) => html`<i style="flex:${p.value};background:${p.color}" title="${p.label} ${num(p.value)}명 (${pct(p.value, total)})"></i>`)}
     </div>
-    <ul class="legend">${parts.map((p) => html`<li><span class="sw" style="background:${p.color}"></span>${p.label}
-      <b>${pct(p.value, total)}</b><small>${num(p.value)}명</small></li>`)}</ul>`;
+    ${legend ? html`<ul class="legend">${parts.map((p) => html`<li><span class="sw" style="background:${p.color}"></span>${p.label}
+      <b>${pct(p.value, total)}</b><small>${num(p.value)}명</small></li>`)}</ul>` : ''}`;
 }
 
 // steps: [{label, desc, value}] → process cards ("절차") with the share kept from the first step

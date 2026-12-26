@@ -7,6 +7,7 @@ import { html, raw, icon, toast, $, $$ } from './ui.js';
 import * as dashboard from './views/dashboard.js';
 import * as content from './views/content.js';
 import * as users from './views/users.js';
+import * as people from './views/people.js';
 import * as inquiries from './views/inquiries.js';
 import * as designs from './views/designs.js';
 import * as versions from './views/versions.js';
@@ -20,6 +21,7 @@ import * as plans from './views/plans.js';
 const MENU = [
   { group: '개요', id: 'overview', items: [
     { key: 'dashboard', label: '대시보드 · GA 인사이트', icon: 'chart', view: dashboard, desc: 'Google 애널리틱스로 본 앱 사용 흐름과 인사이트예요.' },
+    { key: 'people', label: '사용자별 현황', icon: 'users', view: people, desc: '앱을 쓰는 사람을 한 명씩 봐요. 로그인한 사용자는 계정마다, 기기별에는 로그인하지 않은 사용자까지 모두 기기마다 나와요.' },
   ] },
   { group: '마켓', id: 'market', items: [
     { key: 'content', label: '마켓플레이스 콘텐츠', icon: 'grid', view: content, desc: '마켓에 올라온 게시물을 고치거나 숨겨요.' },
@@ -100,7 +102,6 @@ function renderSignIn(onSignIn, err = '', onPassword = null) {
     <button class="btn btn-google" id="signin" type="button">${raw(GOOGLE_G)} Google 계정으로 로그인</button>
     <ul class="auth-list">
       <li>비밀번호를 5번 틀리면 15분 동안 비밀번호 로그인이 잠겨요(다시 잠길 때마다 2배). Google 로그인은 그대로 돼요.</li>
-      <li>Google 로그인 창에서 "Google 애널리틱스 데이터 보기"도 허용하면 대시보드에 GA 통계가 나와요.</li>
       <li>관리자가 아닌 계정은 로그인해도 데이터를 볼 수 없어요.</li>
     </ul></section>`);
   $('#signin').addEventListener('click', onSignIn);
@@ -218,7 +219,7 @@ function startApp(ctx) {
       <a class="brand" href="#/dashboard"><img src="shared/logo.png" alt=""><b>관리자</b><span>앱 운영</span></a>
       <div class="spacer"></div>
       <div class="account">
-        <label class="check" title="테스트 계정(관리자가 표시한 계정·샘플 공방)의 수치를 목록과 합계에 넣을지 정해요"><input type="checkbox" id="incTest" ${ctx.includeTest() ? raw('checked') : ''}> 테스트 계정 수치</label>
+        <label class="check" title="테스트 계정(관리자가 표시한 계정·샘플 공방)의 수치를 목록과 합계에 넣을지 정해요. 대시보드에는 개발·심사 기기와 로봇 방문까지 넣고, 개요의 사용자별 현황에는 관리자 계정까지 넣어요"><input type="checkbox" id="incTest" ${ctx.includeTest() ? raw('checked') : ''}> 테스트 계정 수치</label>
         <span class="who">${u.photo ? html`<span class="avatar"><img src="${u.photo}" alt="" referrerpolicy="no-referrer"></span>` : html`<span class="avatar">${(u.name || '관')[0]}</span>`}
           <span class="name">${u.name || '관리자'} 님</span></span>
         <button class="btn btn-tertiary btn-sm" type="button" id="pwChange">비밀번호 변경</button>

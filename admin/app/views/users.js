@@ -3,6 +3,7 @@
 import { html, raw, num, won, date, dateTime, ago, badge, roleBadge, ROLE, SELLER, loading, empty, errorBox, pager, bindSort,
   icon, shortId, toast, $, $$ } from '../ui.js';
 import { ms, dropTest, isTestProfile } from '../data.js';
+import { forgetPeople } from './people.js';
 
 const PAGE = 15;
 const state = { q: '', role: 'all', page: 1, sort: { key: 'last', dir: -1 }, csort: { key: 'revenue', dir: -1 } };
@@ -156,7 +157,7 @@ async function detail(el, uid, ctx, alive) {
     actions: html`${roleBadge(p.role)}${p.suspended ? badge('정지', 'danger') : ''}${me.profile && !String(uid).startsWith('sample') ? html`<label class="check"><input type="checkbox" id="isTest" ${p.test ? raw('checked') : ''}> 테스트 계정</label>` : ''}` });
   const tb = $('#isTest');
   if (tb) tb.addEventListener('change', async () => {
-    try { await ctx.api.setProfileTest(uid, tb.checked); cache = null; toast(tb.checked ? '테스트 계정으로 표시했어요' : '테스트 계정 표시를 풀었어요'); }
+    try { await ctx.api.setProfileTest(uid, tb.checked); cache = null; forgetPeople(); toast(tb.checked ? '테스트 계정으로 표시했어요' : '테스트 계정 표시를 풀었어요'); }
     catch (e) { tb.checked = !tb.checked; toast('저장하지 못했어요', 'err'); }
   });
 

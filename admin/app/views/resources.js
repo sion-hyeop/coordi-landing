@@ -1,22 +1,13 @@
 // 리소스 사용량 (for developers): how much of each free allowance Coordi uses today and this week —
 // Firestore (Firebase, free Spark plan), Cloudflare (Workers, Workers AI, R2) and the GA Data API quota.
 // Numbers come from the media Worker (GET /admin/usage; core-d mobile/server/media-worker/src/usage.js).
-import { html, num, dateTime, ago, badge, loading, errorBox, icon, $ } from '../ui.js';
+import { html, num, bytes, dateTime, ago, badge, loading, errorBox, icon, $ } from '../ui.js';
 
 const FB_USAGE = 'https://console.firebase.google.com/project/core-d-7ef1e/firestore/databases/-default-/usage';
 const CF_DASH = 'https://dash.cloudflare.com/94f8aa917eca4f7e634ae0f00f0210c2';
 const CF_TOKENS = 'https://dash.cloudflare.com/profile/api-tokens';
 const GA_URL = 'https://analytics.google.com/analytics/web/#/p563224271/reports/intelligenthome';
 
-// Firebase states its 1 GiB in 1024s, Cloudflare its 10 GB in 1000s
-const bytes = (b, base = 1024) => {
-  if (b == null) return '—';
-  if (b < base) return `${b} B`;
-  const u = ['KB', 'MB', 'GB', 'TB'];
-  let i = -1; let v = b;
-  do { v /= base; i++; } while (v >= base && i < u.length - 1);
-  return `${v.toFixed(v < 10 ? 2 : 1)} ${u[i]}`;
-};
 const pctOf = (v, max) => (max ? Math.min(100, (v / max) * 100) : 0);
 const tone = (p) => (p >= 90 ? 'danger' : p >= 70 ? 'warn' : 'ok');
 
@@ -115,7 +106,7 @@ export function render(el, params, ctx) {
     const gaBox = ga.error ? errorBox({ message: ga.error }, 'GA 할당량을 읽지 못했어요') : html`
       ${q.tokensPerDay ? meter('GA Data API 토큰 (오늘)', q.tokensPerDay.consumed + 0, q.tokensPerDay.consumed + q.tokensPerDay.remaining, num, '대시보드의 GA 차트를 그릴 때 써요. 넘으면 그날은 차트가 비어요.') : ''}
       ${q.tokensPerHour ? meter('GA Data API 토큰 (이번 시간)', q.tokensPerHour.consumed + 0, q.tokensPerHour.consumed + q.tokensPerHour.remaining) : ''}
-      <p class="muted small">오늘 활성 사용자 ${num(ga.activeUsersToday)}명 · GA 자체 수집은 무료이고 한도가 사실상 없어요.</p>`;
+      <p class="muted small">GA가 오늘 센 활성 사용자 ${num(ga.activeUsersToday)}명 (개발·심사 기기와 로봇 방문 포함) · GA 자체 수집은 무료이고 한도가 사실상 없어요.</p>`;
 
     const warn = [];
     if (!fs.error) {
