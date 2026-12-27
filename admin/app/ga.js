@@ -21,7 +21,7 @@ export const EVENT_LABEL = {
   slot_unlock: '슬롯 열기', ad_reward: '광고 보상', inquiry_send: '문의 보내기', app_remove: '앱 삭제 (Android)', app_clear_data: '앱 데이터 지우기',
   app_exception: '앱 오류', os_update: 'OS 업데이트', app_update: '앱 업데이트', notification_receive: '알림 수신', scroll: '웹 화면 끝까지 스크롤', click: '웹 외부 링크 클릭',
   form_start: '웹 입력 시작', form_submit: '웹 입력 보내기',
-  signed_in: '로그인한 채로 앱 열기', login_fail: '로그인 실패', account_delete: '계정 삭제', sync_fail: '동기화 오류',
+  signed_in: '로그인한 채로 앱 열기', login_fail: '로그인 실패', account_delete: '계정 삭제 시도', sync_fail: '동기화 오류',
   pattern_add_fail: '도안 추가 실패', pattern_no_chart: '차트를 못 찾은 도안', pattern_open_fail: '도안 열기 실패', pattern_delete: '도안 삭제',
   paywall_blocked: '구독 안내 · 결제할 수 없음', purchase_end: '결제 중단', purchase_restore: '구매 복원',
 };
@@ -37,7 +37,7 @@ export const PLAN_LABEL = { yearly: '1년 구독', monthly: '월 구독', patter
 export const REASON_LABEL = {
   cancelled: '창을 닫음', pending: '결제 승인을 기다림', unconfirmed: '결제됨 · 서버 확인을 기다림', subscribed: '이미 구독 중', otherAccount: '다른 계정이 구독 중',
   onHold: '결제가 보류된 구독', onHoldInAppStore: '결제가 보류된 구독 (App Store)', signIn: '로그인하지 않음', signedOut: '로그인하지 않음', offline: '서버에 연결 안 됨',
-  unavailable: '스토어에서 가격을 못 받음', priceChanged: '가격이 바뀜', tooLarge: '5 GB를 넘음', owned: '이미 산 도안', failed: '오류', ok: '성공', none: '복원할 구매 없음',
+  unavailable: '스토어에서 가격을 못 받음', webClosed: '웹 결제가 닫혀 있음', priceChanged: '가격이 바뀜', tooLarge: '5 GB를 넘음', owned: '이미 산 도안', failed: '오류', ok: '성공', none: '복원할 구매 없음',
   locked: '비밀번호가 걸린 PDF', broken: '읽을 수 없는 PDF', pdf: 'PDF를 열 수 없음', notUploaded: '원본이 백업되지 않음', other: '그 밖의 오류',
 };
 
@@ -151,8 +151,9 @@ async function read(range) {
   const unregistered = (e) => { if (e.status !== 400) throw e; customError = e; return {}; };
   // plan and reason came last: as long as they are not registered, GA is asked again for source alone
   let detailError = null;
-  const detailed = (...fields) => per(out, ['eventName', ...fields.map((f) => `customEvent:${f}`)], ['eventCount'], [period], oneOf('eventName', DETAILED));
-  const withoutPlan = (e) => { if (e.status !== 400) throw e; detailError = e; return detailed('source').catch(unregistered); };
+  const detailed = (...fields) => per(every, ['eventName', ...fields.map((f) => `customEvent:${f}`)], ['eventCount'], [period], oneOf('eventName', DETAILED));
+  const unknown = (e) => { if (e.status !== 400) throw e; detailError = e; return {}; };
+  const withoutPlan = (e) => { unknown(e); return detailed('source').catch(unknown); };
   const [total, base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, ...places] = await Promise.all([
     ask([], ['activeUsers'], [], both),
     // GA leaves out a row of nothing but zeros: the events keep a phone in on which the app was only taken off
@@ -221,13 +222,12 @@ export const reasonsOf = (data, names, small = (x) => word(PLAN_LABEL, x.plan)) 
 /** Our word for what the app sent; anybody can send GA something else. */
 export const word = (labels, name) => (Object.hasOwn(labels, name) ? labels[name] : name);
 
-/** One bar for each label [say] gives. What came without one (from an old version, or before GA knew the parameter) is left out. */
+/** One bar for each label [say] gives. What came without one is from an old version, or from before GA knew the parameter. */
 function bars(data, names, say) {
   const by = new Map();
   for (const x of data.details) {
     if (!names.includes(x.name)) continue;
-    const [label, sub = ''] = say(x), key = `${label}|${sub}`;
-    if (!label) continue;
+    const [known, sub = ''] = say(x), label = known || '기록 안 됨', key = `${label}|${sub}`;
     if (!by.has(key)) by.set(key, { label, sub, value: 0 });
     by.get(key).value += x.count;
   }
@@ -280,7 +280,7 @@ export function insights(data) {
   if (tool) out.push({ tone: 'info', title: '많이 쓰는 도구', text: `뷰어 도구 중 '${TOOL_LABEL[tool.name]}'를 가장 많이 열어요 (${tool.count.toLocaleString()}회).` });
   const checks = data.ways.reduce((s, m) => s + m.count, 0), way = data.ways[0];
   if (way) out.push({ tone: 'info', title: '단 완료 방법', text: `단을 완료할 때 '${METHOD_LABEL[way.name] || way.name}' 방식을 가장 많이 써요 (${Math.round((way.count / checks) * 100)}%).` });
-  const [open, , paid] = funnelSteps(data, PLAN_FUNNEL).map((s) => s.value);
+  const paid = usersOf(data, 'purchase_done'), open = Math.max(usersOf(data, 'paywall_open'), paid); // purchase_start is told in the market, too
   if (open) out.push({ tone: 'info', title: '구독 전환', text: `구독 안내를 연 ${open}대 중 ${paid}대(${Math.round((paid / open) * 100)}%)에서 결제까지 했어요. 운영자가 시험 삼아 한 결제도 들어 있어요.` });
   const seen = usersOf(data, 'post_view');
   out.push(seen ? { tone: 'info', title: '마켓', text: `마켓 게시물은 ${seen}대에서 봤어요.` } : { tone: 'muted', title: '마켓', text: '아직 마켓 게시물을 본 기기가 없어요.' });

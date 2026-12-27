@@ -14,7 +14,7 @@ import { crowd, lately, readUsers } from './people.js';
 
 const VIEWER_MODES = ['viewer', 'viewer_count', 'viewer_ink', 'viewer_pages', 'viewer_rescan', 'pattern_menu', 'knit_notes', 'ink_color', 'color_picker'];
 const PLATFORM_COLOR = { android: 'var(--series-a)', ios: 'var(--series-b)', web: 'var(--g40)' };
-const FAILURES = ['login_fail', 'pattern_add_fail', 'pattern_no_chart', 'pattern_open_fail', 'sync_fail'];
+const FAILURES = ['login_fail', 'pattern_add_fail', 'pattern_no_chart', 'pattern_open_fail', 'sync_fail', 'purchase_restore', 'account_delete'];
 // one colour for the people, greys for what is left out
 const CLASS_COLOR = { real: 'var(--primary)', dev: 'var(--g60)', review: 'var(--g40)', glance: 'var(--g20)' };
 
@@ -53,6 +53,7 @@ export function render(el, _params, ctx) {
   function usersBox() {
     if (!state.users) return loading('사용자를 세는 중이에요');
     const { lines, failed, ga } = state.users, today = kstDay(Date.now());
+    if (failed.accounts && failed.devices) return html`<div class="notice notice-warn"><p>계정 목록과 GA를 모두 읽지 못해서 사용자를 세지 못했어요.</p></div>`;
     const card = (label, rows) => { const n = crowd(rows); return kpi(label, num(n.all), '명', n.text); };
     return html`${failed.accounts || failed.devices ? html`<div class="notice notice-warn" style="margin-bottom:16px"><p>${failed.accounts ? '계정 목록을 읽지 못해서 로그인하지 않은 기기만 셌어요.' : 'GA를 읽지 못해서 로그인한 계정만 셌어요.'}</p></div>` : ''}
       <div class="kpis">${card('전체 사용자', lines)}${card('28일 활성 사용자', lately(lines, 28))}${card('7일 활성 사용자', lately(lines, 7))}
@@ -110,14 +111,15 @@ export function render(el, _params, ctx) {
   function whyBox(d, tag) {
     const { detailError } = state.ga;
     const part = (title, name, rows, empty) => html`<div><h3 class="h-sub">${title} <span class="muted small">${name}</span></h3>${barList(rows, { unit: '회', empty })}</div>`;
+    const bad = { details: d.details.filter((x) => x.reason !== 'ok') }; // purchase_restore and account_delete tell of success, too
     // a PDF without a chart has no reason, only the way it came in
-    const failed = FAILURES.flatMap((name) => (name === 'pattern_no_chart' ? sourcesOf(d, name) : reasonsOf(d, [name], (x) => (name === 'login_fail' ? word(SOURCE_LABEL, x.source) : '')))
+    const failed = FAILURES.flatMap((name) => (name === 'pattern_no_chart' ? sourcesOf(bad, name) : reasonsOf(bad, [name], (x) => (name === 'login_fail' ? word(SOURCE_LABEL, x.source) : '')))
       .map((r) => ({ ...r, label: `${EVENT_LABEL[name]} · ${r.label}` }))).sort((x, y) => y.value - x.value);
     const reasons = detailError ? '' : html`<div class="cols">
           ${part('결제를 시작하고 멈춘 이유', 'purchase_end', reasonsOf(d, ['purchase_end']), '28일 안에 멈춘 결제가 없어요')}
           ${part('안내를 열었지만 결제할 수 없던 이유', 'paywall_blocked', reasonsOf(d, ['paywall_blocked']), '28일 안에는 없어요')}
         </div>
-        ${part('되지 않은 일', '로그인 · 도안 · 동기화', failed, '28일 안에는 없어요')}`;
+        ${part('되지 않은 일', '로그인 · 도안 · 동기화 · 구매 복원 · 계정 삭제', failed, '28일 안에는 없어요')}`;
     return html`<section class="box" aria-labelledby="whyT">
       <div class="box-head"><h2 id="whyT">멈춘 곳과 이유</h2><span class="desc">일어난 횟수 (28일)</span><div class="right">${tag}</div></div>
       <div class="box-body stack">
@@ -128,9 +130,9 @@ export function render(el, _params, ctx) {
         ${reasons}
         ${detailError ? html`<div class="notice notice-warn"><strong>${icon('info')} 멈춘 이유는 아직 볼 수 없어요</strong>
           <p>GA 관리 → 데이터 표시 → 맞춤 정의 → 맞춤 측정기준 만들기 → 범위 "이벤트"로 아래 매개변수를 등록하면, 그 뒤에 들어온 기록부터 보여요.</p>
-          <ul>${CUSTOM_DIMENSIONS.filter(([p]) => p === 'plan' || p === 'reason').map(([p, where]) => html`<li><code>${p}</code> — ${where}</li>`)}</ul></div>` : ''}
+          <ul>${CUSTOM_DIMENSIONS.filter(([p]) => p === 'plan' || p === 'reason' || detailError.message.includes(`:${p}`)).map(([p, where]) => html`<li><code>${p}</code> — ${where}</li>`)}</ul></div>` : ''}
       </div>
-      <div class="box-foot">구독 안내를 연 곳, 멈춘 이유, 되지 않은 일은 앱 1.4.3부터 기록돼요. 누가 결제했는지는 GA에 남지 않아요.</div></section>`;
+      <div class="box-foot">구독 안내를 연 곳, 멈춘 이유, 되지 않은 일은 앱 1.4.3부터 기록돼요. '기록 안 됨'은 그 전 버전이거나 GA에 등록하기 전의 기록이에요. 누가 결제했는지는 GA에 남지 않아요.</div></section>`;
   }
 
   function draw() {
@@ -188,7 +190,7 @@ export function render(el, _params, ctx) {
           <div><h3 class="h-sub">구독 흐름 · 안내에서 결제까지</h3>${plan[0].value ? funnel(plan) : html`<div class="notice notice-gray"><p>28일 안에 구독 안내를 연 기기가 없어요.</p></div>`}</div>
           <div><h3 class="h-sub">마켓 흐름 · 게시물 조회에서 좋아요까지</h3>${market[0].value ? funnel(market) : html`<div class="notice notice-gray"><p>28일 안에 마켓 게시물을 연 기기가 없어요.</p></div>`}</div>
         </div>
-        <div class="box-foot">각 단계 숫자는 그 이벤트를 한 번 이상 보낸 기기 수예요. 뒤 단계까지 간 기기는 앞 단계에도 넣어요(전에 넣어 둔 도안으로 뜨는 경우). 결제에는 운영자가 시험한 것도 들어 있어요. 순서를 지켜 지나간 기기만 센 엄격한 퍼널은 아니라서, 단계 사이 비율은 대략적인 전환율로 보세요.</div>
+        <div class="box-foot">각 단계 숫자는 그 이벤트를 한 번 이상 보낸 기기 수예요. 뒤 단계까지 간 기기는 앞 단계에도 넣어요(전에 넣어 둔 도안으로 뜨는 경우). 결제에는 마켓 도안을 사려고 한 것과 운영자가 시험한 것도 들어 있어요. 순서를 지켜 지나간 기기만 센 엄격한 퍼널은 아니라서, 단계 사이 비율은 대략적인 전환율로 보세요.</div>
       </section>
 
       ${whyBox(d, tag)}

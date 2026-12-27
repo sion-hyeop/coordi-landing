@@ -224,9 +224,28 @@ test('an event tells where it began, what was to be bought and why it came to no
       row([...phone, 'sync_fail', no, no, 'pdf_413'], [7]), row([...phone, 'pattern_no_chart', 'file', no, no], [1]),
     ] },
   }), NOW);
-  assert.deepEqual(sourcesOf(d, 'paywall_open'), [{ label: '위쪽 왕관 버튼', sub: '', value: 6 }, { label: '무료 도안 개수 안내', sub: '', value: 3 }]);
+  assert.deepEqual(sourcesOf(d, 'paywall_open'), [{ label: '위쪽 왕관 버튼', sub: '', value: 6 }, { label: '기록 안 됨', sub: '', value: 5 }, { label: '무료 도안 개수 안내', sub: '', value: 3 }]);
   assert.deepEqual(reasonsOf(d, ['purchase_end']), [{ label: '창을 닫음', sub: '1년 구독', value: 3 }, { label: '창을 닫음', sub: '월 구독', value: 1 }, { label: 'toString', sub: 'constructor', value: 1 }]);
   assert.deepEqual(reasonsOf(d, ['sync_fail']), [{ label: 'PDF 백업 오류 (413)', sub: '', value: 7 }]);
+});
+
+test('a store without a price is not taken for the closed checkout of the web', () => {
+  const phone = ['20261208', 'iOS', 'iPhone17,3'], browser = ['20261209', 'web', 'coordi.dev', 'Chrome', 'Windows'], no = '(not set)';
+  const d = summarize(buildDevices({
+    base: { app: [row([...phone, 'period'], [1, 1, 3, 600, 9])], web: [row([...browser, 'period'], [1, 1, 3, 600, 9])] },
+    details: { app: [row([...phone, 'paywall_blocked', 'header', no, 'unavailable'], [1])], web: [row([...browser, 'paywall_blocked', 'header', no, 'unavailable'], [4])] },
+  }), NOW);
+  assert.deepEqual(reasonsOf(d, ['paywall_blocked']).map((x) => [x.label, x.value]), [['웹 결제가 닫혀 있음', 4], ['스토어에서 가격을 못 받음', 1]]);
+});
+
+test('who tapped a pattern of the market did not open the plans', () => {
+  const key = ['20261208', 'iOS', 'iPhone17,3'], saw = (events) => summarize(buildDevices({
+    base: { app: [row([...key, 'period'], [9, 1, 3, 600, 9])] }, events: { app: events.map(([name, users]) => row([...key, name], [users, users])) },
+  }), NOW);
+  const said = (events) => insights(saw(events)).find((i) => i.title === '구독 전환')?.text;
+  assert.match(said([['paywall_open', 8], ['purchase_start', 9], ['purchase_done', 3]]), /연 8대 중 3대\(38%\)/);
+  assert.match(said([['paywall_open', 1], ['purchase_start', 3], ['purchase_done', 2]]), /연 2대 중 2대\(100%\)/, 'never more than all');
+  assert.equal(said([['purchase_start', 3]]), undefined);
 });
 
 test('names that somebody made up do not spoil the sums', () => {
@@ -301,6 +320,10 @@ test('GA is asked for users who are counted once, within its limits', async () =
   const partly = await loadGa('28', true);
   assert.deepEqual([partly.customError, partly.detailError.status], [null, 400]);
   assert.deepEqual(sourcesOf(summarize(partly.devices), 'pattern_add'), [{ label: '다른 앱에서 공유', sub: '', value: 4 }]);
+  // the tools are shown even when GA does not know where things began
+  answer = (body) => (['reason', 'source'].some((name) => body.dimensions.some((x) => x.name === `customEvent:${name}`)) ? { status: 400, body: { error: { message: 'no', status: 'X' } } } : { status: 200, body: { rows: [] } });
+  const less = await loadGa('28', true);
+  assert.deepEqual([less.customError, less.detailError.status], [null, 400]);
   answer = refused(429);
   await assert.rejects(loadGa('28', true), { status: 429 });
   answer = () => ({ status: 200, body: { rows: [], metadata: { dataLossFromOtherRow: true } } });

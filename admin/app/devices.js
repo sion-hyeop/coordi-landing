@@ -124,7 +124,10 @@ export function buildDevices(raw) {
     if (clean(tool)) add(g.tools, tool, count);
     if (clean(way)) add(g.ways, way, count);
   });
-  each('details', (g, [name, source, plan, reason], [count]) => { g.details.push({ name, source: clean(source), plan: clean(plan), reason: clean(reason), count }); });
+  // 'unavailable': a store gave no price, but on the web that the checkout is closed there
+  each('details', (g, [name, source, plan, reason], [count]) => {
+    g.details.push({ name, source: clean(source), plan: clean(plan), reason: g.platform === 'web' && reason === 'unavailable' ? 'webClosed' : clean(reason), count });
+  });
   each('logins', (g, [how]) => {
     g.signedIn = true;
     if (clean(how) && !g.logins.includes(how)) g.logins.push(how);
