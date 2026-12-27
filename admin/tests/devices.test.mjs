@@ -188,17 +188,17 @@ test('the knitting flow does not take somebody who comes back to knit for somebo
   const data = summarize([]);
   data.events = [['session_start', 12], ['pattern_add', 2], ['pattern_open', 12], ['row_done', 12], ['pattern_complete', 5]].map(([name, users]) => ({ name, users, count: users }));
   assert.deepEqual(knitSteps(data).map((s) => s.value), [12, 12, 12, 12, 5]);
-  assert.match(insights(data).find((i) => i.title === '가장 큰 이탈 구간').text, /'단 완료' → '도안 완성' 단계에서 12명 중 5명\(42%\)/);
+  assert.match(insights(data).find((i) => i.title === '가장 큰 이탈 구간').text, /'단 완료' → '도안 완성' 단계에서 12대 중 5대\(42%\)/);
 });
 
 test('a week is compared with the one before only when GA was in the apps of both stores on all of its days', () => {
   const said = (now) => {
     const days = lastDays(28, now), key = [days[0], 'iOS', 'iPhone18,1'];
     const devices = buildDevices({ base: { app: [row([...key, 'period'], [1, 1, 28, 9000, 90])] }, days: { app: days.map((d) => row([...key, d], [1, 1, 300])) } });
-    return insights(summarize(devices, now)).find((i) => i.title === '활성 사용자 추세').text;
+    return insights(summarize(devices, now)).find((i) => i.title === '활성 기기 추세').text;
   };
-  for (const day of ['2026-12-27', '2027-01-06']) assert.equal(said(Date.parse(`${day}T12:00:00+09:00`)), '어제까지 7일 동안 하루 평균 1명이 썼어요.');
-  assert.match(said(Date.parse('2027-01-07T12:00:00+09:00')), /그 전 7일\(1명\)과 같아요/);
+  for (const day of ['2026-12-27', '2027-01-06']) assert.equal(said(Date.parse(`${day}T12:00:00+09:00`)), '어제까지 7일 동안 하루 평균 1대에서 썼어요.');
+  assert.match(said(Date.parse('2027-01-07T12:00:00+09:00')), /그 전 7일\(1대\)과 같아요/);
 });
 
 test('names that somebody made up do not spoil the sums', () => {

@@ -27,13 +27,13 @@ export const METHOD_LABEL = { tap: '차트 탭', button: '완료 버튼', slide:
 export const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오', password: '비밀번호', other: '기타' };
 
 export const KNIT_FUNNEL = [
-  ['session_start', '앱 열기', '앱이나 웹을 연 사용자'], ['pattern_add', '도안 추가', 'PDF·공유·샘플로 추가'],
-  ['pattern_open', '도안 열기', '뷰어로 도안을 연 사용자'], ['row_done', '단 완료', '한 단 이상 체크'],
+  ['session_start', '앱 열기', '앱이나 웹을 연 기기'], ['pattern_add', '도안 추가', 'PDF·공유·샘플로 추가'],
+  ['pattern_open', '도안 열기', '뷰어로 도안을 연 기기'], ['row_done', '단 완료', '한 단 이상 체크'],
   ['pattern_complete', '도안 완성', '마지막 단까지 완료'],
 ];
 export const MARKET_FUNNEL = [
-  ['post_view', '게시물 조회', '마켓 게시물을 연 사용자'],
-  ['purchase_start', '구매 시작', '구매 버튼을 누른 사용자'], ['purchase_done', '구매 완료', '도안·버튼 구매 완료'],
+  ['post_view', '게시물 조회', '마켓 게시물을 연 기기'],
+  ['purchase_start', '구매 시작', '구매 버튼을 누른 기기'], ['purchase_done', '구매 완료', '도안·버튼 구매 완료'],
 ];
 // event parameters that need a GA custom dimension (event scope) before they can be queried
 export const CUSTOM_DIMENSIONS = [
@@ -195,8 +195,10 @@ const STEP_ADVICE = {
   pattern_complete: '완성은 시간이 걸리는 단계라 비율이 낮은 게 자연스러워요. 오래 멈춘 도안에 다시 오게 하는 방법을 생각해 볼 수 있어요.',
 };
 
-// The day by which the apps of both stores had GA in them. Until then those who had the app before appeared one by one
-// as they updated: against a week before that day, old users would pass for new ones.
+/** The first version of each store with GA in it, and the day it came out. A phone with an older one is in none of GA's numbers. */
+export const GA_SINCE = 'iPhone 1.3.0(2026년 12월 17일)과 Android 1.4.1(12월 23일)';
+// The day by which both had it. Until then those who had the app before appeared one by one as they updated: against a
+// week before that day, old users would pass for new ones.
 const IN_STORES = '2026-12-23';
 
 export function insights(data) {
@@ -205,12 +207,12 @@ export function insights(data) {
   const last7 = mean(d.slice(-8, -1)), prev7 = mean(d.slice(-15, -8)), one = (v) => String(Math.round(v * 10) / 10); // today is not over yet
   if (prev7 > 0 && data.daily.at(-15).full > IN_STORES) {
     const ch = Math.round(((last7 - prev7) / prev7) * 100);
-    out.push({ tone: ch >= 0 ? 'up' : 'down', title: '활성 사용자 추세',
-      text: `어제까지 7일 동안 하루 평균 ${one(last7)}명이 썼어요. 그 전 7일(${one(prev7)}명)${ch ? `보다 ${Math.abs(ch)}% ${ch > 0 ? '늘었어요' : '줄었어요'}` : '과 같아요'}.` });
+    out.push({ tone: ch >= 0 ? 'up' : 'down', title: '활성 기기 추세',
+      text: `어제까지 7일 동안 하루 평균 ${one(last7)}대에서 썼어요. 그 전 7일(${one(prev7)}대)${ch ? `보다 ${Math.abs(ch)}% ${ch > 0 ? '늘었어요' : '줄었어요'}` : '과 같아요'}.` });
   } else if (last7 > 0) {
-    out.push({ tone: 'info', title: '활성 사용자 추세', text: `어제까지 7일 동안 하루 평균 ${one(last7)}명이 썼어요.` });
+    out.push({ tone: 'info', title: '활성 기기 추세', text: `어제까지 7일 동안 하루 평균 ${one(last7)}대에서 썼어요.` });
   }
-  if (k.d28) out.push({ tone: 'info', title: '다시 온 사용자', text: `28일 동안 쓴 ${k.d28}명 가운데 ${k.back}명(${Math.round((k.back / k.d28) * 100)}%)이 이틀 이상 썼어요.` });
+  if (k.d28) out.push({ tone: 'info', title: '다시 쓴 기기', text: `28일 동안 쓴 ${k.d28}대 가운데 ${k.back}대(${Math.round((k.back / k.d28) * 100)}%)에서 이틀 이상 썼어요.` });
   const steps = knitSteps(data);
   let worst = null;
   for (let i = 1; i < steps.length; i++) {
@@ -220,20 +222,20 @@ export function insights(data) {
   }
   if (worst) {
     out.push({ tone: 'warn', title: '가장 큰 이탈 구간',
-      text: `'${steps[worst.i - 1].label}' → '${steps[worst.i].label}' 단계에서 ${worst.prev}명 중 ${worst.cur}명(${Math.round(worst.rate * 100)}%)만 다음으로 넘어가요. ${STEP_ADVICE[steps[worst.i].name] || ''}` });
+      text: `'${steps[worst.i - 1].label}' → '${steps[worst.i].label}' 단계에서 ${worst.prev}대 중 ${worst.cur}대(${Math.round(worst.rate * 100)}%)만 다음으로 넘어가요. ${STEP_ADVICE[steps[worst.i].name] || ''}` });
   }
   if (k.d28) out.push({ tone: 'info', title: '플랫폼', text: data.platform.slice().sort((a, b) => b.users - a.users).map((p) => `${PLATFORM_LABEL[p.name] || p.name} ${Math.round((p.users / k.d28) * 100)}%`).join(' · ') + ' 비율로 쓰고 있어요.' });
   const top = data.screens[0];
   if (top) {
     out.push({ tone: 'info', title: '가장 많이 본 화면',
-      text: `'${SCREEN_LABEL[top.name] || top.name}' 화면이 ${top.views.toLocaleString()}회로 가장 많이 열렸고, 1인당 평균 ${Math.round(top.seconds / Math.max(1, top.users) / 60)}분 머물렀어요.` });
+      text: `'${SCREEN_LABEL[top.name] || top.name}' 화면이 ${top.views.toLocaleString()}회로 가장 많이 열렸고, 1대당 평균 ${Math.round(top.seconds / Math.max(1, top.users) / 60)}분 머물렀어요.` });
   }
   const tool = data.tools.find((t) => TOOL_LABEL[t.name] && !['pen', 'hl'].includes(t.name));
   if (tool) out.push({ tone: 'info', title: '많이 쓰는 도구', text: `뷰어 도구 중 '${TOOL_LABEL[tool.name]}'를 가장 많이 열어요 (${tool.count.toLocaleString()}회).` });
   const checks = data.ways.reduce((s, m) => s + m.count, 0), way = data.ways[0];
   if (way) out.push({ tone: 'info', title: '단 완료 방법', text: `단을 완료할 때 '${METHOD_LABEL[way.name] || way.name}' 방식을 가장 많이 써요 (${Math.round((way.count / checks) * 100)}%).` });
   const pv = usersOf(data, 'post_view'), pd = usersOf(data, 'purchase_done');
-  if (pv) out.push({ tone: 'info', title: '마켓 전환', text: `마켓 게시물을 본 ${pv}명 중 ${pd}명(${Math.round((pd / pv) * 100)}%)이 구매까지 했어요.` });
+  if (pv) out.push({ tone: 'info', title: '마켓 전환', text: `마켓 게시물을 본 ${pv}대 중 ${pd}대(${Math.round((pd / pv) * 100)}%)이 구매까지 했어요.` });
   else out.push({ tone: 'muted', title: '마켓', text: '아직 마켓 이벤트(post_view, purchase_done)가 없어요. 앱에 마켓이 나오면 여기서 전환율을 볼 수 있어요.' });
   return out;
 }

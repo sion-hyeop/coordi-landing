@@ -29,9 +29,9 @@ export const VIRTUAL = '^(arm64|x86_64|i386)$|^sdk_|gphone|emulator|generic';
 export const LOCAL_HOST = '^(localhost|127\\.|10\\.|192\\.168\\.|0\\.0\\.0\\.0)';
 
 export const CLASSES = {
-  real: { label: '실사용자', rule: '앱을 열어 본 휴대폰·태블릿과, 웹에서 기능을 하나라도 쓴 브라우저' },
+  real: { label: '실사용 기기', rule: '앱을 열어 본 휴대폰·태블릿과, 웹에서 기능을 하나라도 쓴 브라우저' },
   dev: { label: '개발·테스트', rule: '시뮬레이터, 에뮬레이터, 개발용 주소(localhost)' },
-  review: { label: '스토어 심사·점검', rule: 'Apple과 Google이 앱을 심사하거나 자동으로 훑은 기기' },
+  review: { label: '스토어 심사·점검', rule: 'Apple과 Google이 앱을 심사하거나 자동으로 훑은 기기, 설치만 되고 앱을 연 적이 없는 기기' },
   glance: { label: '웹 방문만', rule: '웹을 열기만 하고 아무 기능도 쓰지 않은 방문. 대부분 검색 로봇' },
 };
 
@@ -165,7 +165,7 @@ export function classify(g) {
   }
   if (!g.n) return ['real', '']; // nobody in the period, only the note that the app was taken off
   const places = g.places.filter((p) => p.country), inUs = places.length > 0 && places.every((p) => p.country === 'US');
-  if (!g.sessions && !g.seconds) return ['review', '설치 신호만 있고 화면을 연 적이 없어요 (자동 점검)'];
+  if (!g.sessions && !g.seconds) return ['review', '설치 신호만 있고 화면을 연 적이 없어요'];
   if (g.platform === 'Android' && !places.length && brief) return ['review', '지역을 숨긴 자동 점검 기기예요 (Google Play)'];
   if (g.platform === 'iOS' && brief && inUs && places.every((p) => APPLE_TOWNS.has(p.city))) return ['review', 'Apple 본사 근처에서 잠깐 열어 본 기기예요 (App Store 심사)'];
   return ['real', ''];

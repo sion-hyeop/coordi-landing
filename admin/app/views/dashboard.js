@@ -1,13 +1,15 @@
-// 대시보드 · GA 인사이트: who is behind GA's number of users, KPIs of the real ones, daily active users,
+// 대시보드 · GA 인사이트: how many use the app (the same count as in the list of users, people.js), then what Google
+// Analytics saw: devices, never people, so everything of GA's is counted in 대. Which of them are real, daily use,
 // platforms, the knitting and market flows, screens, events, viewer tools, and plain-language insights.
 // Falls back to labelled sample data.
 import { html, num, duration, badge, loading, icon, toast, $ } from '../ui.js';
 import { lineChart, barList, splitBar, funnel } from '../charts.js';
-import { loadGa, sampleGa, explain, insights, funnelSteps, knitSteps, countOf, toolsOf, MARKET_FUNNEL, SCREEN_LABEL, EVENT_LABEL,
+import { GA_SINCE, loadGa, sampleGa, explain, insights, funnelSteps, knitSteps, countOf, toolsOf, MARKET_FUNNEL, SCREEN_LABEL, EVENT_LABEL,
   METHOD_LABEL, PLATFORM_LABEL, CUSTOM_DIMENSIONS } from '../ga.js';
-import { CLASSES, byClass, hourText, summarize } from '../devices.js';
+import { CLASSES, byClass, hourText, kstDay, summarize } from '../devices.js';
 import { GA_PROPERTY, FIREBASE_URL, GA_URL } from '../config.js';
 import { clearGaToken } from '../fb.js';
+import { crowd, lately, readUsers } from './people.js';
 
 const VIEWER_MODES = ['viewer', 'viewer_count', 'viewer_ink', 'viewer_pages', 'viewer_rescan', 'pattern_menu', 'knit_notes', 'ink_color', 'color_picker'];
 const PLATFORM_COLOR = { android: 'var(--series-a)', ios: 'var(--series-b)', web: 'var(--g40)' };
@@ -17,7 +19,7 @@ const CLASS_COLOR = { real: 'var(--primary)', dev: 'var(--g60)', review: 'var(--
 export function render(el, _params, ctx) {
   let offs = [];
   let showAllEvents = false, turn = 0;
-  let state = { ga: null, error: null, why: '' };
+  let state = { ga: null, error: null, why: '', users: null };
 
   ctx.setHead({
     title: '대시보드 · GA 인사이트', desc: ctx.route.desc, crumbs: [['대시보드 · GA 인사이트']],
@@ -37,8 +39,23 @@ export function render(el, _params, ctx) {
     }
     if (mine !== turn) return; // an older load that ends late, or another page
     if (next.error?.status === 401) clearGaToken();
-    state = { ...next, ga: next.ga || sampleGa() };
+    state = { ...next, ga: next.ga || sampleGa(), users: null };
     draw();
+    const users = await readUsers(ctx, force);
+    if (mine !== turn) return;
+    state.users = users;
+    $('#users', el).innerHTML = usersBox().s;
+  }
+
+  /** How many use the app. GA alone would say too few: it knows no accounts, and nobody with an old version. */
+  function usersBox() {
+    if (!state.users) return loading('사용자를 세는 중이에요');
+    const { lines, failed, ga } = state.users, today = kstDay(Date.now());
+    const card = (label, rows) => { const n = crowd(rows); return kpi(label, num(n.all), '명', n.text); };
+    return html`${failed.accounts || failed.devices ? html`<div class="notice notice-warn" style="margin-bottom:16px"><p>${failed.accounts ? '계정 목록을 읽지 못해서 로그인하지 않은 기기만 셌어요.' : 'GA를 읽지 못해서 로그인한 계정만 셌어요.'}</p></div>` : ''}
+      <div class="kpis">${card('전체 사용자', lines)}${card('28일 활성 사용자', lately(lines, 28))}${card('7일 활성 사용자', lately(lines, 7))}
+        ${card('오늘 활성 사용자', lines.filter((x) => x.last && kstDay(x.last) === today))}</div>
+      <p class="small muted" style="margin-top:10px">${ga.sample ? html`${badge('예시 데이터', 'sample')} ` : ''}로그인한 사람은 계정마다 한 명, 로그인하지 않은 사람은 기기마다 한 명이에요. 스토어의 설치 수에는 앱을 받기만 한 사람도 들어가서 이보다 많아요.</p>`;
   }
 
   function statusBox() {
@@ -46,6 +63,7 @@ export function render(el, _params, ctx) {
     if (!ga.sample) {
       return html`<div class="notice"><strong>${icon('info')} GA 연결됨</strong>
         <p>GA4 속성 ${GA_PROPERTY} (Android · iOS · 웹) · 최근 28일(오늘 포함) · ${ga.until ? `${hourText(ga.until)}대 기록까지 들어왔어요. ` : ''}GA는 집계에 몇 시간에서 하루쯤 걸려서 오늘 숫자는 덜 잡혀 있을 수 있어요.</p>
+        <p>스토어 앱은 ${GA_SINCE}부터 GA에 잡혀요. 그보다 앞의 날짜는 실제보다 적게 나오고, 더 오래된 버전을 쓰는 기기는 GA 숫자에 없어요.</p>
         ${ga.cut ? html`<p>GA가 기록 일부를 생략했어요. 아래 숫자가 실제보다 조금 적을 수 있어요.</p>` : ''}</div>`;
     }
     if (state.why === 'preview') {
@@ -66,23 +84,23 @@ export function render(el, _params, ctx) {
     const { devices, total } = state.ga;
     const classes = byClass(devices), sum = classes.reduce((s, c) => s + c.n, 0), again = devices.reduce((s, g) => s + (g.cls === 'real' ? g.again : 0), 0), real = classes[0].n;
     return html`<section class="box" aria-labelledby="clsT">
-      <div class="box-head"><h2 id="clsT">사용자 분류</h2><span class="desc">GA가 28일 동안 센 ${num(total)}명을 기기별로 나눴어요</span>
+      <div class="box-head"><h2 id="clsT">기기 분류</h2><span class="desc">GA가 28일 동안 센 ${num(total)}대를 나눴어요</span>
         <div class="right">${tag}<a class="btn btn-tertiary btn-sm" href="#/people/devices">기기별로 보기</a></div></div>
       <div class="box-body">
         ${splitBar(classes.map((c) => ({ label: CLASSES[c.cls].label, value: c.n, color: CLASS_COLOR[c.cls] })), { legend: false })}
-        <div class="tbl-wrap"><table class="tbl cls-tbl"><caption class="sr-only">사용자 분류별 기준과 사용자 수</caption>
-          <thead><tr><th scope="col" class="l">분류</th><th scope="col" class="l">기준</th><th scope="col">사용자</th></tr></thead>
+        <div class="tbl-wrap"><table class="tbl cls-tbl"><caption class="sr-only">기기 분류별 기준과 기기 수</caption>
+          <thead><tr><th scope="col" class="l">분류</th><th scope="col" class="l">기준</th><th scope="col">기기</th></tr></thead>
           <tbody>${classes.map((c) => html`<tr><td class="l nowrap"><span class="swatch" style="background:${CLASS_COLOR[c.cls]}"></span>${c.cls === 'real' ? html`<b>${CLASSES[c.cls].label}</b>` : CLASSES[c.cls].label}</td>
-            <td class="l">${CLASSES[c.cls].rule}</td><td class="r">${c.cls === 'real' ? html`<b>${num(c.n)}명</b>` : `${num(c.n)}명`}</td></tr>`)}</tbody>
-          <tfoot><tr><td class="l" colspan="2">합계 (GA의 활성 사용자)</td><td class="r">${num(sum)}명</td></tr></tfoot></table></div>
-        ${sum === total ? '' : html`<p class="small muted" style="margin-top:10px">GA가 따로 센 전체 숫자는 ${num(total)}명이에요. 기기로 나누면서 ${num(Math.abs(total - sum))}명 차이가 났어요.</p>`}
-        ${again ? html`<p style="margin-top:14px">실사용자 ${num(real)}명 가운데 <b>${num(again)}명</b>은 같은 휴대폰에 앱을 지웠다 다시 깔아 한 번 더 잡힌 것으로 보여요. 빼면 ${num(real - again)}대예요. iPhone과 웹은 다시 잡혀도 표시할 수 없어서 실제 기기는 이보다 적을 수 있어요.</p>` : ''}
+            <td class="l">${CLASSES[c.cls].rule}</td><td class="r nowrap">${c.cls === 'real' ? html`<b>${num(c.n)}대</b>` : `${num(c.n)}대`}</td></tr>`)}</tbody>
+          <tfoot><tr><td class="l" colspan="2">합계 (GA 화면의 '활성 사용자')</td><td class="r nowrap">${num(sum)}대</td></tr></tfoot></table></div>
+        ${sum === total ? '' : html`<p class="small muted" style="margin-top:10px">GA가 따로 센 전체 숫자는 ${num(total)}대예요. 나누면서 ${num(Math.abs(total - sum))}대 차이가 났어요.</p>`}
+        ${again ? html`<p style="margin-top:14px">실사용 기기 ${num(real)}대 가운데 <b>${num(again)}대</b>는 같은 휴대폰에 앱을 지웠다 다시 깔아 한 번 더 잡힌 것으로 보여요. 빼면 ${num(real - again)}대예요. iPhone과 웹은 다시 잡혀도 표시할 수 없어서 실제 기기는 이보다 적을 수 있어요.</p>` : ''}
       </div>
-      <div class="box-foot"><b>GA가 말하는 '사용자'는 사람이 아니라 앱 설치 하나, 브라우저 하나예요.</b>
+      <div class="box-foot"><b>GA가 말하는 '사용자'는 사람이 아니라 앱 설치 하나, 브라우저 하나예요. 그래서 여기서는 '기기'로 적어요.</b>
         <ul class="sg-list">
-          <li>같은 기기로 몇 번을 다시 들어와도, 며칠을 이어서 써도 한 명이에요. 접속 횟수(세션)만 늘어요. 로그인하지 않아도 마찬가지예요.</li>
-          <li>앱을 지웠다 다시 깔거나, 다른 브라우저·시크릿 창으로 열거나, 방문 기록을 지우면 새 사용자로 잡혀요. Safari로는 7일 넘게 안 열어도 그래요.</li>
-          <li>한 사람이 휴대폰과 웹을 같이 쓰면 두 명으로 세요. 계정 번호는 GA에 보내지 않아서 로그인해도 합쳐지지 않고, 운영자와 테스터의 휴대폰도 실사용자에 들어가요.</li>
+          <li>같은 기기로 몇 번을 다시 들어와도, 며칠을 이어서 써도 한 대예요. 접속 횟수(세션)만 늘어요. 로그인하지 않아도 마찬가지예요.</li>
+          <li>앱을 지웠다 다시 깔거나, 다른 브라우저·시크릿 창으로 열거나, 방문 기록을 지우면 새 기기로 잡혀요. Safari로는 7일 넘게 안 열어도 그래요.</li>
+          <li>한 사람이 휴대폰과 웹을 같이 쓰면 두 대로 세요. 계정 번호는 GA에 보내지 않아서 로그인해도 합쳐지지 않고, 운영자와 테스터의 휴대폰도 실사용 기기에 들어가요.</li>
         </ul></div></section>`;
   }
 
@@ -90,7 +108,7 @@ export function render(el, _params, ctx) {
     offs.forEach((f) => f()); offs = [];
     const ga = state.ga, everyone = ctx.includeTest();
     const d = summarize(everyone ? ga.devices : ga.devices.filter((g) => g.cls === 'real')), k = d.kpi;
-    const whose = everyone ? '개발·심사 기기와 로봇 방문까지 모두' : '실사용자만';
+    const whose = everyone ? '개발·심사 기기와 로봇 방문까지 모두' : '실사용 기기만';
     const tag = ga.sample ? badge('예시 데이터', 'sample') : '';
     const knit = knitSteps(d), market = funnelSteps(d, MARKET_FUNNEL);
     const events = showAllEvents ? d.events : d.events.slice(0, 12);
@@ -99,15 +117,18 @@ export function render(el, _params, ctx) {
     el.innerHTML = html`<div class="stack">
       ${statusBox()}
 
+      <section aria-labelledby="usersT">
+        <div class="tbl-top"><h2 id="usersT" class="h-sub" style="margin:0">사용자</h2><a class="btn btn-tertiary btn-sm" href="#/people">사용자별 현황</a></div>
+        <div id="users">${usersBox()}</div>
+      </section>
+
       <section aria-labelledby="kpiT">
-        <div class="tbl-top"><h2 id="kpiT" class="h-sub" style="margin:0">핵심 지표 <span class="muted small">최근 28일 · ${whose}</span></h2>${tag}</div>
-        <div class="kpis kpis-6">
-          ${kpi('오늘 활성 사용자', num(k.today), '명', `어제는 ${num(k.yesterday)}명`)}
-          ${kpi('7일 활성 사용자', num(k.d7), '명', '7일 안에 한 번이라도 쓴 사용자')}
-          ${kpi('28일 활성 사용자', num(k.d28), '명', '28일 안에 한 번이라도 쓴 사용자')}
-          ${kpi('신규 사용자', num(k.fresh), '명', '28일 안에 GA에 처음 잡힌 사용자')}
-          ${kpi('접속 횟수 (세션)', num(k.sessions), '회', `1인당 ${(k.sessions / Math.max(1, k.d28)).toFixed(1)}회`)}
-          ${kpi('1인당 사용 시간', duration(k.seconds / Math.max(1, k.d28)), '', `28일 합계 · 쓴 날은 하루 ${duration(k.seconds / Math.max(1, k.visits))}`)}
+        <div class="tbl-top"><h2 id="kpiT" class="h-sub" style="margin:0">GA로 본 기기 <span class="muted small">최근 28일 · ${whose}</span></h2>${tag}</div>
+        <div class="kpis">
+          ${kpi('28일 활성 기기', num(k.d28), '대', `7일 ${num(k.d7)}대 · 어제 ${num(k.yesterday)}대 · 오늘 ${num(k.today)}대`)}
+          ${kpi('GA에 처음 잡힌 기기', num(k.fresh), '대', '예전 사용자가 업데이트한 것도 들어가요')}
+          ${kpi('접속 횟수 (세션)', num(k.sessions), '회', `1대당 ${(k.sessions / Math.max(1, k.d28)).toFixed(1)}회`)}
+          ${kpi('1대당 사용 시간', duration(k.seconds / Math.max(1, k.d28)), '', `28일 합계 · 쓴 날은 하루 ${duration(k.seconds / Math.max(1, k.visits))}`)}
         </div>
       </section>
 
@@ -120,33 +141,33 @@ export function render(el, _params, ctx) {
 
       <div class="cols cols-3-2">
         <section class="box" aria-labelledby="dauT">
-          <div class="box-head"><h2 id="dauT">날짜별 활성 사용자</h2><span class="desc">최근 28일</span><div class="right">${tag}</div></div>
+          <div class="box-head"><h2 id="dauT">날짜별 활성 기기</h2><span class="desc">최근 28일</span><div class="right">${tag}</div></div>
           <div class="box-body"><div id="dau"></div></div>
         </section>
         <section class="box" aria-labelledby="pfT">
-          <div class="box-head"><h2 id="pfT">플랫폼</h2><span class="desc">활성 사용자 기준</span><div class="right">${tag}</div></div>
+          <div class="box-head"><h2 id="pfT">플랫폼</h2><span class="desc">활성 기기 기준</span><div class="right">${tag}</div></div>
           <div class="box-body">${splitBar(d.platform.slice().sort((a, b) => b.users - a.users).map((p) => ({
             label: PLATFORM_LABEL[p.name] || p.name, value: p.users, color: PLATFORM_COLOR[p.name.toLowerCase()] || 'var(--g40)' })))}
-            <p class="small muted" style="margin-top:14px">합계 ${num(k.d28)}명 · 한 사람이 두 기기를 쓰면 양쪽에 모두 잡혀요.</p></div>
+            <p class="small muted" style="margin-top:14px">합계 ${num(k.d28)}대 · 한 사람이 두 기기를 쓰면 양쪽에 모두 잡혀요.</p></div>
         </section>
       </div>
 
       <section class="box" aria-labelledby="flowT">
-        <div class="box-head"><h2 id="flowT">앱 사용 흐름</h2><span class="desc">단계별로 이벤트를 보낸 사용자 수 (28일)</span><div class="right">${tag}</div></div>
+        <div class="box-head"><h2 id="flowT">앱 사용 흐름</h2><span class="desc">단계별로 이벤트를 보낸 기기 수 (28일)</span><div class="right">${tag}</div></div>
         <div class="box-body stack">
           <div><h3 class="h-sub">뜨개 흐름 · 앱 열기에서 도안 완성까지</h3>${funnel(knit)}</div>
           <div><h3 class="h-sub">마켓 흐름 · 게시물 조회에서 구매까지</h3>${market[0].value ? funnel(market)
             : html`<div class="notice notice-gray"><p>아직 마켓 이벤트가 없어요. 앱에 마켓(post_view · post_like · purchase_start · purchase_done)이 나오면 여기에 단계가 채워져요.</p></div>`}</div>
         </div>
-        <div class="box-foot">각 단계 숫자는 그 이벤트를 한 번 이상 보낸 사용자 수예요. 뜨개 흐름은 뒤 단계까지 간 사용자를 앞 단계에도 넣어요(전에 넣어 둔 도안으로 뜨는 사용자). 순서를 지켜 지나간 사람만 센 엄격한 퍼널은 아니라서, 단계 사이 비율은 대략적인 전환율로 보세요.</div>
+        <div class="box-foot">각 단계 숫자는 그 이벤트를 한 번 이상 보낸 기기 수예요. 뜨개 흐름은 뒤 단계까지 간 기기를 앞 단계에도 넣어요(전에 넣어 둔 도안으로 뜨는 경우). 순서를 지켜 지나간 기기만 센 엄격한 퍼널은 아니라서, 단계 사이 비율은 대략적인 전환율로 보세요.</div>
       </section>
 
       <div class="cols">
         <section class="box" aria-labelledby="scT">
           <div class="box-head"><h2 id="scT">많이 본 화면</h2><div class="right">${tag}</div></div>
           <div class="box-body flush tbl-wrap"><table class="tbl">
-            <caption class="sr-only">화면별 조회수, 사용자 수, 1인당 평균 시간</caption>
-            <thead><tr><th scope="col" class="l">화면</th><th scope="col">조회수</th><th scope="col">사용자</th><th scope="col">1인당 시간</th></tr></thead>
+            <caption class="sr-only">화면별 조회수, 기기 수, 1대당 평균 시간</caption>
+            <thead><tr><th scope="col" class="l">화면</th><th scope="col">조회수</th><th scope="col">기기</th><th scope="col">1대당 시간</th></tr></thead>
             <tbody>${d.screens.length ? d.screens.slice(0, 15).map((s) => html`<tr>
               <td class="l">${SCREEN_LABEL[s.name] || s.name}${SCREEN_LABEL[s.name] ? html`<span class="sub">${s.name}</span>` : html`<span class="sub">웹 페이지 제목</span>`}</td>
               <td class="r">${num(s.views)}</td><td class="r">${num(s.users)}</td><td class="r">${duration(s.seconds / Math.max(1, s.users))}</td></tr>`)
@@ -155,8 +176,8 @@ export function render(el, _params, ctx) {
         <section class="box" aria-labelledby="evT">
           <div class="box-head"><h2 id="evT">이벤트</h2><span class="desc">${d.events.length}종</span><div class="right">${tag}</div></div>
           <div class="box-body flush tbl-wrap"><table class="tbl">
-            <caption class="sr-only">이벤트별 발생 수와 사용자 수</caption>
-            <thead><tr><th scope="col" class="l">이벤트</th><th scope="col">발생 수</th><th scope="col">사용자</th><th scope="col">1인당</th></tr></thead>
+            <caption class="sr-only">이벤트별 발생 수와 기기 수</caption>
+            <thead><tr><th scope="col" class="l">이벤트</th><th scope="col">발생 수</th><th scope="col">기기</th><th scope="col">1대당</th></tr></thead>
             <tbody>${events.length ? events.map((e) => html`<tr>
               <td class="l">${EVENT_LABEL[e.name] || e.name}<span class="sub">${e.name}</span></td>
               <td class="r">${num(e.count)}</td><td class="r">${num(e.users)}</td><td class="r">${(e.count / Math.max(1, e.users)).toFixed(1)}</td></tr>`)
@@ -170,7 +191,7 @@ export function render(el, _params, ctx) {
         <div class="box-body stack">
           <div class="cols">
             <div><h3 class="h-sub">모드별 화면 조회</h3>${barList(VIEWER_MODES.filter((n) => screensByName[n]).map((n) => ({
-              label: SCREEN_LABEL[n] || n, value: screensByName[n].views, sub: `${num(screensByName[n].users)}명` })), { unit: '회' })}</div>
+              label: SCREEN_LABEL[n] || n, value: screensByName[n].views, sub: `${num(screensByName[n].users)}대` })), { unit: '회' })}</div>
             <div><h3 class="h-sub">도구 관련 이벤트</h3>${barList(['row_done', 'tool_open', 'ink_stroke', 'knit_notes_save', 'link_open']
               .map((n) => ({ label: EVENT_LABEL[n], value: countOf(d, n) })).filter((r) => r.value), { unit: '회' })}</div>
           </div>
@@ -188,7 +209,7 @@ export function render(el, _params, ctx) {
       </section>
     </div>`.s;
 
-    offs.push(lineChart($('#dau', el), d.daily, { label: '날짜별 활성 사용자' }));
+    offs.push(lineChart($('#dau', el), d.daily));
     const c = el.querySelector('[data-connect]');
     if (c) c.addEventListener('click', async () => { if (await ctx.connectGa()) { toast('GA를 연결했어요'); load(true); } });
     const more = $('#moreEv', el);

@@ -106,7 +106,7 @@ export function render(el, params, ctx) {
     const gaBox = ga.error ? errorBox({ message: ga.error }, 'GA 할당량을 읽지 못했어요') : html`
       ${q.tokensPerDay ? meter('GA Data API 토큰 (오늘)', q.tokensPerDay.consumed + 0, q.tokensPerDay.consumed + q.tokensPerDay.remaining, num, '대시보드의 GA 차트를 그릴 때 써요. 넘으면 그날은 차트가 비어요.') : ''}
       ${q.tokensPerHour ? meter('GA Data API 토큰 (이번 시간)', q.tokensPerHour.consumed + 0, q.tokensPerHour.consumed + q.tokensPerHour.remaining) : ''}
-      <p class="muted small">GA가 오늘 센 활성 사용자 ${num(ga.activeUsersToday)}명 (개발·심사 기기와 로봇 방문 포함) · GA 자체 수집은 무료이고 한도가 사실상 없어요.</p>`;
+      <p class="muted small">GA가 오늘 센 기기 ${num(ga.activeUsersToday)}대 (개발·심사 기기와 로봇 방문 포함) · GA 자체 수집은 무료이고 한도가 사실상 없어요.</p>`;
 
     const warn = [];
     if (!fs.error) {

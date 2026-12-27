@@ -12,7 +12,7 @@ function ticksTo(v) {
 }
 
 // data: [{label, value}] — redrawn at the container's real width so text stays readable on phones
-export function lineChart(el, data, { unit = '명', label = '날짜별 활성 사용자' } = {}) {
+export function lineChart(el, data, { unit = '대', label = '날짜별 활성 기기' } = {}) {
   el.classList.add('chart-line');
   const draw = () => {
     const W = Math.max(280, el.clientWidth), H = W < 520 ? 200 : 240;
@@ -73,10 +73,10 @@ export function splitBar(parts, { legend = true } = {}) {
   const total = parts.reduce((s, p) => s + p.value, 0);
   if (!total) return html`<p class="muted small">데이터가 없어요</p>`;
   return html`<div class="split" role="img" aria-label="${parts.map((p) => `${p.label} ${pct(p.value, total)}`).join(', ')}">
-      ${parts.filter((p) => p.value > 0).map((p) => html`<i style="flex:${p.value};background:${p.color}" title="${p.label} ${num(p.value)}명 (${pct(p.value, total)})"></i>`)}
+      ${parts.filter((p) => p.value > 0).map((p) => html`<i style="flex:${p.value};background:${p.color}" title="${p.label} ${num(p.value)}대 (${pct(p.value, total)})"></i>`)}
     </div>
     ${legend ? html`<ul class="legend">${parts.map((p) => html`<li><span class="sw" style="background:${p.color}"></span>${p.label}
-      <b>${pct(p.value, total)}</b><small>${num(p.value)}명</small></li>`)}</ul>` : ''}`;
+      <b>${pct(p.value, total)}</b><small>${num(p.value)}대</small></li>`)}</ul>` : ''}`;
 }
 
 // steps: [{label, desc, value}] → process cards ("절차") with the share kept from the first step
@@ -96,7 +96,7 @@ export function funnel(steps) {
         <span class="funnel-no">${String(i + 1).padStart(2, '0')}</span>
         <strong>${s.label}</strong>
         <small>${s.desc}</small>
-        <span class="funnel-value">${num(s.value)}<em>명</em></span>
+        <span class="funnel-value">${num(s.value)}<em>대</em></span>
         <span class="funnel-bar"><i style="width:${first ? Math.max(2, (s.value / first) * 100) : 0}%"></i></span>
         <span class="funnel-share">첫 단계의 ${pct(s.value, first)}</span>
         ${i === worst ? html`<span class="badge badge-warn">이탈 최대</span>` : ''}

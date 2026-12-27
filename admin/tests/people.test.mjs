@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLUMNS, lineFor, lineOf, sortLines, WHO } from '../app/views/people.js';
+import { COLUMNS, crowd, lately, lineFor, lineOf, readUsers, sortLines, WHO } from '../app/views/people.js';
 import { nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
 import { PREVIEW_SEED } from '../app/preview-data.js';
@@ -52,22 +52,18 @@ test('sorting changes the order and nothing else', () => {
   }
 });
 
-test('what is known of devices only leaves the names where they are', () => {
-  const places = latest.map((x) => x.p?.uid || null);
-  for (const { k: key } of COLUMNS.filter((c) => c.hold)) {
-    for (const dir of [1, -1]) assert.deepEqual(sortLines(all(), { key, dir }).map((x) => x.p?.uid || null), places, `${key} ${dir}`);
-  }
-  const town = [...accounts, { ...accounts[0], place: '제주' }], list = sortLines([...devices, ...town], { key: 'place', dir: -1 });
-  assert.ok(list.some((x) => x.p && x.place) && inOrder(list.filter((x) => x.place), 'place', -1), 'an account whose town is known is sorted with the others');
-});
-
-test('in the other columns lines without a word come last both ways', () => {
-  for (const key of ['joined', 'knitted', 'email', 'bytes', 'uid']) {
+test('what has a word on the column comes first and in order, what has none comes last, both ways', () => {
+  for (const { k: key, still } of COLUMNS) {
+    if (still) continue;
     for (const dir of [1, -1]) {
-      const words = sortLines(all(), { key, dir }).map((x) => x[key] !== null);
-      assert.ok(words[0] && words.lastIndexOf(true) < words.indexOf(false), `${key} ${dir}`);
+      const list = sortLines(all(), { key, dir }), known = list.filter((x) => x[key] !== null).length;
+      assert.ok(known && list.slice(0, known).every((x) => x[key] !== null), `${key} ${dir}: nothing empty before the last value`);
+      assert.ok(inOrder(list.slice(0, known), key, dir), `${key} ${dir}`);
+      assert.deepEqual(list.slice(known), latest.filter((x) => x[key] === null).map((x) => list.find((y) => (x.p ? y.p === x.p : y.g === x.g))), `${key} ${dir}: the rest by the latest use`);
     }
   }
+  const time = sortLines(all(), { key: 'seconds', dir: -1 });
+  assert.equal(time[0].seconds, Math.max(...devices.map((x) => x.seconds)), 'the longest time is at the top');
 });
 
 test('a column is sorted from the highest, then from the lowest, then not at all', () => {
@@ -85,4 +81,23 @@ test('a kind of login has its accounts and the devices it was used on, which are
     assert.equal(devices.filter(counts).length, 0);
   }
   assert.equal(WHO.guest[2], undefined);
+});
+
+test('the list and the dashboard count the same users: accounts, and the devices nobody signed in on', async () => {
+  const ctx = { preview: true, includeTest: () => false, api: { listPeople: async () => ({ accounts: 'ok', people: structuredClone(PREVIEW_SEED.people) }) } };
+  const { lines, failed, hidden } = await readUsers(ctx, true), all = crowd(lines);
+  assert.deepEqual([failed.accounts, failed.devices], [undefined, undefined]);
+  assert.equal(all.account, PREVIEW_SEED.people.length - hidden, 'admins and test accounts are left out');
+  assert.equal(all.guest, devices.reduce((s, x) => s + (x.g.cls === 'real' ? x.guests : 0), 0), 'no simulators, no reviewers, no mere visits');
+  assert.equal(all.all, all.account + all.guest);
+  assert.equal(crowd(devices.filter((x) => WHO.signed[1](x) === x.g.n)).all, 0, 'a device somebody signed in on is not one more');
+  const now = Date.now(), week = crowd(lately(lines, 7, now)).all, month = crowd(lately(lines, 28, now)).all;
+  assert.ok(week <= month && month <= all.all);
+  assert.equal(crowd(lately([{ ...accounts[0], last: now - 8 * 86400_000 }, { ...accounts[0], last: null }], 7, now)).all, 0);
+});
+
+test('who counts is told when the accounts or GA can not be read', async () => {
+  const { lines, failed } = await readUsers({ preview: true, includeTest: () => false, api: { listPeople: async () => { throw new Error('offline'); } } }, true);
+  assert.equal(failed.accounts.message, 'offline');
+  assert.deepEqual([crowd(lines).account, crowd(lines).guest > 0], [0, true]);
 });
