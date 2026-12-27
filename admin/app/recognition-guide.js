@@ -53,7 +53,7 @@ export const guide = (list, { values, script }) => `# 코어디 앱의 차트 �
 
 function again(readings, page) {}
 쪽을 한 번 읽을 때마다 불러요. readings[0]은 앱이 스스로 읽은 것, 맨 끝이 방금 읽은 것이에요. 돌려주는 값:
-- { scale, smooth, values }: 쪽을 한 번 더 그려서 읽고 again을 다시 불러요. 셋 다 생략할 수 있어요. scale은 1pt를 몇 픽셀로 그릴지(1~8, 생략하면 숫자 scale), smooth: false는 선을 부드럽게 하지 않고 그리기(아주 가는 선용), values는 이번에만 쓸 숫자예요. 쪽마다 4번까지 더 읽을 수 있어요.
+- { scale, smooth, values }: 쪽을 한 번 더 그려서 읽고 again을 다시 불러요. 셋 다 생략할 수 있어요. scale은 1pt를 몇 픽셀로 그릴지(1~8, 생략하면 숫자 scale. 큰 쪽은 앱이 줄여서 A4는 5.3쯤까지), smooth: false는 선을 부드럽게 하지 않고 그리기(아주 가는 선용), values는 이번에만 쓸 숫자예요. 쪽마다 4번까지 더 읽을 수 있어요.
 - 정수 i: readings[i]를 써요.
 - 없음: 가장 잘 읽힌 것을 앱이 골라요. 도안에 적힌 단 번호와 맞는 단이 많은 것, 그다음에 단이 많은 것이에요. 그래서 다시 읽은 것은 더 나을 때만 쓰여요.
 
@@ -64,7 +64,7 @@ function charts(found, page, readings) {}
 
 위치와 길이는 모두 pt(1/72인치), 쪽의 왼쪽 위가 (0, 0)이에요. x는 오른쪽, y는 아래로 커져요. A4는 595 × 842예요.
 
-reading = { scale, smooth, values, charts }
+reading = { scale, smooth, values, charts }   // scale은 실제로 그린 크기
 chart = {
   cell: [칸의 가로, 세로],
   rows: [{ y0, y1, num, spans: [[x0, x1], …], cells }, …],   // 위에서 아래로
@@ -83,7 +83,7 @@ page = { number: 쪽 번호(1부터), count: 전체 쪽 수, w, h, words: [{ tex
 - page.find(values, x0, y0, x1, y1): 다른 숫자로 다시 찾은 차트들 가운데, 한가운데가 그 네모 안에 있는 것들. 네모는 생략할 수 있고, {}는 지금 숫자예요. 쪽마다 6번까지 부를 수 있고, 더 부르면 오류예요.
 - 이 함수들은 글자를 뺀 그림을 봐요. again에서는 방금 읽은 그림, charts에서는 고른 읽기의 그림이에요.
 
-log(…): 관리자 화면의 시험 결과에 한 줄을 남겨요. 쪽마다 200줄, 한 줄에 400자까지예요. 앱에서는 무시해요.
+log(…): 관리자 화면의 시험 결과에 한 줄을 남겨요. 배열과 객체도 찍을 수 있고, 숫자는 소수 셋째 자리까지 나와요. 쪽마다 200줄, 한 줄에 400자까지예요. 앱에서는 무시해요.
 
 ## 쓸 수 있는 문법
 
