@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSES, DAY, KEYS, LOCAL_HOST, VIRTUAL, buildDevices, byClass, cameBack, deviceName, fromKst, hourText, kstDay, lastDays, newer, placeName, summarize } from '../app/devices.js';
+import { CLASSES, DAY, KEYS, LOCAL_HOST, VIRTUAL, buildDevices, byClass, cameBack, deviceName, fromKst, hourText, kstDay, lastDays, newer, placeName, summarize, unsigned } from '../app/devices.js';
 import { countOf, insights, knitSteps, loadGa, sampleGa, setGaAuth, usersOf } from '../app/ga.js';
 
 const NOW = Date.parse('2026-12-27T03:00:00+09:00');
@@ -30,6 +30,21 @@ test('a device that comes back every day is one user, whether it signs in or not
   const { kpi, daily } = summarize([phone], NOW);
   assert.deepEqual([kpi.d28, kpi.today, kpi.yesterday, kpi.sessions, kpi.back, phone.signedIn], [1, 1, 1, 31, 1, false]);
   assert.equal(sum(daily, (d) => d.value), 10); // the sum of the days, which is what the dashboard used to show
+});
+
+test('who signed in is told by the login, and by what nobody can do without one', () => {
+  const group = (n, events, login) => {
+    const key = ['20261208', 'iOS', 'iPhone17,3'];
+    const [g] = buildDevices({ base: { app: [row([...key, 'period'], [n, n, n, 600 * n, 9])] }, events: { app: events.map(([name, users]) => row([...key, name], [users, users])) }, logins: { app: login ? [row([...key, login], [1])] : [] } });
+    return [g.signedIn, unsigned(g)];
+  };
+  assert.deepEqual(group(1, [['pattern_add', 1], ['paywall_open', 1]]), [false, 1]);
+  assert.deepEqual(group(1, [['login', 1]]), [true, 0]);
+  assert.deepEqual(group(1, [], 'kakao'), [true, 0], 'a login before the period');
+  for (const event of ['inquiry_send', 'purchase_start', 'purchase_done', 'profile_save', 'post_like']) assert.deepEqual(group(1, [[event, 1]]), [true, 0], event);
+  assert.deepEqual(group(3, [['row_done', 3]]), [false, 3]);
+  assert.deepEqual(group(3, [['login', 1], ['inquiry_send', 2]]), [true, 1], 'two of three');
+  assert.deepEqual(group(2, [['login', 5]]), [true, 0], 'never less than none');
 });
 
 test('the same phone installed again within three days is marked, another phone is not', () => {

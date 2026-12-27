@@ -21,7 +21,7 @@ import * as plans from './views/plans.js';
 const MENU = [
   { group: '개요', id: 'overview', items: [
     { key: 'dashboard', label: '대시보드 · GA 인사이트', icon: 'chart', view: dashboard, desc: 'Google 애널리틱스로 본 앱 사용 흐름과 인사이트예요.' },
-    { key: 'people', label: '사용자별 현황', icon: 'users', view: people, desc: '앱을 쓰는 사람을 한 명씩 봐요. 로그인한 사용자는 계정마다, 기기별에는 로그인하지 않은 사용자까지 모두 기기마다 나와요.' },
+    { key: 'people', label: '사용자별 현황', icon: 'users', view: people, desc: '앱을 쓰는 사람을 한 명씩 봐요. 로그인한 사람은 계정으로, 로그인하지 않은 사람은 쓰는 기기로 나와요.' },
   ] },
   { group: '마켓', id: 'market', items: [
     { key: 'content', label: '마켓플레이스 콘텐츠', icon: 'grid', view: content, desc: '마켓에 올라온 게시물을 고치거나 숨겨요.' },

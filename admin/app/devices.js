@@ -40,6 +40,9 @@ export const ACTIONS = ['login', 'pattern_add', 'pattern_open', 'row_done', 'pat
   'link_open', 'post_view', 'post_like', 'post_upload', 'post_report', 'paywall_open', 'purchase_start', 'purchase_done', 'coupon_redeem',
   'slot_unlock', 'profile_save', 'inquiry_send'];
 
+/** What only somebody who is signed in can do: it tells of a login that GA has not seen. */
+const SIGNED_IN = ['login', 'profile_save', 'post_like', 'post_upload', 'post_report', 'purchase_start', 'purchase_done', 'coupon_redeem', 'inquiry_send'];
+
 // Apple reviews apps from its offices around Cupertino.
 const APPLE_TOWNS = new Set(['Cupertino', 'San Jose', 'Santa Clara', 'Sunnyvale', 'Saratoga', 'Palo Alto', 'Mountain View', 'Los Gatos', 'Campbell', 'Milpitas']);
 
@@ -142,7 +145,7 @@ export function buildDevices(raw) {
   const out = [];
   for (const g of all.values()) {
     g.places.sort((a, b) => b.seconds - a.seconds || b.count - a.count);
-    if (g.events.login) g.signedIn = true;
+    if (SIGNED_IN.some((e) => g.events[e])) g.signedIn = true;
     g.born = g.starts.sort()[0] || '';
     [g.cls, g.why] = classify(g);
     out.push(...parted(g));
@@ -209,6 +212,9 @@ function markAgain(devices) {
 // ---------- sums ----------
 /** How many devices there are of each class. Together they are GA's own number of active users. */
 export const byClass = (devices) => Object.keys(CLASSES).map((cls) => ({ cls, n: devices.reduce((s, g) => s + (g.cls === cls ? g.n : 0), 0) }));
+
+/** On how many devices of a group nobody is known to have signed in. */
+export const unsigned = (g) => (g.signedIn ? g.n - Math.min(g.n, Math.max(1, ...SIGNED_IN.map((e) => g.events[e]?.users || 0))) : g.n);
 
 /** The days somebody was there, one for each device and day. */
 export const visits = (g) => Object.values(g.days).reduce((s, d) => s + d.users, 0);
