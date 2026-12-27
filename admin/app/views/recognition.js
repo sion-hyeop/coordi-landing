@@ -360,7 +360,7 @@ export function render(el, params, ctx) {
         <details class="rec-more" id="recLog" hidden><summary></summary><div class="btn-row"><button type="button" class="btn btn-tertiary btn-sm" id="recCopyLog">기록 복사</button></div><pre></pre></details></div>`.s;
     const t = trial = startTrial({ engine, assets: pdfiumAt(), files, now: now(), draft: rules(), tell: (x) => { if (alive && x === trial) drawTrial(); } });
     t.done.then(() => {
-      if (!alive || t !== trial || !t.pages.length) return;
+      if (!alive || t !== trial || t.pages.every((p) => p.error)) return; // nothing was read: that is no trial
       draft.tried = { key: keyOf(t.draft), against: keyOf(t.now), text: `${t.stopped ? '중간에 멈췄어요. ' : ''}${result(sumUp(t.pages))}` };
       keep();
     });
@@ -395,10 +395,10 @@ export function render(el, params, ctx) {
     q('#recLog summary').textContent = `규칙 코드가 남긴 기록(log) ${num(logs.length)}쪽`;
     if (t.running) return;
     // the end
-    const stops = new Map();
-    pages.forEach((p) => { const e = p.error ? broken(p.error) : p.draft.error && `규칙 코드가 멈춰서 숫자만으로 읽었어요. ${lineOf(p.draft.error)}`; if (e) stops.set(e, [...(stops.get(e) || []), p]); });
+    const alikeOnes = (all, why) => { const by = new Map(); all.forEach((x) => { const e = why(x); if (e) by.set(e, [...(by.get(e) || []), x]); }); return [...by]; };
+    const lost = alikeOnes(fs, (x) => x.error && broken(x.error)), stops = alikeOnes(pages, (p) => (p.error ? broken(p.error) : p.draft.error && `규칙 코드가 멈춰서 숫자만으로 읽었어요. ${lineOf(p.draft.error)}`));
     const unseen = moved(t.now, t.draft, list).filter((x) => ASKED.includes(x.name)).map((x) => labelOf(x.name));
-    q('#recNotes').innerHTML = html`${fs.filter((x) => x.error).map((x) => html`<p class="rec-bad">${x.name}: ${broken(x.error)}</p>`)}${[...stops].map(([e, list]) => html`<p class="rec-bad">${pagesOf(list)}: ${e}</p>`)}${unseen.length ? html`<p class="rec-note">${unseen.join(', ')}: 앱에서 사용자가 직접 다시 읽을 때만 써서 이 시험에는 나타나지 않아요.</p>` : ''}`.s;
+    q('#recNotes').innerHTML = html`${lost.map(([e, all]) => html`<p class="rec-bad">${all.map((x) => x.name).join(', ')}: ${e}</p>`)}${stops.map(([e, all]) => html`<p class="rec-bad">${pagesOf(all)}: ${e}</p>`)}${unseen.length ? html`<p class="rec-note">${unseen.join(', ')}: 앱에서 사용자가 직접 다시 읽을 때만 써서 이 시험에는 나타나지 않아요.</p>` : ''}`.s;
     q('.rec-sum').textContent = `${t.stopped ? '중간에 멈췄어요. ' : ''}${result(sum)}`;
     q('#recLog pre').textContent = logs.map((p) => `[${where(p)}]\n${p.draft.log.join('\n')}`).join('\n\n');
   }

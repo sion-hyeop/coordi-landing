@@ -726,6 +726,7 @@ img { max-width: 100%; }
 .rec, body:has(.rec) .modal { --primary: var(--g90); --primary-hover: #000; --primary-press: #000; --primary-bg: var(--g5); --primary-line: var(--g30); --radius: 4px; --radius-sm: 4px; }
 .rec .btn, body:has(.rec) .modal .btn { border-radius: 4px; }
 .rec .box { scroll-margin-top: calc(var(--header-h) + 16px); }
+.rec :is(input, button, summary) { scroll-margin: calc(var(--header-h) + 16px) 0 140px; } /* what Tab reaches is not under the header or .rec-bar */
 .rec summary { cursor: pointer; }
 .rec [hidden] { display: none; }
 .rec-defs { position: absolute; width: 0; height: 0; }
@@ -766,6 +767,7 @@ img { max-width: 100%; }
 .rec-in { display: flex; align-items: center; gap: 8px; }
 .rec-in .input { width: 104px; text-align: right; font-variant-numeric: tabular-nums; }
 .rec-num.on .input { font-weight: 700; border-color: var(--g90); }
+.rec-num .btn-text { margin-left: -4px; }
 .rec [aria-invalid="true"].input { border-color: var(--danger); color: var(--danger); }
 .rec .btn-text { font-size: 13px; }
 /* the script: the numbers of its lines stand beside the field and follow its scrolling */
