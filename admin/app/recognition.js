@@ -217,7 +217,7 @@ const arrow = ([a, b], unit) => (a === b ? `${num(a)}${unit} 그대로` : `${num
 export function result(t) {
   if (!t.pages) return '읽은 쪽이 없어요.';
   const same = !t.changed ? `${num(t.pages)}쪽을 모두 지금과 똑같이 읽었어요. 차트 ${num(t.charts[1])}개, 단 ${num(t.rows[1])}개예요.` : `${num(t.pages)}쪽 중 ${num(t.changed)}쪽이 달라졌어요. 차트 ${arrow(t.charts, '개')}, 단 ${arrow(t.rows, '개')}.`;
-  return [same, t.failed && `규칙 코드가 ${num(t.failed)}쪽에서 멈췄어요.`, t.unread && `${num(t.unread)}쪽은 읽지 못했어요.`].filter(Boolean).join(' ');
+  return [same, t.failed && `규칙 코드가 멈춘 쪽이 ${num(t.failed)}개 있어요.`, t.unread && `읽지 못한 쪽이 ${num(t.unread)}개 있어요.`].filter(Boolean).join(' ');
 }
 
 // ---------- the draft: {numbers: {name: what was typed}, script, note, reread, base, tried} ----------

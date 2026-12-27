@@ -100,7 +100,7 @@ test('a trial is one line: pages, how many differ, charts and rows from how many
   const [a, b] = [chart(50, 50, 12), chart(50, 300, 20)];
   assert.equal(result(sumUp([page([a], [a]), page([], [])])), '2쪽을 모두 지금과 똑같이 읽었어요. 차트 1개, 단 12개예요.');
   assert.equal(result(sumUp([page([a], [a, b]), page([a], [a])])), '2쪽 중 1쪽이 달라졌어요. 차트 2개 → 3개, 단 24개 → 44개.');
-  assert.equal(result(sumUp([page([a], [chart(50, 50, 12, { first: 5 })], { error: { message: '…', line: 2 } }), { error: 'page' }])), '1쪽 중 1쪽이 달라졌어요. 차트 1개 그대로, 단 12개 그대로. 규칙 코드가 1쪽에서 멈췄어요. 1쪽은 읽지 못했어요.');
+  assert.equal(result(sumUp([page([a], [chart(50, 50, 12, { first: 5 })], { error: { message: '…', line: 2 } }), { error: 'page' }])), '1쪽 중 1쪽이 달라졌어요. 차트 1개 그대로, 단 12개 그대로. 규칙 코드가 멈춘 쪽이 1개 있어요. 읽지 못한 쪽이 1개 있어요.');
   assert.equal(result(sumUp([])), '읽은 쪽이 없어요.');
 });
 
@@ -145,7 +145,7 @@ test('a trial ends after the page it is reading, keeps what it has, and a broken
   await t.done;
   assert.deepEqual([t.stopped, t.running, t.pages.length, t.files[0].read, t.files[1].pages], [true, false, 3, 3, 0]);
   assert.deepEqual(t.pages.map((p) => p.error), [undefined, 'page', undefined]);
-  assert.equal(result(sumUp(t.pages)), '2쪽 중 2쪽이 달라졌어요. 차트 2개 → 4개, 단 20개 → 40개. 1쪽은 읽지 못했어요.');
+  assert.equal(result(sumUp(t.pages)), '2쪽 중 2쪽이 달라졌어요. 차트 2개 → 4개, 단 20개 → 40개. 읽지 못한 쪽이 1개 있어요.');
   t.close();
 });
 

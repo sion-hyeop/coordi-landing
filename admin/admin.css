@@ -826,6 +826,7 @@ div.rec-under { display: flex; flex-wrap: wrap; justify-content: space-between; 
 .rec-tag-gone { color: #000; box-shadow: none; outline: 1px dashed #000; outline-offset: -1px; }
 .rec-view .photo-box button { flex: none; width: min(calc(100vw - 32px), calc((100dvh - 88px) * var(--w) / var(--h))); background: #fff; box-shadow: 0 0 0 1px var(--g20); }
 .rec-view .photo-box [aria-pressed="true"] { width: calc(var(--w) * 2.5px); }
+.rec-view [aria-pressed="true"] .m-gone { fill-opacity: .3; } /* the hatching grows with the page: enlarged, one wants to see what is under it */
 /* publishing, the history, the draft */
 .rec-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--g60); cursor: pointer; }
 .rec-check b { color: var(--g90); }

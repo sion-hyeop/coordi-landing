@@ -392,7 +392,7 @@ export function render(el, params, ctx) {
     q('#recSame summary').textContent = `똑같이 읽은 쪽 ${num(sum.pages - sum.changed)}개`;
     const logs = pages.filter((p) => p.draft?.log.length);
     q('#recLog').hidden = !logs.length;
-    q('#recLog summary').textContent = `규칙 코드가 남긴 기록(log) ${num(logs.length)}쪽`;
+    q('#recLog summary').textContent = `규칙 코드가 남긴 기록(log) · 쪽 ${num(logs.length)}개`;
     if (t.running) return;
     // the end
     const alikeOnes = (all, why) => { const by = new Map(); all.forEach((x) => { const e = why(x); if (e) by.set(e, [...(by.get(e) || []), x]); }); return [...by]; };
