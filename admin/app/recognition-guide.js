@@ -3,26 +3,39 @@
 import { GROUPS } from './recognition.js';
 
 /**
- * [what it is for, the code]. The tests only let the engine read them; try a changed one on pages it is meant for and on
- * others, as the page does: a row too many looks like a repair.
+ * [what it is for, the code]. The first two come from core-d (test/engine/fixtures/rules), which tests them on pages. Here the
+ * tests only let the engine read them: try a changed one on pages it is meant for and on others, as the page does. A row too
+ * many looks like a repair.
  */
 export const EXAMPLES = [
-  ['차트를 하나도 못 찾은 쪽만, 더 흐린 선까지 보고 한 번 더 읽기', `function again(readings, page) {
-  if (readings.length > 1 || readings[0].charts.length > 0) return;
-  return { scale: 4, values: { lineContrast: 4, shortLine: 0.45 } };
+  ['차트를 하나도 못 찾은 쪽만 한 번 더 읽기', `// 선이 아주 연해서 차트를 하나도 못 찾은 쪽은, 더 연한 선까지 보고 한 번 더 읽어요.
+function again(readings, page) {
+  if (readings.length > 1 || readings[0].charts.length > 0) return
+  if (page.gray(0, 0, page.w, page.h) === 255) return // 글만 있는 쪽이에요
+  return { values: { lineContrast: 3 } }
+}
+
+// 그렇게 찾은 것 가운데 칸이 5pt보다 작은 것은 QR 코드 같은 그림이라서 빼요.
+function charts(found, page, readings) {
+  if (readings.length > 1) return found.filter((chart) => chart.cell[0] >= 5)
 }`],
-  ['칸마다 글이 적힌 표가 차트로 나올 때 빼기', `function charts(found, page) {
-  return found.filter((chart) => {
-    let words = 0;
-    for (const row of chart.rows) {
-      for (const word of page.words) {
-        const inside = word.y > row.y0 && word.y < row.y1 && row.spans.some((s) => word.x > s[0] && word.x < s[1]);
-        if (inside && word.text.length > 1 && isNaN(word.text)) words++;
-      }
-    }
-    log(\`\${chart.rows.length}단 차트 안에 낱말 \${words}개\`);
-    return words < chart.rows.length;
-  });
+  ['표가 차트로 나올 때 빼기', `// 치수표처럼 칸마다 글이 적힌 표가 차트로 나오면 빼요. 단 번호가 맞는 차트는 그대로 둬요.
+function charts(found, page) {
+  return found.filter((chart) => chart.labelled || !isTable(chart, page.words))
+}
+
+// 차트의 기호는 거의 한 글자예요. 두 글자 이상인 낱말이 칸의 4분의 1보다 많으면 표예요.
+function isTable(chart, words) {
+  const rows = chart.rows, top = rows[0].y0, bottom = rows[rows.length - 1].y1
+  let cells = 0, long = 0
+  for (const row of rows) cells += row.cells
+  for (const word of words) {
+    if (word.text.length < 2 || word.y < top || word.y > bottom) continue
+    const row = rows.find((r) => word.y <= r.y1)
+    if (row.spans.some((s) => word.x > s[0] && word.x < s[1])) long++
+  }
+  log(\`\${rows.length}단 \${cells}칸에 두 글자 이상인 낱말 \${long}개\`)
+  return long > cells / 4
 }`],
   ['차트의 윗부분이 빠졌을 때, 위로 칸이 이어지는 만큼 단을 더하기', `function charts(found, page) {
   for (const chart of found) {

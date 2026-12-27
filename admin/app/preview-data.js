@@ -215,7 +215,8 @@ const rules = [
   [5, true, { lineContrast: 7, minChart: 8 }, `// 차트를 하나도 못 찾은 쪽만, 더 흐린 선까지 보고 한 번 더 읽어요
 function again(readings, page) {
   if (readings.length > 1 || readings[0].charts.length > 0) return;
-  return { scale: 4, values: { lineContrast: 4 } };
+  if (page.gray(0, 0, page.w, page.h) === 255) return; // 글만 있는 쪽이에요
+  return { values: { lineContrast: 4 } };
 }
 `, '아주 흐린 도안은 한 번 더 읽기'],
 ].map(([days, reread, values, script, note], i) => ({ rev: i + 1, reread, values, script, note, at: t(days, 2) }));
