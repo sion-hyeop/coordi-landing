@@ -3,7 +3,8 @@ import { previewMode, GA_PROPERTY, FIREBASE_URL, GA_URL } from './config.js';
 import { fb, checkAdmin, signInGoogle, clearGaToken, gaToken } from './fb.js';
 import { firestoreApi, memoryApi, MEDIA_BASE } from './data.js';
 import { setGaAuth } from './ga.js';
-import { html, raw, icon, toast, $, $$ } from './ui.js';
+import { paymentText, watchPayments } from './payments.js';
+import { html, raw, icon, num, toast, $, $$ } from './ui.js';
 import * as dashboard from './views/dashboard.js';
 import * as content from './views/content.js';
 import * as users from './views/users.js';
@@ -13,11 +14,13 @@ import * as designs from './views/designs.js';
 import * as versions from './views/versions.js';
 import * as promos from './views/promos.js';
 import * as notices from './views/notices.js';
+import * as payments from './views/payments.js';
 import * as settlements from './views/settlements.js';
 import * as resources from './views/resources.js';
 import * as plans from './views/plans.js';
 
-// Sidebar groups (each folds open/closed; the state is remembered per browser).
+// Sidebar groups (each folds open/closed; the state is remembered per browser). count: the entry carries a number of what
+// is new.
 const MENU = [
   { group: '개요', id: 'overview', items: [
     { key: 'dashboard', label: '대시보드 · GA 인사이트', icon: 'chart', view: dashboard, desc: 'Google 애널리틱스로 본 앱 사용 흐름과 인사이트예요.' },
@@ -28,12 +31,13 @@ const MENU = [
     { key: 'users', label: '사용자별 현황', icon: 'users', view: users, desc: '사용자마다 조회·좋아요·구매 현황을 봐요.' },
   ] },
   { group: '결제 · 정산', id: 'money', items: [
+    { key: 'payments', label: '결제 현황', icon: 'card', view: payments, count: true, desc: '누가 무엇을 얼마에 결제했고 지금 어떤 상태인지 봐요. 새 결제는 들어오는 대로 나와요.' },
     { key: 'promos', label: '프로모션 · 쿠폰', icon: 'tag', view: promos, desc: '도안 보관함의 이용권 쿠폰과 테스트 프로모션을 관리해요.' },
     { key: 'settlements', label: '정산', icon: 'won', view: settlements, desc: '판매자별 매출을 수수료·세금으로 나눠 월별로 정산하고, 지급 완료를 기록해요.' },
   ] },
   { group: '고객 지원', id: 'support', items: [
     { key: 'notices', label: '공지 · 이벤트', icon: 'info', view: notices, desc: '앱과 웹의 새 소식에 공지와 참여형 이벤트를 게시해요.' },
-    { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
+    { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, count: true, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
   { group: '개발 · 기록', id: 'records', items: [
     { key: 'resources', label: '리소스 사용량', icon: 'gauge', view: resources, desc: 'Firebase·Cloudflare·GA 무료 한도를 오늘 얼마나 썼는지 개발자용으로 모아 봐요.' },
@@ -56,6 +60,12 @@ let includeTestOn = false;
 try { includeTestOn = localStorage.getItem(TEST_KEY) === '1'; } catch (e) { /* storage blocked */ }
 const setIncludeTest = (v) => { includeTestOn = v; try { localStorage.setItem(TEST_KEY, v ? '1' : '0'); } catch (e) { /* storage blocked */ } };
 const includeTest = () => includeTestOn;
+// up to when this browser has shown the payments; null: it never has
+const SEEN_KEY = 'coordi-admin-payments-seen';
+const paymentsSeen = {
+  get: () => { try { const t = localStorage.getItem(SEEN_KEY); return t === null ? null : Number(t); } catch (e) { return null; } },
+  set: (t) => { try { localStorage.setItem(SEEN_KEY, String(t)); } catch (e) { /* storage blocked */ } },
+};
 let teardown = [];
 const cleanupAll = () => { teardown.forEach((f) => { try { f(); } catch (e) { /* already gone */ } }); teardown = []; };
 
@@ -230,7 +240,7 @@ function startApp(ctx) {
       <nav class="side" id="side" aria-label="관리 메뉴">
         ${MENU.map((g) => html`<details class="side-group" data-group="${g.id}" ${foldClosed.has(g.id) ? '' : raw('open')}>
           <summary class="side-title">${g.group}</summary><ul>${g.items.map((r) => html`
-          <li><a href="#/${r.key}" data-key="${r.key}">${icon(r.icon)}<span>${r.label}</span>${r.key === 'inquiries' ? raw('<span class="count" id="inqCount" hidden></span>') : ''}</a></li>`)}</ul></details>`)}
+          <li><a href="#/${r.key}" data-key="${r.key}">${icon(r.icon)}<span>${r.label}</span>${r.count ? raw('<span class="count" hidden></span>') : ''}</a></li>`)}</ul></details>`)}
         <div class="side-foot"><a href="${FIREBASE_URL}" target="_blank" rel="noopener">Firebase 콘솔 ↗</a><br><a href="${GA_URL}" target="_blank" rel="noopener">Google 애널리틱스 ↗</a><br>Firebase 프로젝트 <b>core-d-7ef1e</b><br>GA4 속성 <b>${GA_PROPERTY}</b>${ctx.preview ? html`<br><b style="color:var(--warn)">미리보기 · 예시 데이터</b>` : ''}</div>
       </nav>
       <div class="scrim" id="scrim"></div>
@@ -256,18 +266,34 @@ function startApp(ctx) {
   $('#pwChange').addEventListener('click', () => (ctx.preview ? toast('미리보기에서는 바꾸지 않아요') : changePasswordDialog(ctx.idToken)));
   $('#incTest').addEventListener('change', (e) => {
     setIncludeTest(e.target.checked);
+    ctx.payments.recount();
     if (current && current.handle && current.handle.cleanup) current.handle.cleanup();
     current = null; route();
   });
 
-  // unread inquiries in the menu
-  const offCount = ctx.api.watchInquiries((list) => {
-    const n = list.filter((q) => q.adminUnread).length, el = $('#inqCount');
+  // what is new, in the menu
+  const setCount = (key, n, what) => {
+    const el = $(`#side a[data-key="${key}"] .count`);
     if (!el) return;
     el.hidden = !n; el.textContent = n > 99 ? '99+' : String(n);
-    el.setAttribute('aria-label', `읽지 않은 문의 ${n}건`);
-  }, () => {});
+    el.setAttribute('aria-label', `${what} ${n}건`);
+  };
+  const offCount = ctx.api.watchInquiries((list) => setCount('inquiries', list.filter((q) => q.adminUnread).length, '읽지 않은 문의'), () => {});
   teardown.push(offCount);
+
+  // Every page tells of a payment. Who is on another tab hears of it on coming back.
+  let news = [];
+  const say = () => {
+    if (document.hidden || !news.length) return;
+    (news.length > 3 ? [`새 결제가 ${num(news.length)}건 들어왔어요`] : news).forEach((text) => toast(text, 'ok', 6000));
+    news = [];
+  };
+  document.addEventListener('visibilitychange', say);
+  teardown.push(() => document.removeEventListener('visibilitychange', say));
+  ctx.payments = watchPayments(ctx.api, { seen: paymentsSeen, includeTest: ctx.includeTest,
+    onPaid: (list, people) => { news.push(...list.map((x) => paymentText(x, people))); say(); } });
+  ctx.payments.on(() => setCount('payments', ctx.payments.count(), '보지 않은 결제'));
+  teardown.push(ctx.payments.stop);
 
   let current = null; // {key, handle}
   ctx.setHead = ({ title, desc, crumbs = [], actions = '' }) => {
@@ -355,11 +381,11 @@ async function boot() {
 async function bootPreview(p) {
   if (p === 'signin') return renderSignIn(() => toast('미리보기에서는 로그인하지 않아요'));
   if (p === 'denied') return renderDenied({ displayName: '미리보기 계정' }, () => {}, () => {});
-  const { PREVIEW_SEED } = await import('./preview-data.js');
+  const { PREVIEW_SEED, PREVIEW_PLAY } = await import('./preview-data.js');
   startApp({
     includeTest,
     preview: true,
-    api: memoryApi(PREVIEW_SEED),
+    api: memoryApi(PREVIEW_SEED, PREVIEW_PLAY),
     user: { uid: 'preview', name: '미리보기 관리자', photo: null, email: '' },
     logout: () => toast('미리보기에서는 로그아웃하지 않아요'),
     gaToken: () => null,

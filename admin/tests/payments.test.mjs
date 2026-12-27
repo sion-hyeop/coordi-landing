@@ -1,7 +1,10 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { memoryApi } from '../app/data.js';
 import { amountOf, nameOf, paymentText, paymentsIn, productOf, watchPayments } from '../app/payments.js';
-import { PREVIEW_PLAY } from '../app/preview-data.js';
+import { PREVIEW_PLAY, PREVIEW_SEED } from '../app/preview-data.js';
+import { COLUMNS, STATE, happened, lineOf, totals } from '../app/views/payments.js';
+import { sortLines } from '../app/views/people.js';
 
 const NOW = new Date(2026, 11, 28, 12).getTime(), HOUR = 3600_000, DAY = 24 * HOUR;
 const month = { productId: 'coordi_pro_monthly', amount: 2900, currency: 'KRW', sure: true };
@@ -338,4 +341,89 @@ test('money is written in what it was paid in, and our price only where nobody k
   assert.deepEqual(['ios', 'web', 'test'].map((store) => productOf({ store, plan: 'yearly', title: 'x' })), ['1년 구독', '1년 이용권', '1년 구독']);
   assert.equal(productOf({ store: 'android', plan: null, title: '눈꽃 비니' }), '눈꽃 비니');
   assert.deepEqual([nameOf({ name: '가', nickname: '나' }), nameOf({ email: 'ab***@example.com' }), nameOf({ name: '가', gone: true }), nameOf(undefined)], ['가', 'ab***@example.com', '탈퇴한 사용자', '이름 없음']);
+});
+
+// ---------- the page ----------
+const api = memoryApi(PREVIEW_SEED, PREVIEW_PLAY), sample = await api.listPayments();
+const lines = sample.payments.map((p) => lineOf(p, sample.people));
+const plain = (x) => String(x).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+test('a line has a field for every column to sort by, and a cell or a dash', () => {
+  for (const x of lines) {
+    for (const c of COLUMNS) {
+      assert.ok(c.k in x, `${c.k} of ${x.title}`);
+      assert.match(plain(c.cell(x)), /\S/, `${c.k} of ${x.title}`);
+      assert.doesNotMatch(plain(c.cell(x)), /undefined|null|NaN|\[object/, `${c.k} of ${x.title}`);
+    }
+  }
+  assert.ok(lines.some((x) => x.test) && lines.some((x) => x.u.gone), 'also of tests and of somebody who left');
+});
+
+test('without a column the last payment comes first, and a sum in dollars is sorted by our own price', () => {
+  assert.deepEqual(sortLines([...lines], { key: null, dir: -1 }).map((x) => x.last), lines.map((x) => x.last).sort((a, b) => b - a));
+  const byAmount = sortLines([...lines], { key: 'amount', dir: -1 }).map((x) => x.p.price);
+  assert.deepEqual(byAmount, [...byAmount].sort((a, b) => b - a));
+  for (const dir of [1, -1]) assert.equal(sortLines([...lines], { key: 'until', dir }).at(-1).until, null, 'what has no end is last either way');
+});
+
+/** A purchase as the Worker's answer has it. */
+const entry = (uid, state, log, more = {}) => ({ id: uid, uid, kind: 'subscription', title: '', productId: month.productId, plan: 'monthly', store: 'ios', test: false, price: 2900, count: 1, state, until: 0, at: NOW, amount: 2900, currency: 'KRW', orderId: null, log, ...more });
+const pay = (at, amount = 2900, currency = 'KRW', kind = 'bought') => ({ kind, at, noted: at, productId: month.productId, amount, currency, sure: true });
+const people = Object.fromEntries('abcdefg'.split('').map((uid) => [uid, person(uid)]));
+const sums = (...list) => totals(list.map((p) => lineOf(p, people)), NOW);
+
+test('who subscribes now is counted by the person: with a plan that will end or is behind with its payment, not with one that is over', () => {
+  const t = sums(entry('a', 'active', [], { plan: 'yearly' }), entry('a', 'active', []), entry('b', 'cancelled', []), entry('c', 'grace', []), entry('d', 'held', []), entry('e', 'expired', []),
+    entry('f', 'active', [], { store: 'web', plan: 'yearly' }), entry('g', 'done', [], { kind: 'pattern', plan: null }));
+  assert.deepEqual([t.using, t.plans, t.ending, t.held], [4, [['monthly', 2], ['yearly', 2]], 1, 2]);
+});
+
+test('the money is what was charged this month without what was given back, each currency by itself', () => {
+  const first = new Date(2026, 11, 1).getTime();
+  const t = sums(entry('a', 'active', [pay(first - 1), pay(first, 2900, 'KRW', 'renewed')]), entry('b', 'active', [pay(NOW, 14900)]), entry('c', 'active', [pay(NOW, 1.99, 'USD')]), entry('d', 'active', [pay(NOW, 0)]),
+    entry('e', 'refunded', [pay(first - DAY), { kind: 'refunded', at: NOW, noted: NOW, amount: 2900, currency: 'KRW' }]));
+  assert.deepEqual([t.sums, t.paid, t.refunds, t.listed, t.month], [{ KRW: 14900, USD: 1.99 }, 3, 1, 0, 12]);
+});
+
+test('a payment of which only our price is known is named and not added, and a refund without its amount is counted', () => {
+  const t = sums(entry('a', 'active', [{ kind: 'bought', at: NOW, noted: NOW }]), entry('b', 'revoked', [pay(NOW), { kind: 'revoked', at: NOW, noted: NOW }]),
+    entry('c', 'refunded', [pay(NOW), { kind: 'revoked', at: NOW, noted: NOW }, { kind: 'refunded', at: NOW, noted: NOW, amount: 2900, currency: 'KRW' }]));
+  assert.deepEqual([t.sums, t.paid, t.listed, t.listedSum, t.refunds, t.unknown], [{ KRW: 2900 }, 3, 1, 2900, 2, 1]);
+});
+
+const KINDS = ['bought', 'renewed', 'refunded', 'cancelled', 'resumed', 'grace', 'held', 'paused', 'recovered', 'expired', 'revoked', 'replaced', 'reopened', 'movedIn', 'movedOut'];
+const STATES = ['active', 'cancelled', 'grace', 'held', 'paused', 'expired', 'refunded', 'revoked', 'replaced', 'movedOut', 'done'];
+
+test('everything the Worker can say has words of its own', () => {
+  for (const state of STATES) assert.ok(STATE[state]?.[0], state);
+  const told = happened(entry('a', 'active', KINDS.map((kind, i) => ({ ...pay(NOW + i), kind }))));
+  assert.equal(told.length, KINDS.length);
+  for (const e of told) assert.match(e.what, /[가-힣]/, e.kind);
+});
+
+test('a history begins with the latest and says what was paid for, till when and under which number', () => {
+  const yearly = { ...pay(NOW + 2, 14900), productId: 'coordi_pro_yearly', until: new Date(2027, 11, 28).getTime(), orderId: '2000000000000001' };
+  const [now, off, first] = happened(entry('a', 'active', [pay(NOW), { kind: 'cancelled', at: NOW + 1, noted: NOW + 1 }, yearly]));
+  assert.deepEqual([now.what, now.money, now.more], ['결제 · 1년 구독', '14,900원', ['2027.12.28까지', '주문 번호 2000000000000001']]);
+  assert.deepEqual([off.what, off.money], ['자동 갱신을 껐어요', '']);
+  assert.equal(first.what, '첫 결제 · 월 구독');
+  const [unsure] = happened(entry('a', 'active', [{ ...pay(NOW), sure: undefined }], { store: 'android' }));
+  assert.deepEqual(unsure.more, ['Google이 알려 준 요금제 가격']);
+  assert.deepEqual(happened(entry('a', 'active', [pay(NOW)], { store: 'android' }))[0].more, []);
+  const [back] = happened(entry('a', 'refunded', [{ kind: 'refunded', at: NOW, noted: NOW, amount: 2900, currency: 'KRW' }]));
+  assert.equal(back.money, '− 2,900원');
+  assert.equal(happened(entry('a', 'active', [{ kind: 'bought', at: NOW, noted: NOW }]))[0].money, '정가 2,900원');
+});
+
+test('the preview answers as the Worker does, and somebody pays when they are asked to', async () => {
+  assert.deepEqual(Object.keys(sample), ['ok', 'at', 'accounts', 'partial', 'people', 'payments']);
+  assert.deepEqual(Object.keys(sample.payments[0]).sort(), ['amount', 'at', 'count', 'currency', 'id', 'kind', 'log', 'orderId', 'plan', 'price', 'productId', 'state', 'store', 'test', 'title', 'uid', 'until']);
+  assert.deepEqual(Object.keys(sample.people.u1).sort(), ['admin', 'closed', 'email', 'gone', 'logins', 'name', 'nickname', 'test']);
+  const paid = [], live = memoryApi(PREVIEW_SEED, PREVIEW_PLAY);
+  mock.timers.reset();
+  const watch = watchPayments(live, { seen: { get: () => null, set: () => {} }, includeTest: () => false, onPaid: (list, who) => paid.push(...list.map((x) => paymentText(x, who))), wait: 0, rest: 0 });
+  live.pretendPayment();
+  await new Promise((r) => setTimeout(r, 300));
+  watch.stop();
+  assert.equal(paid.length, 1);
 });
