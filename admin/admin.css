@@ -420,6 +420,23 @@ img { max-width: 100%; }
 .msg.user .bubble { background: var(--surface); border: 1px solid var(--g20); border-top-left-radius: 4px; }
 .msg.admin { justify-self: end; text-align: right; }
 .msg.admin .bubble { background: var(--primary); color: #fff; border-top-right-radius: 4px; text-align: left; }
+.thread, .msg { grid-template-columns: minmax(0, 1fr); } /* a wide picture gets smaller, not the column wider */
+.shots { display: flex; flex-wrap: wrap; gap: 8px; }
+.shots:not(:last-child) { margin-bottom: 10px; }
+.shot {
+  position: relative; flex: none; width: calc(280px * var(--r)); max-width: 100%; aspect-ratio: var(--r); display: grid; place-content: center; justify-items: center;
+  padding: 0; overflow: hidden; border: 1px solid var(--g20); border-radius: var(--radius-sm); background: var(--g5); color: var(--g60); font-size: 13px; line-height: 1.5; cursor: pointer;
+}
+.shots.many .shot { width: calc(150px * var(--r)); }
+.shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo-view { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--g5); color: var(--g90); }
+.photo-bar { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--g20); }
+.photo-bar h2 { margin-right: auto; font-size: 16px; }
+.photo-box { display: flex; height: calc(100% - 56px); padding: 16px; overflow: auto; }
+.photo-box button { margin: auto; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.photo-box img { display: block; max-width: calc(100vw - 32px); max-height: calc(100dvh - 88px); box-shadow: 0 0 0 1px var(--g20); }
+.photo-box [aria-pressed="true"] { cursor: zoom-out; }
+.photo-box [aria-pressed="true"] img { max-width: none; max-height: none; }
 .day-sep { justify-self: center; font-size: 12px; color: var(--g50); background: var(--surface); border: 1px solid var(--g10); border-radius: 999px; padding: 2px 12px; }
 .reply { padding: 16px 24px 20px; border-top: 1px solid var(--g10); display: grid; gap: 10px; }
 .reply .textarea { min-height: 96px; }

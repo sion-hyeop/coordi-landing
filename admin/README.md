@@ -16,6 +16,7 @@
 | `app/devices.js` | GA 행을 기기별로 묶고 분류(실사용 기기·개발·심사·웹 방문만)하고 더해요. 요청과 화면이 없는 순수 계산이에요 |
 | `app/ga-sample.js` | 미리보기와 GA 오류 때 쓰는 지어낸 기기 |
 | `app/payments.js` | 결제를 실시간으로 들어요. 무엇이 새 결제인지, Worker에 언제 다시 물을지 정하고 화면은 그리지 않아요 |
+| `app/photos.js` | 문의 사진: 불러와도 되는 키 고르기, 열려 있는 대화의 파일 보관 |
 | `app/charts.js` | 손으로 쓴 SVG/HTML 차트 (선 그래프, 막대, 비율 막대, 단계 카드) |
 | `app/ui.js` | 이스케이프되는 HTML 템플릿, 숫자·날짜 형식, 배지, 토스트, 확인 창, 페이지 번호 |
 | `app/views/*.js` | 메뉴별 화면: `dashboard` · `people` · `content` · `users` · `payments` · `inquiries` · `designs` 등 |
@@ -137,6 +138,9 @@ GA → 관리 → 데이터 표시 → 맞춤 정의 → **맞춤 측정기준 �
 
 - 답변: `messages`에 `{from:'admin', text, at: serverTimestamp(), adminUid}`를 쓰고, 문의를 `{status:'answered', lastFrom:'admin', lastText, userUnread:true, adminUnread:false, updatedAt}`로 한 번에(batch) 바꿔요. 앱이 같은 문서를 듣고 있어서 사용자에게 바로 보여요.
 - 문의를 열면 `adminUnread:false`. [문의 종료]는 `status:'closed'`.
+- 사용자가 붙인 사진(메시지마다 5장까지)은 메시지의 `images: [{key, w, h}]`에 이름과 크기만 있어요. 파일은 미디어 Worker의 `GET /inquiries/{uid}/{id}.jpg`가 관리자 토큰을 확인하고 내려 줘요. 이 필드는 사용자 기기가 쓰는 값이라 믿지 않고, 그 문의를 보낸 계정 폴더의 키만 불러와요(`photosOf`, 점검은 `tests/photos.test.mjs`).
+- 사진을 누르면 창 전체에 크게 보이고, 한 번 더 누르면 원래 크기로 보여요. [저장]으로 내려받아요. 불러온 파일은 브라우저 메모리에만 있다가 대화를 떠나면 지워져요.
+- 답변에는 사진을 붙일 수 없어요.
 - 복합 색인이 필요한 쿼리는 쓰지 않아요(컬렉션 전체 또는 단일 필드 조건, 정렬은 브라우저에서).
 
 ## 5. 디자인 시안

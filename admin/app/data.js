@@ -200,6 +200,8 @@ export function firestoreApi({ F, db, auth }) {
       });
       await b.commit();
     },
+    /** A picture a user sent with an inquiry (admins may always); photosOf() has checked the key. */
+    async inquiryPhoto(key) { return (await media('GET', `/${key}`)).blob(); },
     setInquiryStatus(id, status) { return updateDoc(doc(db, 'inquiries', id), { status, updatedAt: serverTimestamp() }); },
     markInquiryRead(id) { return updateDoc(doc(db, 'inquiries', id), { adminUnread: false }); },
   };
@@ -290,6 +292,11 @@ export function memoryApi(seed, play) {
       (db.messages[id] ||= []).push({ id: 'm' + now(), from: 'admin', text, at: now(), adminUid });
       Object.assign(db.inquiries.find((q) => q.id === id), { status: 'answered', lastFrom: 'admin', lastText: text, userUnread: true, adminUnread: false, updatedAt: now() });
       emit(); return later();
+    },
+    inquiryPhoto: async (key) => {
+      await later();
+      if (!db.photos[key]) throw new Error('파일 서버 404: no file');
+      return new Blob([db.photos[key]], { type: 'image/svg+xml' });
     },
     setInquiryStatus: (id, status) => { Object.assign(db.inquiries.find((q) => q.id === id), { status, updatedAt: now() }); emit(); return later(); },
     listPlans: () => later(structuredClone(PREVIEW_PLANS)),

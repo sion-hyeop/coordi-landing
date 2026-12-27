@@ -117,15 +117,36 @@ const privateInfo = {
   u3: { email: '(미리보기 · 로그인 이메일)', marketingOptIn: true },
 };
 
+// what users send with an inquiry, drawn: two screens of the app, a chart on paper and a part of it. The
+// picture in q4 has no file, to show what that looks like.
+const drawn = (w, h, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="sans-serif">${body}</svg>`;
+const stitches = (x, y, size, cols, rows) => Array.from({ length: cols * rows }, (_, i) => {
+  const c = i % cols, r = Math.floor(i / cols), px = x + c * size, py = y + r * size, on = (c + r) % 6 === 0 || (c - r + 60) % 6 === 0;
+  return `<rect x="${px}" y="${py}" width="${size}" height="${size}" fill="${on ? '#33363d' : '#fff'}" stroke="#b1b8be"/>`;
+}).join('');
+const phone = (title, body = '') => drawn(945, 2048, `<rect width="945" height="2048" fill="#fff"/><text x="70" y="80" font-size="40" font-weight="700">9:41</text>
+<text x="60" y="210" font-size="56" font-weight="700">${title}</text>${stitches(60, 280, 55, 15, 24)}
+<rect x="60" y="1680" width="825" height="12" rx="6" fill="#e6e8ea"/><text x="60" y="1790" font-size="60" font-weight="700">0 / 96단</text><text x="60" y="1860" font-size="36" fill="#6d7882">다음 단을 누르면 여기에 표시돼요</text>${body}`);
+const photoKey = (uid, n) => `inquiries/${uid}/00000000-0000-4000-8000-00000000000${n}.jpg`;
+const photos = {
+  [photoKey('u4', 1)]: phone('겨울 조끼 도안'),
+  [photoKey('u3', 2)]: phone('레몬 미튼 배색 도안', '<rect width="945" height="2048" opacity=".5"/><rect x="100" y="800" width="745" height="400" rx="24" fill="#fff"/><text x="472" y="970" font-size="48" font-weight="700" text-anchor="middle">파일을 열 수 없어요</text><text x="472" y="1050" font-size="36" fill="#58616a" text-anchor="middle">잠시 뒤 다시 시도해 주세요</text>'),
+  [photoKey('u3', 3)]: drawn(2048, 1536, `<rect width="2048" height="1536" fill="#b1b8be"/><g transform="rotate(-3 1024 768)"><rect x="180" y="120" width="1688" height="1296" fill="#fff"/><text x="260" y="240" font-size="64" font-weight="700">레몬 미튼 · 24코 32단</text>${stitches(260, 300, 62, 24, 16)}</g>`),
+  [photoKey('u3', 4)]: drawn(2048, 640, `<rect width="2048" height="640" fill="#fff"/>${stitches(24, 20, 100, 20, 6)}`),
+};
+
 const inquiries = [
   { id: 'q1', uid: 'u4', name: '초보니터', category: 'bug', subject: '도안 재인식 후 진행 기록이 사라졌어요', status: 'open', lastFrom: 'user', lastText: '어제 재인식을 눌렀더니 14단까지 체크한 게 없어졌어요. 되돌릴 수 있나요?', userUnread: false, adminUnread: true, platform: 'ios', appVersion: '1.3.0', createdAt: t(0, 5), updatedAt: t(0, 2) },
-  { id: 'q2', uid: 'u3', name: '모헤어러버', category: 'payment', subject: '구매한 도안 파일이 열리지 않아요', status: 'open', lastFrom: 'user', lastText: '레몬 미튼 도안을 샀는데 PDF가 안 열려요.', userUnread: false, adminUnread: true, platform: 'android', appVersion: '1.3.0', createdAt: t(1, 4), updatedAt: t(1, 4) },
+  { id: 'q2', uid: 'u3', name: '모헤어러버', category: 'payment', subject: '구매한 도안 파일이 열리지 않아요', status: 'open', lastFrom: 'user', lastText: '사진 3장', userUnread: false, adminUnread: true, platform: 'android', appVersion: '1.3.0', createdAt: t(1, 5), updatedAt: t(1, 4) },
   { id: 'q3', uid: 'u1', name: '실타래공방', category: 'market', subject: '판매 정산은 언제 되나요?', status: 'answered', lastFrom: 'admin', lastText: '정산 기능은 정식 결제가 열리면 함께 안내드릴게요.', userUnread: true, adminUnread: false, platform: 'android', appVersion: '1.2.9', createdAt: t(3), updatedAt: t(2, 6) },
   { id: 'q4', uid: 'u8', name: '단수세기', category: 'general', subject: '코 세기 기능 사용법', status: 'closed', lastFrom: 'admin', lastText: '도움이 되셨다니 다행이에요. 즐거운 뜨개 되세요!', userUnread: false, adminUnread: false, platform: 'ios', appVersion: '1.2.8', createdAt: t(6), updatedAt: t(5) },
 ];
 const messages = {
-  q1: [{ id: 'm1', from: 'user', text: '어제 재인식을 눌렀더니 14단까지 체크한 게 없어졌어요. 되돌릴 수 있나요?', at: t(0, 2) }],
-  q2: [{ id: 'm1', from: 'user', text: '레몬 미튼 도안을 샀는데 PDF가 안 열려요.', at: t(1, 4) }],
+  q1: [{ id: 'm1', from: 'user', text: '어제 재인식을 눌렀더니 14단까지 체크한 게 없어졌어요. 되돌릴 수 있나요?', images: [{ key: photoKey('u4', 1), w: 945, h: 2048 }], at: t(0, 2) }],
+  q2: [
+    { id: 'm1', from: 'user', text: '레몬 미튼 도안을 샀는데 PDF가 안 열려요.', at: t(1, 5) },
+    { id: 'm2', from: 'user', text: '', images: [{ key: photoKey('u3', 2), w: 945, h: 2048 }, { key: photoKey('u3', 3), w: 2048, h: 1536 }, { key: photoKey('u3', 4), w: 2048, h: 640 }], at: t(1, 4) },
+  ],
   q3: [
     { id: 'm1', from: 'user', text: '마켓에 올린 도안이 팔렸는데 정산은 언제 되나요?', at: t(3) },
     { id: 'm2', from: 'admin', text: '안녕하세요, 운영팀입니다. 지금은 테스트 결제 기간이라 실제 금액은 오가지 않아요.', at: t(2, 7), adminUid: 'preview' },
@@ -134,7 +155,7 @@ const messages = {
   q4: [
     { id: 'm1', from: 'user', text: '코 세기는 어디서 켜나요?', at: t(6) },
     { id: 'm2', from: 'admin', text: '도안 보기 화면 위쪽의 자 모양 버튼을 누르면 코/단 세기가 켜져요.', at: t(5, 20), adminUid: 'preview' },
-    { id: 'm3', from: 'user', text: '찾았어요, 감사합니다!', at: t(5, 10) },
+    { id: 'm3', from: 'user', text: '찾았어요, 감사합니다!', images: [{ key: photoKey('u8', 5), w: 945, h: 2048 }], at: t(5, 10) },
     { id: 'm4', from: 'admin', text: '도움이 되셨다니 다행이에요. 즐거운 뜨개 되세요!', at: t(5) },
   ],
 };
@@ -184,7 +205,7 @@ const people = [
     files: list.length, bytes: list.length * 3_400_000, tier, until: tier === 'free' ? 0 : t(-20), term: null, ...(pro ? { tier: 'plus', until: pro.until, term: pro.plan } : {}), ...more };
 });
 
-export const PREVIEW_SEED = { people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };
+export const PREVIEW_SEED = { people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos };
 
 // What happens while the preview is open, each time it is asked for: somebody subscribes, a month is renewed, a renewal
 // is switched off

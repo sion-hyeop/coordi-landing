@@ -1,12 +1,41 @@
-// 문의 관리: live list of inquiries (status tabs, unread marks) and a live thread with a reply box.
+// 문의 관리: live list of inquiries (status tabs, unread marks) and a live thread with a reply box, and
+// with the pictures users attach (../photos.js).
 // Replies go to inquiries/{id}/messages and flag the inquiry userUnread, which the app listens to.
 import { html, num, date, dateTime, ago, badge, statusBadge, INQ_CATEGORY, INQ_STATUS, loading, empty, errorBox, toast, dialog,
   shortId, icon, $, $$ } from '../ui.js';
 import { ms } from '../data.js';
+import { photosOf, photoStore } from '../photos.js';
 
 const TABS = [['all', '전체'], ['open', '답변 대기'], ['answered', '답변 완료'], ['closed', '종료']];
 let tab = 'all';
 let query = '';
+
+// drawShot() fills them: they keep their place while the pictures are on their way
+const shots = (pics) => (pics.length ? html`<div class="shots ${pics.length > 1 ? 'many' : ''}">${pics.map((p, i) => html`<button
+  type="button" class="shot" data-key="${p.key}" data-name="${pics.length > 1 ? `사진 ${pics.length}장 중 ${i + 1}번째` : '사진'}" style="--r:${p.ratio}"></button>`)}</div>` : '');
+
+/** One picture in the whole window. A click shows it in its own size: the text of a long screenshot is
+    too small when all of it is to be seen. */
+function openPhoto(url, name, file) {
+  const d = document.createElement('dialog');
+  d.className = 'photo-view';
+  d.setAttribute('aria-labelledby', 'pvt');
+  d.innerHTML = html`<div class="photo-bar"><h2 id="pvt">${name}</h2>
+      <a class="btn btn-tertiary" href="${url}" download="${file}">저장</a>
+      <button class="btn btn-tertiary" type="button" id="pvx" autofocus>닫기</button></div>
+    <div class="photo-box" id="pvb"><button type="button" aria-label="원래 크기로 보기" aria-pressed="false"><img src="${url}" alt=""></button></div>`.s;
+  document.body.appendChild(d);
+  const view = $('#pvb', d), pic = $('button', view), img = $('img', view);
+  $('#pvx', d).addEventListener('click', () => d.close());
+  pic.addEventListener('click', (e) => {
+    const r = img.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    pic.setAttribute('aria-pressed', String(pic.getAttribute('aria-pressed') !== 'true'));
+    view.scrollTo(x * img.width - view.clientWidth / 2, y * img.height - view.clientHeight / 2); // what was clicked stays in sight
+  });
+  d.addEventListener('close', () => d.remove());
+  d.showModal();
+  return d;
+}
 
 export function render(el, params, ctx) {
   let items = null, listErr = null, selected = null;
@@ -68,8 +97,8 @@ export function render(el, params, ctx) {
           <button class="btn btn-tertiary" type="button" id="closeBtn">문의 종료</button>
           <button class="btn btn-primary" id="sendBtn">답변 보내기</button></div>
       </form>`.s;
-    let inq = null;
-    const rf = $('#rf', box), rt = $('#rt', box);
+    let inq, msgs, large; // inq is undefined until it is known, and null when there is none
+    const rf = $('#rf', box), rt = $('#rt', box), m = $('#msgs', box);
     rt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); rf.requestSubmit(); } });
     rf.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -86,10 +115,29 @@ export function render(el, params, ctx) {
       try { await ctx.api.setInquiryStatus(selected, 'closed'); toast('종료했어요'); } catch (err) { toast(`바꾸지 못했어요: ${err.message || err.code}`, 'err'); }
     });
 
+    const photos = photoStore(ctx.api.inquiryPhoto, (key) => $$('.shot', m).filter((b) => b.dataset.key === key).forEach(drawShot));
+    offThread.push(() => { photos.close(); large?.close(); });
+    m.addEventListener('click', (e) => {
+      const b = e.target.closest('.shot');
+      if (!b) return;
+      const { key, name } = b.dataset, { url, err } = photos.get(key);
+      if (url) large = openPhoto(url, name, `inquiry-${key.slice(-40, -32)}.jpg`);
+      else if (err) photos.again(key);
+    });
+    function drawShot(b) {
+      const { name, key } = b.dataset, { url, err } = photos.get(key);
+      b.title = err ? err.message || err.code || '' : '';
+      b.innerHTML = (url ? html`<img src="${url}" alt="${name} 크게 보기">`
+        : err ? html`<span>불러오지 못했어요</span><b>다시 시도</b>`
+          : html`<span class="spinner"></span><span class="sr-only">${name} 불러오는 중</span>`).s;
+    }
+
     const myId = selected;
     offThread.push(ctx.api.watchInquiry(myId, (q) => {
       if (selected !== myId) return;
+      const first = inq === undefined;
       inq = q;
+      if (first) drawMsgs();
       const ih = $('#ih', box);
       if (!q) { ih.innerHTML = html`<div class="box-body">${empty('문의를 찾을 수 없어요', '삭제됐을 수 있어요.')}</div>`.s; rf.hidden = true; return; }
       if (q.adminUnread) ctx.api.markInquiryRead(myId).catch(() => {});
@@ -108,19 +156,24 @@ export function render(el, params, ctx) {
       $('#closeBtn', box).hidden = q.status === 'closed';
     }, (e) => { const ih = $('#ih', box); if (ih) ih.innerHTML = html`<div class="box-body">${errorBox(e)}</div>`.s; }));
 
-    offThread.push(ctx.api.watchMessages(myId, (msgs) => {
+    offThread.push(ctx.api.watchMessages(myId, (list) => {
       if (selected !== myId) return;
-      const m = $('#msgs', box);
+      msgs = list;
+      drawMsgs();
+    }, (e) => { m.innerHTML = errorBox(e).s; }));
+    function drawMsgs() {
+      if (!msgs || inq === undefined) return; // only the inquiry says whose pictures these can be
       let lastDay = '';
       m.innerHTML = msgs.length ? msgs.map((x) => {
         const day = date(x.at), sep = day !== lastDay ? html`<span class="day-sep">${day}</span>`.s : '';
         lastDay = day;
-        const t = new Date(ms(x.at) || Date.now());
-        return sep + html`<div class="msg ${x.from === 'admin' ? 'admin' : 'user'}"><div class="bubble">${x.text}</div>
+        const t = new Date(ms(x.at) || Date.now()), pics = photosOf(x.images, inq?.uid);
+        return sep + html`<div class="msg ${x.from === 'admin' ? 'admin' : 'user'}"><div class="bubble">${shots(pics)}${x.text || !pics.length ? html`<p>${x.text || '(내용 없음)'}</p>` : ''}</div>
           <span class="meta">${x.from === 'admin' ? '관리자' : (inq && inq.name) || '사용자'} · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}</span></div>`.s;
       }).join('') : html`<p class="muted small" style="text-align:center">메시지가 없어요</p>`.s;
+      $$('.shot', m).forEach(drawShot);
       m.scrollTop = m.scrollHeight;
-    }, (e) => { const m = $('#msgs', box); if (m) m.innerHTML = errorBox(e).s; }));
+    }
   }
 
   openThread(params[0]);
