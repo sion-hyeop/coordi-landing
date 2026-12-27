@@ -186,7 +186,7 @@ export function render(el, params, ctx) {
       <section class="box" id="recTry" aria-labelledby="recTryT"><div class="box-head"><h2 id="recTryT">시험하기</h2><span class="desc">쪽마다 지금 앱의 규칙과 편집기의 규칙으로 한 번씩 읽어서 비교해요.</span></div>
         <div class="box-body"><div class="btn-row"><label class="btn btn-tertiary rec-file">PDF 고르기<input type="file" class="sr-only" id="recPdf" accept="application/pdf,.pdf" multiple></label>
           <button type="button" class="btn btn-tertiary" id="recSamples">앱의 예시 도안</button><button type="button" class="btn btn-primary" id="recGo">시험하기</button></div>
-          <p class="rec-under">PDF는 이 브라우저 안에서만 읽어요. 어디에도 보내거나 저장하지 않아요.</p><p id="recFiles"></p><div id="recTrial"></div></div></section>
+          <p class="rec-under">PDF는 이 브라우저 안에서만 읽어요. 어디에도 보내거나 저장하지 않아요. 휴대폰 앱은 단 끝에서 한 코쯤 다르게 셀 수 있어요.</p><p id="recFiles"></p><div id="recTrial"></div></div></section>
       <section class="box" id="recPublish" aria-labelledby="recPubT"><div class="box-head"><h2 id="recPubT">앱에 올리기</h2></div><div class="box-body">
         <div id="recChanges"></div>
         <label class="field"><span class="field-label">메모</span><input class="input" id="recNote" maxlength="200" placeholder="무엇을 왜 바꿨는지 적어 두면 나중에 찾기 쉬워요" aria-describedby="recNoteHelp"></label>
