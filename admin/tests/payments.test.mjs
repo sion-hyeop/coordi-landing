@@ -111,6 +111,20 @@ test('a record from before there were histories is no new payment when it gets o
   assert.deepEqual([w.asked, w.paid, w.live.count()], [0, [], 0]);
 });
 
+test('a payment of long ago that the Worker learned of only now is not told as new', async () => {
+  const w = listener({ mark: NOW - 5 * DAY });
+  w.records = [record('a', [['bought', NOW - 90 * DAY]])];
+  w.hear();
+  write(w.records[0], { e1: { ...month, kind: 'renewed', at: NOW - 60 * DAY, noted: NOW - 60 * DAY } }); // before this browser was last here
+  w.hear();
+  await w.pass(60_000);
+  assert.deepEqual([w.asked, w.paid, w.live.count()], [0, [], 0]);
+  write(w.records[0], { e2: { ...month, kind: 'renewed', at: NOW - 3 * DAY, noted: NOW - 3 * DAY } }); // and one after
+  w.hear();
+  await w.pass(1000);
+  assert.deepEqual([w.asked, w.paid, w.live.count()], [1, [], 1]);
+});
+
 test('with the page closed the Worker is asked for payments only, with the page open for every change', async () => {
   const w = listener();
   w.records = [record('a', [['bought', NOW - 10 * DAY]])];
@@ -197,25 +211,43 @@ test('the empty list of a browser without a connection is not taken for the paym
   assert.deepEqual([w.paid.length, w.live.count()], [1, 2]);
 });
 
-test('a connection that broke off is told and made anew by hand, with the payments from in between', async () => {
+test('a connection that broke off is told and made anew, with the payments from in between', async () => {
   const w = listener();
   w.records = [record('a', [['bought', NOW - DAY]])];
   w.hear();
   w.fail(new Error('resource-exhausted'));
   assert.deepEqual([w.last.link, w.listeners], ['off', 0]);
   w.records.push(record('b', [['bought', NOW]]));
-  await w.pass(60_000);
-  await w.live.refresh();
-  assert.deepEqual([w.connected, w.paid], [2, []]);
+  await w.pass(29_000);
+  assert.equal(w.connected, 1);
+  await w.pass(1000);
+  assert.deepEqual([w.connected, w.last.link], [2, 'wait'], 'by itself, on whatever page');
   w.hear();
   await w.pass(5000);
   assert.deepEqual([w.last.link, w.paid.length, w.listeners], ['on', 1, 1]);
   await w.live.refresh();
   w.live.fresh();
   assert.equal(w.connected, 2, 'every connection reads all records');
+  // it breaks off again and again: longer pauses, at most ten minutes
+  const pauses = [];
+  for (let i = 0; i < 7; i++) {
+    const { connected } = w;
+    let waited = 0;
+    w.fail(new Error('resource-exhausted'));
+    while (w.connected === connected) { await w.pass(10_000); waited += 10; }
+    pauses.push(waited);
+  }
+  assert.deepEqual(pauses, [30, 60, 120, 240, 480, 600, 600]);
+  w.fail(new Error('unavailable'));
+  const { connected } = w;
+  await w.live.refresh();
+  assert.deepEqual([w.last.link, w.connected], ['wait', connected + 1], 'or at once by hand');
+  w.hear();
   w.fail(new Error('unavailable'));
   w.live.open();
-  assert.deepEqual([w.last.link, w.connected], ['wait', 3], 'opening the page takes it up as well');
+  assert.deepEqual([w.last.link, w.connected], ['wait', connected + 2], 'and with the page');
+  await w.pass(3600_000);
+  assert.equal(w.connected, connected + 2);
 });
 
 test('when the Worker does not answer, what was there stays and the payment is told with the next answer', async () => {
@@ -230,11 +262,48 @@ test('when the Worker does not answer, what was there stays and the payment is t
   w.hear();
   await w.pass(5000);
   assert.deepEqual([w.last.data === before, w.last.error.message, w.paid], [true, '파일 서버 502', []]);
-  await w.pass(600_000);
-  assert.equal(w.asked, 2, 'and it is not asked over and over');
   w.down = null;
   await w.live.refresh();
   assert.deepEqual([w.last.error, w.paid.length, w.live.count()], [null, 1, 1]);
+});
+
+test('on whatever page, a payment is told as soon as the Worker answers again', async () => {
+  const w = listener({ mark: NOW - DAY });
+  w.records = [record('a', [['bought', NOW - HOUR]])];
+  w.down = new Error('파일 서버 502');
+  w.hear();
+  const minute = async (n) => { const { asked } = w; for (let i = 0; i < n * 12; i++) await w.pass(5000); return w.asked - asked; };
+  assert.deepEqual([await minute(1), await minute(9), await minute(60)], [3, 3, 12], 'and it is not asked over and over');
+  w.records.push(record('b', [['bought', Date.now()]]));
+  w.hear();
+  w.down = null;
+  await minute(4);
+  while (w.last.error) await w.pass(1000);
+  assert.deepEqual([w.paid.length, w.live.count()], [1, 2]);
+  w.records.push(record('c', [['bought', Date.now()]]));
+  w.hear();
+  await w.pass(5000);
+  assert.equal(w.paid.length, 2, 'the next one without a long pause');
+  assert.equal(await minute(60), 0, 'nobody waits for anything any more');
+  // later, with an answer there already
+  w.down = new Error('파일 서버 502');
+  w.records.push(record('a', [['bought', Date.now()]], { id: 'a_pro_2' }));
+  w.hear();
+  await w.pass(5000);
+  w.down = null;
+  await w.pass(15_000);
+  assert.equal(w.paid.length, 3);
+});
+
+test('a page that was left asks no more when its question failed', async () => {
+  const w = listener();
+  w.hear();
+  w.down = new Error('파일 서버 502');
+  const close = w.live.open();
+  await w.settle();
+  close();
+  for (let i = 0; i < 60; i++) await w.pass(60_000);
+  assert.equal(w.asked, 2, 'but for the one time that was set already');
 });
 
 test('a payment that comes while an answer is on its way is not lost with it', async () => {
@@ -313,8 +382,15 @@ test('what the page has shown is not new any more, here or when the console is o
   w.mark = NOW; // another tab has shown more than this one
   w.live.look();
   assert.equal(w.mark, NOW);
+  w.records.push(record('c', [['bought', NOW + 1500]]), record('a', [['bought', NOW + 9000]]));
+  w.hear();
+  await w.pass(5000);
+  assert.equal(w.live.count(), 2);
+  w.mark = NOW + 1500;
+  w.live.sync();
+  assert.equal(w.live.count(), 1, 'and this one hears of it');
   const again = listener({ mark: NOW - HOUR });
-  again.records = w.records;
+  again.records = w.records.slice(0, 2);
   again.hear();
   await again.pass(60_000);
   assert.deepEqual([again.asked, again.live.count()], [0, 0]);
@@ -328,6 +404,25 @@ test('nothing is asked or told after the console was left', async () => {
   w.live.stop();
   await w.pass(60_000);
   assert.deepEqual([w.asked, w.paid, w.listeners], [0, [], 0]);
+
+  // nor when a question fails then, or when the connection had broken off
+  const x = listener();
+  let give;
+  x.slow = new Promise((r) => { give = r; });
+  x.down = new Error('401');
+  x.live.open();
+  x.live.stop();
+  give();
+  await x.settle();
+  for (let i = 0; i < 60; i++) await x.pass(60_000);
+  assert.equal(x.asked, 1);
+  const y = listener();
+  y.fail(new Error('permission-denied'));
+  await y.live.refresh();
+  y.fail(new Error('permission-denied'));
+  y.live.stop();
+  await y.pass(3600_000);
+  assert.equal(y.connected, 2);
 });
 
 test('the records say what was paid: every charge of a history, or the record itself', () => {

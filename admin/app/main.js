@@ -293,7 +293,9 @@ function startApp(ctx) {
   ctx.payments = watchPayments(ctx.api, { seen: paymentsSeen, includeTest: ctx.includeTest,
     onPaid: (list, people) => { news.push(...list.map((x) => paymentText(x, people))); say(); } });
   ctx.payments.on(() => setCount('payments', ctx.payments.count(), '보지 않은 결제'));
-  teardown.push(ctx.payments.stop);
+  const elsewhere = (e) => { if (e.key === SEEN_KEY) ctx.payments.sync(); };
+  window.addEventListener('storage', elsewhere);
+  teardown.push(ctx.payments.stop, () => window.removeEventListener('storage', elsewhere));
 
   let current = null; // {key, handle}
   ctx.setHead = ({ title, desc, crumbs = [], actions = '' }) => {
