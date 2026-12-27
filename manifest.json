@@ -1,6 +1,6 @@
 {
-    "name": "내 도안",
-    "short_name": "내 도안",
+    "name": "코어디",
+    "short_name": "코어디",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
