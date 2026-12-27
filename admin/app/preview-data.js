@@ -58,20 +58,22 @@ const purchases = [
 
 // 결제 현황: subscriptions as the media Worker keeps them (core-d: src/purchase-log.js), with what happened to them
 const PRO = { monthly: ['월 구독', 2900, 30], yearly: ['1년 구독', 14900, 365] };
+const CHARGES = ['bought', 'renewed'];
 const planOf = (r) => (r.kind === 'subscription' ? r.productId.replace('coordi_pro_', '') : null);
 function happen(r, kind, at) {
-  const n = Object.keys(r.log).length, was = r.state, charge = kind === 'bought' || kind === 'renewed', over = kind === 'refunded' || kind === 'expired';
+  const log = JSON.parse(r.log), n = Object.keys(log).length, was = r.state, charge = CHARGES.includes(kind), over = kind === 'refunded' || kind === 'expired';
   const until = charge ? at + PRO[planOf(r)][2] * DAY : over ? at : kind === 'grace' ? was.until + 7 * DAY : was.until;
   if (charge) r.orderId = r.platform === 'ios' ? `2000000000000${r.serial}${n}` : `GPA.0000-0000-0000-000${r.serial}${n ? `..${n - 1}` : ''}`;
   const money = charge || kind === 'refunded' ? { amount: r.amount, currency: r.currency, orderId: r.orderId } : {};
-  r.log[`${kind}-${at}`] = { kind, at, noted: at, until, ...money, ...(charge ? { productId: r.productId, sure: true } : {}) };
+  log[`${kind}-${at}`] = { kind, at, noted: at, until, ...money, ...(charge ? { productId: r.productId, sure: true } : {}) };
+  r.log = JSON.stringify(log);
   r.state = { productId: r.productId, active: !over, until, renews: kind !== 'cancelled' && (charge || was.renews), held: kind === 'grace' ? kind : '', ended: over ? kind : '', asked: at };
   return r;
 }
 let serial = 10;
 function subscription(uid, platform, plan, events, amount = PRO[plan][1], currency = 'KRW') {
   const [title, price] = PRO[plan];
-  const r = { id: `${uid}_pro_${++serial}`, serial, uid, kind: 'subscription', title: `도안 보관함 · ${title}`, price, productId: `coordi_pro_${plan}`, method: 'store', platform, amount, currency, test: false, at: events[0][1], log: {} };
+  const r = { id: `${uid}_pro_${++serial}`, serial, uid, kind: 'subscription', title: `도안 보관함 · ${title}`, price, productId: `coordi_pro_${plan}`, method: 'store', platform, amount, currency, test: false, at: events[0][1], log: '{}' };
   return events.reduce((x, [kind, at]) => happen(x, kind, at), r);
 }
 const beforeHistories = { kind: 'subscription', title: '도안 보관함 · 월 구독', price: 2900, productId: 'coordi_pro_monthly', method: 'store' };
@@ -94,9 +96,9 @@ function payments({ purchases: records, people: users, profiles: known }) {
   const now = Date.now();
   const list = records.map((r) => {
     const plan = planOf(r), over = plan ? r.at + PRO[plan][2] * DAY : 0, s = r.state || { active: over > now, renews: true, until: over, ended: 'expired' };
-    const paid = r.method === 'web' ? { amount: r.price, currency: 'KRW' } : r.amount ? { amount: r.amount, currency: r.currency } : {};
-    const log = r.log ? Object.values(r.log).sort((a, b) => a.at - b.at) : [{ kind: 'bought', at: r.at, noted: r.at, productId: r.productId || null, orderId: r.orderId || null, ...paid }];
-    const charges = log.filter((e) => e.kind === 'bought' || e.kind === 'renewed'), last = charges.at(-1);
+    const paid = r.method === 'web' ? { amount: r.price, currency: 'KRW' } : r.amount ? { amount: r.amount, currency: r.currency } : { price: r.price };
+    const log = r.log ? Object.values(JSON.parse(r.log)).map((e) => (CHARGES.includes(e.kind) && e.amount == null ? { ...e, price: r.price } : e)).sort((a, b) => a.at - b.at) : [{ kind: 'bought', at: r.at, noted: r.at, productId: r.productId || null, orderId: r.orderId || null, ...paid }];
+    const charges = log.filter((e) => CHARGES.includes(e.kind)), last = charges.at(-1);
     return {
       id: r.id, uid: r.uid, kind: r.kind, title: r.title, productId: r.productId || null, plan, store: r.method === 'store' ? r.platform : r.method, test: r.method === 'test' || r.test === true,
       at: last.at, amount: last.amount ?? null, currency: last.currency ?? null, price: r.price, orderId: last.orderId ?? null, count: charges.length,

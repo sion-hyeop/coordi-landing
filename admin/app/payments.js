@@ -16,19 +16,19 @@ export const nameOf = (u) => (u?.gone ? '탈퇴한 사용자' : u?.name || u?.ni
 const PLAN = { monthly: '월 구독', yearly: '1년 구독', lifetime: '평생권' }, PASS = { monthly: '1개월 이용권', yearly: '1년 이용권' };
 /** A plan by what it is now, the title of its record is from the day it was bought. [productId]: what it was then. */
 export const productOf = (p, productId) => (p.store === 'web' ? PASS : PLAN)[productId ? productId.replace('coordi_pro_', '') : p.plan] || p.title || '이름 없는 상품';
-/** What was charged, and our own price where nobody knows. */
-export const amountOf = (x, price) => (x.amount == null ? `정가 ${won(price)}` : money(x.amount, x.currency));
+/** What was charged, and our own price where nobody knows: the one of the day it was bought. */
+export const amountOf = (x) => (x.amount == null ? `정가 ${won(x.price || 0)}` : money(x.amount, x.currency));
 /** Who paid what and how much, for the toast. */
-export const paymentText = ({ p, e }, people) => [isTest(p, people) ? '테스트 결제' : e.kind === 'renewed' ? '갱신 결제' : '새 결제', nameOf(people[p.uid]), productOf(p), amountOf(e, p.price)].join(' · ');
+export const paymentText = ({ p, e }, people) => [isTest(p, people) ? '테스트 결제' : e.kind === 'renewed' ? '갱신 결제' : '새 결제', nameOf(people[p.uid]), productOf(p), amountOf(e)].join(' · ');
 
 // A payment is known by its buyer and by when the Worker took note of it, which stays as it is.
 const key = (uid, noted) => `${uid}/${noted}`;
-/** The payments in the records, {key: noted}. A record from before there were histories stands for one, as it does in the
- *  Worker's answer. */
+/** The payments in the records, {key: noted}. A history is a JSON text in there. A record from before there were histories
+ *  stands for one payment, as it does in the Worker's answer. */
 export function paymentsIn(docs) {
   const found = new Map();
   for (const d of docs) {
-    for (const e of d.log ? Object.values(d.log).filter((x) => CHARGES.includes(x.kind)) : [{ noted: ms(d.at) }]) found.set(key(d.uid, e.noted), e.noted);
+    for (const e of d.log ? Object.values(JSON.parse(d.log)).filter((x) => CHARGES.includes(x.kind)) : [{ noted: ms(d.at) }]) found.set(key(d.uid, e.noted), e.noted);
   }
   return found;
 }

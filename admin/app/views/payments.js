@@ -43,7 +43,7 @@ export function totals(lines, now = Date.now()) {
       if (e.at < month || !(paid || back)) continue;
       if (paid) t.paid++; else t.refunds++;
       if (e.amount != null) t.sums[e.currency] = (t.sums[e.currency] || 0) + (paid ? e.amount : -e.amount);
-      else if (paid) { t.listed++; t.listedSum += p.price; } else t.unknown++; // the store took the plan back and keeps the amount to itself
+      else if (paid) { t.listed++; t.listedSum += e.price || 0; } else t.unknown++; // the store took the plan back and keeps the amount to itself
     }
   }
   return t;
@@ -76,7 +76,7 @@ export function happened(p) {
   return [...p.log].reverse().map((e) => {
     const [what, more] = HAPPENED[e.kind] || [e.kind], charge = e.kind === 'bought' || e.kind === 'renewed';
     return { kind: e.kind, at: e.at, what: `${e === first && p.kind === 'subscription' ? '첫 결제' : what}${charge && many ? ` · ${productOf(p, e.productId)}` : ''}`,
-      money: charge ? amountOf(e, p.price) : e.kind === 'refunded' && e.amount != null ? `− ${money(e.amount, e.currency)}` : '',
+      money: charge ? amountOf(e) : e.kind === 'refunded' && e.amount != null ? `− ${money(e.amount, e.currency)}` : '',
       more: [more, charge && e.until && `${date(e.until)}까지`, charge && p.store === 'android' && e.amount != null && !e.sure && p.kind === 'subscription' && 'Google이 알려 준 요금제 가격', e.orderId && `주문 번호 ${e.orderId}`].filter(Boolean) };
   });
 }

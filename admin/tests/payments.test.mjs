@@ -12,8 +12,10 @@ const month = { productId: 'coordi_pro_monthly', amount: 2900, currency: 'KRW', 
 const record = (uid, events, more = {}) => ({
   id: `${uid}_pro_1`, uid, kind: 'subscription', title: '도안 보관함 · 월 구독', price: 2900, productId: month.productId, method: 'store', platform: 'ios', amount: 2900, currency: 'KRW', at: events[0][1],
   state: { active: true, renews: true, until: NOW + 30 * DAY, held: '', ended: '' },
-  log: Object.fromEntries(events.map(([kind, at, x], i) => [`e${i}`, { kind, at, noted: at, ...(kind === 'bought' || kind === 'renewed' ? month : {}), ...x }])), ...more,
+  log: JSON.stringify(Object.fromEntries(events.map(([kind, at, x], i) => [`e${i}`, { kind, at, noted: at, ...(kind === 'bought' || kind === 'renewed' ? month : {}), ...x }]))), ...more,
 });
+/** Something more is written into a history: {id: entry}. */
+const write = (r, more) => { r.log = JSON.stringify({ ...JSON.parse(r.log), ...more }); };
 const person = (uid, more) => ({ uid, name: `${uid} 이름`, email: '', logins: [], ...more });
 
 /** A console that listens: what it is told (paid), how often it asked the Worker, and what it remembers (mark). */
@@ -71,11 +73,11 @@ test('a new payment is told once: who, what, how much', async () => {
   assert.deepEqual(w.paid, ['새 결제 · b 이름 · 월 구독 · US$1.99']);
   assert.equal(w.live.count(), 1);
   // the store's message about the same payment, with the exact amount
-  w.records[1].log.e0 = { ...w.records[1].log.e0, at: NOW + 1000, amount: 2.19 };
+  write(w.records[1], { e0: { ...month, kind: 'bought', at: NOW + 1000, noted: NOW, amount: 2.19, currency: 'USD' } });
   w.hear();
   await w.pass(60_000);
   assert.deepEqual([w.paid.length, w.live.count()], [1, 1]);
-  w.records[0].log.e1 = { kind: 'renewed', at: NOW, noted: NOW + 61_000, ...month };
+  write(w.records[0], { e1: { kind: 'renewed', at: NOW, noted: NOW + 61_000, ...month } });
   w.hear();
   await w.pass(1000);
   assert.equal(w.paid[1], '갱신 결제 · a 이름 · 월 구독 · 2,900원');
@@ -102,7 +104,8 @@ test('a record from before there were histories is no new payment when it gets o
   const { log, state, ...old } = record('a', [['bought', NOW - 10 * DAY]]);
   w.records = [old];
   w.hear();
-  w.records = [{ ...old, state, log: { ...log, x: { kind: 'cancelled', at: NOW, noted: NOW } } }];
+  w.records = [{ ...old, state, log }];
+  write(w.records[0], { x: { kind: 'cancelled', at: NOW, noted: NOW } });
   w.hear();
   await w.pass(60_000);
   assert.deepEqual([w.asked, w.paid, w.live.count()], [0, [], 0]);
@@ -112,7 +115,7 @@ test('with the page closed the Worker is asked for payments only, with the page 
   const w = listener();
   w.records = [record('a', [['bought', NOW - 10 * DAY]])];
   w.hear();
-  const change = (kind) => { w.records[0].log[kind] = { kind, at: Date.now(), noted: Date.now() }; w.hear(); };
+  const change = (kind) => { write(w.records[0], { [kind]: { kind, at: Date.now(), noted: Date.now() } }); w.hear(); };
   change('cancelled');
   await w.pass(60_000);
   assert.equal(w.asked, 0);
@@ -260,7 +263,7 @@ test('an answer that takes long is not the last word on what changed since', asy
   const close = w.live.open();
   w.hear();
   await w.settle();
-  const change = (kind) => { w.records[0].log[kind] = { kind, at: Date.now(), noted: Date.now() }; w.hear(); };
+  const change = (kind) => { write(w.records[0], { [kind]: { kind, at: Date.now(), noted: Date.now() } }); w.hear(); };
   change('cancelled');
   await w.pass(20_000);
   assert.equal(w.asked, 1, 'one question at a time');
@@ -358,10 +361,10 @@ test('Firestore tells of the records, and of the connection by itself; the Worke
 });
 
 test('money is written in what it was paid in, and our price only where nobody knows it', () => {
-  assert.equal(amountOf({ amount: 2900, currency: 'KRW' }, 2900), '2,900원');
-  assert.equal(amountOf({ amount: 0, currency: 'KRW' }, 2900), '0원');
-  assert.equal(amountOf({ amount: 300, currency: 'JPY' }, 2900), 'JP¥300');
-  assert.equal(amountOf({ amount: null }, 2900), '정가 2,900원');
+  assert.equal(amountOf({ amount: 2900, currency: 'KRW' }), '2,900원');
+  assert.equal(amountOf({ amount: 0, currency: 'KRW', price: 2900 }), '0원');
+  assert.equal(amountOf({ amount: 300, currency: 'JPY' }), 'JP¥300');
+  assert.equal(amountOf({ amount: null, price: 2900 }), '정가 2,900원');
   assert.deepEqual(['ios', 'web', 'test'].map((store) => productOf({ store, plan: 'yearly', title: 'x' })), ['1년 구독', '1년 이용권', '1년 구독']);
   assert.equal(productOf({ store: 'android', plan: null, title: '눈꽃 비니' }), '눈꽃 비니');
   assert.deepEqual([nameOf({ name: '가', nickname: '나' }), nameOf({ email: 'ab***@example.com' }), nameOf({ name: '가', gone: true }), nameOf(undefined)], ['가', 'ab***@example.com', '탈퇴한 사용자', '이름 없음']);
@@ -411,9 +414,9 @@ test('the money is what was charged this month without what was given back, each
 });
 
 test('a payment of which only our price is known is named and not added, and a refund without its amount is counted', () => {
-  const t = sums(entry('a', 'active', [{ kind: 'bought', at: NOW, noted: NOW }]), entry('b', 'revoked', [pay(NOW), { kind: 'revoked', at: NOW, noted: NOW }]),
+  const t = sums(entry('a', 'active', [{ kind: 'bought', at: NOW, noted: NOW, price: 3000 }]), entry('b', 'revoked', [pay(NOW), { kind: 'revoked', at: NOW, noted: NOW }]),
     entry('c', 'refunded', [pay(NOW), { kind: 'revoked', at: NOW, noted: NOW }, { kind: 'refunded', at: NOW, noted: NOW, amount: 2900, currency: 'KRW' }]));
-  assert.deepEqual([t.sums, t.paid, t.listed, t.listedSum, t.refunds, t.unknown], [{ KRW: 2900 }, 3, 1, 2900, 2, 1]);
+  assert.deepEqual([t.sums, t.paid, t.listed, t.listedSum, t.refunds, t.unknown], [{ KRW: 2900 }, 3, 1, 3000, 2, 1]);
 });
 
 const KINDS = ['bought', 'renewed', 'refunded', 'cancelled', 'resumed', 'grace', 'held', 'paused', 'recovered', 'expired', 'revoked', 'replaced', 'reopened', 'movedIn', 'movedOut'];
@@ -437,7 +440,7 @@ test('a history begins with the latest and says what was paid for, till when and
   assert.deepEqual(happened(entry('a', 'active', [pay(NOW)], { store: 'android' }))[0].more, []);
   const [back] = happened(entry('a', 'refunded', [{ kind: 'refunded', at: NOW, noted: NOW, amount: 2900, currency: 'KRW' }]));
   assert.equal(back.money, '− 2,900원');
-  assert.equal(happened(entry('a', 'active', [{ kind: 'bought', at: NOW, noted: NOW }]))[0].money, '정가 2,900원');
+  assert.equal(happened(entry('a', 'active', [{ kind: 'bought', at: NOW, noted: NOW, price: 3000 }]))[0].money, '정가 3,000원', 'of the day it was bought');
 });
 
 test('the preview answers as the Worker does, and somebody pays when they are asked to', async () => {
