@@ -2,7 +2,10 @@
 // adds a wish. It says what core-d's engine (rule_script.dart, rule_hooks.dart) offers, nothing more.
 import { GROUPS } from './recognition.js';
 
-/** [what it is for, the code]. All of them run in the engine as they are (tests/recognition.test.mjs). */
+/**
+ * [what it is for, the code]. The tests only let the engine read them; try a changed one on pages it is meant for and on
+ * others, as the page does: a row too many looks like a repair.
+ */
 export const EXAMPLES = [
   ['차트를 하나도 못 찾은 쪽만, 더 흐린 선까지 보고 한 번 더 읽기', `function again(readings, page) {
   if (readings.length > 1 || readings[0].charts.length > 0) return;
@@ -21,14 +24,20 @@ export const EXAMPLES = [
     return words < chart.rows.length;
   });
 }`],
-  ['맨 윗단이 빠졌을 때, 한 칸 위에 선이 길게 그어져 있으면 단을 하나 더하기', `function charts(found, page) {
+  ['차트의 윗부분이 빠졌을 때, 위로 칸이 이어지는 만큼 단을 더하기', `function charts(found, page) {
   for (const chart of found) {
-    const top = chart.rows[0], h = chart.cell[1];
-    const x0 = top.spans[0][0], x1 = top.spans[top.spans.length - 1][1];
-    const lines = page.lines('h', x0, top.y0 - h * 1.2, x1, top.y0 - h * 0.8, (x1 - x0) * 0.8);
-    if (lines.length === 0) continue;
-    chart.rows.unshift({ y0: lines[0], y1: top.y0, num: top.num + 1, spans: top.spans.slice() });
-    log(\`\${top.num + 1}단을 더했어요\`);
+    const w = chart.cell[0], h = chart.cell[1];
+    for (let n = 0; n < 60; n++) {
+      const top = chart.rows[0], x0 = top.spans[0][0], x1 = top.spans[top.spans.length - 1][1];
+      const y = page.lines('h', x0, top.y0 - h * 1.2, x1, top.y0 - h * 0.8, (x1 - x0) * 0.8)[0];
+      if (y === undefined) break;
+      const sides = page.lines('v', x0 - w / 2, y, x1 + w / 2, top.y0, h * 0.7);
+      if (sides.length < (x1 - x0) / w / 2) break; // 칸이 없는 곳
+      const inside = page.words.filter((t) => t.y > y && t.y < top.y0 && t.x > x0 && t.x < x1);
+      if (inside.filter((t) => Number(t.text) > 0).length > 2) break; // 단이 아니라 코 번호를 적은 줄
+      chart.rows.unshift({ y0: y, y1: top.y0, num: top.num + 1, spans: top.spans.slice() });
+      log(\`\${top.num + 1}단을 더했어요\`);
+    }
   }
 }`],
 ];
@@ -64,16 +73,17 @@ chart = {
 }
 - num은 단 번호예요. 적힌 번호를 따르지 않으면 맨 아랫단이 1이에요. spans는 그 단에서 코가 있는 곳, cells는 코 수예요. cells는 코드가 끝난 뒤 앱이 spans, cols, cell로 다시 세니까 고쳐도 소용없어요.
 - labelled: 도안에 적힌 단 번호로 번호를 매겼는지. labelVotes / labelTotal: 맞은 번호 / 찾은 번호의 수.
-- 새 차트에는 cell과 rows(y0, y1, spans)가 꼭 있어야 해요. num이 없으면 앱이 매겨요. 단끼리, 한 단의 spans끼리 겹치면 안 돼요.
+- 새 차트에는 cell과 rows(y0, y1, spans)가 꼭 있어야 해요. num이 없는 단이 하나라도 있으면 그 차트의 번호는 앱이 모두 새로 매겨요.
+- 보여 줄 차트는 모두 쪽 안에 있어야 해요. 단끼리, 한 단의 spans끼리, 차트끼리 겹치거나 한 차트에 같은 num이 두 번 있으면 오류예요. 다른 읽기나 page.find에서 차트를 가져올 때는 같은 자리에 있던 차트를 빼세요.
 
 page = { number: 쪽 번호(1부터), count: 전체 쪽 수, w, h, words: [{ text, x, y }, …] }   // x, y는 낱말의 가운데
 - page.ink(x0, y0, x1, y1): 그 네모에서 종이보다 어두운 곳의 비율, 0~1.
 - page.gray(x0, y0, x1, y1): 그 네모의 평균 밝기, 0(검정)~255(흰색).
-- page.lines('h' 또는 'v', x0, y0, x1, y1, length): 그 네모에서 length pt 이상 끊기지 않은 가로선의 y들 또는 세로선의 x들. 작은 것부터예요.
-- page.find(values, x0, y0, x1, y1): 다른 숫자로 그 네모에서 다시 찾은 차트들. 네모는 생략할 수 있고, {}는 지금 숫자예요. 쪽마다 6번까지.
+- page.lines('h' 또는 'v', x0, y0, x1, y1, length): 그 네모에서 length pt 이상 끊기지 않은 가로선의 y들 또는 세로선의 x들. 작은 것부터예요. 3pt보다 굵은 것은 선으로 보지 않아요.
+- page.find(values, x0, y0, x1, y1): 다른 숫자로 다시 찾은 차트들 가운데, 한가운데가 그 네모 안에 있는 것들. 네모는 생략할 수 있고, {}는 지금 숫자예요. 쪽마다 6번까지 부를 수 있고, 더 부르면 오류예요.
 - 이 함수들은 글자를 뺀 그림을 봐요. again에서는 방금 읽은 그림, charts에서는 고른 읽기의 그림이에요.
 
-log(…): 관리자 화면의 시험 결과에 한 줄을 남겨요. 쪽마다 200줄까지. 앱에서는 무시해요.
+log(…): 관리자 화면의 시험 결과에 한 줄을 남겨요. 쪽마다 200줄, 한 줄에 400자까지예요. 앱에서는 무시해요.
 
 ## 쓸 수 있는 문법
 
@@ -86,7 +96,7 @@ let const var, function과 화살표 함수, if else, for (;;), for … of, whil
 
 ## 한도와 오류
 
-쪽마다 걸리는 시간과 계산량에 한도가 있어요(휴대폰에서 2초쯤). page.words가 수천 개일 수 있으니 겹친 반복은 필요한 단에서만 하세요. 한도를 넘거나 오류가 나거나 돌려준 차트가 말이 안 되면, 그 쪽은 규칙 코드가 없는 것처럼 앱이 읽은 대로 나와요.
+규칙 코드는 쪽마다 2초, 계산 1억 번까지 쓸 수 있어요. 낱말 5,000개를 단 300개와 하나씩 견주는 데 계산의 5분의 1쯤 들어요. 글은 100,000자, 배열은 100,000개까지예요. 한도를 넘거나 오류가 나거나 돌려준 차트가 말이 안 되면, 그 쪽은 규칙 코드가 없는 것처럼 앱이 읽은 대로 나와요.
 
 ## 숫자 (values)
 
