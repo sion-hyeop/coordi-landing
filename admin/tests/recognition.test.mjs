@@ -65,6 +65,13 @@ test('a chart that is new, one that is gone, one that has grown', () => {
   assert.deepEqual(told(list[0]), ['10단 → 14단', '새로 생긴 단: 1–2, 13–14', '단 번호가 바뀌었어요 (1–10 → 3–12)', '코 수가 바뀐 단 10개: 12단 10코 → 20코, 11단 10코 → 20코, 10단 10코 → 20코 …']);
 });
 
+test('charts that lie over each other: the best fit is the same chart, and a third of it elsewhere does not make it another one', () => {
+  const around = chart(20, 20, 60, { wide: 500, cells: 50 }), inside = chart(100, 100, 12);
+  assert.deepEqual(between([around, inside], [inside]).map((c) => [c.state, c.now]), [['same', inside], ['gone', around]]);
+  assert.deepEqual(between([chart(50, 50, 21)], [chart(50, 120, 21)]).map((c) => c.state), ['changed']);
+  assert.deepEqual(between([chart(50, 50, 21)], [chart(50, 190, 21)]).map((c) => c.state), ['new', 'gone']);
+});
+
 test('rows are told apart by their place: new at the bottom, other numbers, other stitches, moved', () => {
   const was = chart(50, 50, 40);
   const one = (draft) => { const list = between([was], [draft]); assert.equal(list.length, 1); return list[0]; };
@@ -154,7 +161,7 @@ test('the draft outlives the page, as it was typed, and a browser that keeps not
   assert.deepEqual(draftStore(() => storage).get(), draft);
   store.clear();
   assert.equal(store.get(), null);
-  for (const text of ['{', '3', 'null', '{"script":1}']) { box.set('coordi-admin-detect-draft', text); assert.equal(store.get(), null, text); }
+  for (const text of ['{', '3', 'null', '{"script":1,"numbers":{}}', '{"script":""}']) { box.set('coordi-admin-detect-draft', text); assert.equal(store.get(), null, text); }
   const blocked = draftStore(() => { throw new Error('blocked'); });
   assert.deepEqual([blocked.get(), blocked.set(draft), blocked.clear()], [null, false, undefined]);
 });
