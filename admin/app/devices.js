@@ -37,11 +37,12 @@ export const CLASSES = {
 
 /** What somebody does in the app, as opposed to what GA notes by itself when a page is opened. */
 export const ACTIONS = ['login', 'pattern_add', 'pattern_open', 'row_done', 'pattern_complete', 'tool_open', 'ink_stroke', 'knit_notes_save',
-  'link_open', 'post_view', 'post_like', 'post_upload', 'post_report', 'paywall_open', 'purchase_start', 'purchase_done', 'coupon_redeem',
-  'slot_unlock', 'profile_save', 'inquiry_send'];
+  'link_open', 'post_view', 'post_like', 'post_upload', 'post_report', 'paywall_open', 'purchase_start', 'purchase_done', 'purchase_restore', 'coupon_redeem',
+  'slot_unlock', 'profile_save', 'inquiry_send', 'login_fail', 'pattern_add_fail', 'pattern_open_fail', 'pattern_delete', 'account_delete'];
 
 /** What only somebody who is signed in can do: it tells of a login that GA has not seen. */
-const SIGNED_IN = ['login', 'profile_save', 'post_like', 'post_upload', 'post_report', 'purchase_start', 'purchase_done', 'coupon_redeem', 'inquiry_send'];
+const SIGNED_IN = ['signed_in', 'login', 'profile_save', 'post_like', 'post_upload', 'post_report', 'purchase_start', 'purchase_done', 'purchase_restore', 'coupon_redeem',
+  'inquiry_send', 'account_delete', 'sync_fail'];
 
 // Apple reviews apps from its offices around Cupertino.
 const APPLE_TOWNS = new Set(['Cupertino', 'San Jose', 'Santa Clara', 'Sunnyvale', 'Saratoga', 'Palo Alto', 'Mountain View', 'Los Gatos', 'Campbell', 'Milpitas']);
@@ -79,6 +80,7 @@ export function newer(a, b) {
  *    events  event name                                         count, users
  *    screens screen name                                        views, users, seconds
  *    custom  tool, way of checking a row                        count
+ *    details event name, source, plan, reason                   count
  *    logins  apple | google | kakao (all time)                  count
  *    births  yyyymmddhhmm of the first openings (all time)      count
  *    gone    yyyymmddhhmm in which the app was taken off (Android)  count
@@ -94,7 +96,7 @@ export function buildDevices(raw) {
         all.set(key, {
           key, fam, platform: part('platform'), model: part('deviceModel'), host: part('hostName'), browser: part('browser'), os: part('operatingSystem'), country: part('countryId'),
           firstDay: part('firstSessionDate'), born: '', starts: [], gone: [], hour: '', n: 0, week: 0, fresh: 0, sessions: 0, seconds: 0, acted: 0, again: 0,
-          days: {}, events: {}, screens: {}, tools: {}, ways: {}, signedIn: false, logins: [], places: [], languages: {}, name: '', app: '', version: '', cls: 'real', why: '',
+          days: {}, events: {}, screens: {}, tools: {}, ways: {}, details: [], signedIn: false, logins: [], places: [], languages: {}, name: '', app: '', version: '', cls: 'real', why: '',
         });
       }
       const g = all.get(key);
@@ -122,6 +124,7 @@ export function buildDevices(raw) {
     if (clean(tool)) add(g.tools, tool, count);
     if (clean(way)) add(g.ways, way, count);
   });
+  each('details', (g, [name, source, plan, reason], [count]) => { g.details.push({ name, source: clean(source), plan: clean(plan), reason: clean(reason), count }); });
   each('logins', (g, [how]) => {
     g.signedIn = true;
     if (clean(how) && !g.logins.includes(how)) g.logins.push(how);
@@ -179,7 +182,7 @@ function parted(g) {
   const n = g.n - g.acted, visits = Math.max(0, Math.min(n, g.sessions - g.acted));
   const first = { ...g, n: g.acted, week: Math.min(g.week, g.acted), fresh: Math.min(g.fresh, g.acted), sessions: g.sessions - visits, born: '' };
   const rest = { ...g, key: `${g.key}|-`, n, week: Math.max(0, g.week - g.acted), fresh: Math.max(0, g.fresh - g.acted), sessions: visits, seconds: 0, born: '',
-    acted: 0, tools: {}, ways: {}, signedIn: false, logins: [], places: [], languages: {} };
+    acted: 0, tools: {}, ways: {}, details: [], signedIn: false, logins: [], places: [], languages: {} };
   for (const [field, times] of [['days', 'sessions'], ['events', 'count'], ['screens', 'views']]) {
     first[field] = {};
     rest[field] = {};
@@ -254,6 +257,7 @@ export function summarize(devices, now = Date.now()) {
     events: tally('events', ['count', 'users']),
     tools: tally('tools', ['count']),
     ways: tally('ways', ['count']),
+    details: devices.flatMap((g) => g.details),
   };
 }
 

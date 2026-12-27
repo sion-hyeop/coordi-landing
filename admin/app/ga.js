@@ -10,7 +10,7 @@ export const SCREEN_LABEL = {
   pattern_menu: '도안 메뉴', pattern_limit: '무료 도안 개수 안내', knit_notes: '뜨개 노트', ink_color: '필기 색 고르기', color_picker: '색 고르기',
   storage: '구독 · 저장 공간', pro: '구독 안내', purchase: '구매', slot_gate: '도안 자리 열기', buttons: '버튼 충전', inquiry: '문의하기',
   market: '마켓', market_post: '마켓 게시물', creator_profile: '크리에이터 프로필', seller_center: '판매자 센터', upload: '게시물 올리기',
-  liked: '좋아요한 도안', profile_setup: '프로필 만들기',
+  liked: '좋아요한 도안', profile_setup: '프로필 만들기', notice: '새 소식', storage_manage: '저장 공간 관리',
 };
 export const EVENT_LABEL = {
   first_open: '앱 첫 실행', first_visit: '웹 첫 방문', session_start: '접속 시작', user_engagement: '화면을 보고 있음', screen_view: '화면 조회', page_view: '웹 페이지 조회',
@@ -21,18 +21,33 @@ export const EVENT_LABEL = {
   slot_unlock: '슬롯 열기', ad_reward: '광고 보상', inquiry_send: '문의 보내기', app_remove: '앱 삭제 (Android)', app_clear_data: '앱 데이터 지우기',
   app_exception: '앱 오류', os_update: 'OS 업데이트', app_update: '앱 업데이트', notification_receive: '알림 수신', scroll: '웹 화면 끝까지 스크롤', click: '웹 외부 링크 클릭',
   form_start: '웹 입력 시작', form_submit: '웹 입력 보내기',
+  signed_in: '로그인한 채로 앱 열기', login_fail: '로그인 실패', account_delete: '계정 삭제', sync_fail: '동기화 오류',
+  pattern_add_fail: '도안 추가 실패', pattern_no_chart: '차트를 못 찾은 도안', pattern_open_fail: '도안 열기 실패', pattern_delete: '도안 삭제',
+  paywall_blocked: '구독 안내 · 결제할 수 없음', purchase_end: '결제 중단', purchase_restore: '구매 복원',
 };
 export const TOOL_LABEL = { count: '코/단 세기', ink: '필기', pages: '페이지', pen: '펜', hl: '형광펜' };
 export const METHOD_LABEL = { tap: '차트 탭', button: '완료 버튼', slide: '밀어서 완료' };
 export const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오', password: '비밀번호', other: '기타' };
+// what an event says beyond its name: where it began, what was to be bought, why it did not work out
+export const SOURCE_LABEL = {
+  header: '위쪽 왕관 버튼', pattern_limit: '무료 도안 개수 안내', storage: '저장 공간 카드', storage_full: '저장 공간이 부족할 때', market: '마켓', web: '웹 결제에서 돌아온 뒤',
+  file: '파일 고르기', share: '다른 앱에서 공유', drop: '끌어다 놓기', sample: '샘플', menu: '도안 메뉴', ...LOGIN_LABEL,
+};
+export const PLAN_LABEL = { yearly: '1년 구독', monthly: '월 구독', pattern: '마켓 도안' };
+export const REASON_LABEL = {
+  cancelled: '창을 닫음', pending: '결제 승인을 기다림', unconfirmed: '결제됨 · 서버 확인을 기다림', subscribed: '이미 구독 중', otherAccount: '다른 계정이 구독 중',
+  onHold: '결제가 보류된 구독', onHoldInAppStore: '결제가 보류된 구독 (App Store)', signIn: '로그인하지 않음', signedOut: '로그인하지 않음', offline: '서버에 연결 안 됨',
+  unavailable: '스토어에서 가격을 못 받음', priceChanged: '가격이 바뀜', tooLarge: '5 GB를 넘음', owned: '이미 산 도안', failed: '오류', ok: '성공', none: '복원할 구매 없음',
+  locked: '비밀번호가 걸린 PDF', broken: '읽을 수 없는 PDF', pdf: 'PDF를 열 수 없음', notUploaded: '원본이 백업되지 않음', other: '그 밖의 오류',
+};
 
 export const KNIT_FUNNEL = [
   ['session_start', '앱 열기', '앱이나 웹을 연 기기'], ['pattern_add', '도안 추가', 'PDF·공유·샘플로 추가'],
   ['pattern_open', '도안 열기', '뷰어로 도안을 연 기기'], ['row_done', '단 완료', '한 단 이상 체크'],
-  ['pattern_complete', '도안 완성', '마지막 단까지 완료'],
+  ['pattern_complete', '도안 완성', '마지막 단까지 완료하거나 완성으로 표시'],
 ];
-// GA is not told what was bought (kind is no custom dimension), so a subscription and a pattern of the market look the
-// same: the purchases belong to the subscription, which is what is sold today, and none of them is a sale of the market.
+// The name of an event does not say what was bought (its plan does, see details): the purchases belong to the
+// subscription, which is what is sold today, and none of them is a sale of the market.
 export const PLAN_FUNNEL = [
   ['paywall_open', '구독 안내 열기', '구독 화면을 연 기기'],
   ['purchase_start', '결제 시작', '결제 버튼을 누른 기기'], ['purchase_done', '결제 완료', '결제를 끝낸 기기'],
@@ -41,8 +56,12 @@ export const MARKET_FUNNEL = [['post_view', '게시물 조회', '마켓 게시�
 // event parameters that need a GA custom dimension (event scope) before they can be queried
 export const CUSTOM_DIMENSIONS = [
   ['tool', 'tool_open (count/ink/pages), ink_stroke (pen/hl)'], ['method', 'row_done (tap/button/slide), login (apple/google/kakao)'],
-  ['source', 'pattern_add (file/share/sample)'], ['kind', 'purchase_done (pattern/buttons)'],
+  ['source', 'pattern_add (file/share/drop/sample/market), paywall_* · purchase_* (안내를 연 곳), login_fail (로그인 방법)'],
+  ['plan', 'purchase_* (yearly/monthly/pattern)'], ['reason', 'purchase_end · paywall_blocked · *_fail (이유)'],
 ];
+/** The events of which GA is asked what they say beyond their name. */
+const DETAILED = ['paywall_open', 'paywall_blocked', 'purchase_start', 'purchase_done', 'purchase_end', 'purchase_restore', 'login_fail', 'account_delete',
+  'pattern_add', 'pattern_add_fail', 'pattern_no_chart', 'pattern_open_fail', 'pattern_delete', 'sync_fail'];
 
 export class GaError extends Error {
   constructor(status, message, reason) { super(message); this.status = status; this.reason = reason || ''; }
@@ -130,7 +149,11 @@ async function read(range) {
   let customError = null;
   // a parameter that is not registered as a custom dimension is refused; the rest does without it
   const unregistered = (e) => { if (e.status !== 400) throw e; customError = e; return {}; };
-  const [total, base, acted, days, hours, events, screens, births, gone, logins, custom, names, ...places] = await Promise.all([
+  // plan and reason came last: as long as they are not registered, GA is asked again for source alone
+  let detailError = null;
+  const detailed = (...fields) => per(out, ['eventName', ...fields.map((f) => `customEvent:${f}`)], ['eventCount'], [period], oneOf('eventName', DETAILED));
+  const withoutPlan = (e) => { if (e.status !== 400) throw e; detailError = e; return detailed('source').catch(unregistered); };
+  const [total, base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, ...places] = await Promise.all([
     ask([], ['activeUsers'], [], both),
     // GA leaves out a row of nothing but zeros: the events keep a phone in on which the app was only taken off
     per(every, [], ['activeUsers', 'newUsers', 'sessions', 'userEngagementDuration', 'eventCount'], both),
@@ -144,12 +167,13 @@ async function read(range) {
     per(['app'], ['dateHourMinute'], ['eventCount'], [period], is('eventName', 'app_remove')),
     per(out, ['customEvent:method'], ['eventCount'], [ever], is('eventName', 'login')).catch(unregistered),
     per(every, ['customEvent:tool', 'customEvent:method'], ['eventCount'], [period], oneOf('eventName', ['tool_open', 'ink_stroke', 'row_done'])).catch(unregistered),
+    detailed('source', 'plan', 'reason').catch(withoutPlan),
     per(['app'], ['mobileDeviceBranding', 'mobileDeviceModel', 'mobileDeviceMarketingName'], ['eventCount']),
     ...Object.entries(PLACES).map(([f, attributes]) => per([f], attributes, ['userEngagementDuration', 'eventCount'])),
   ]);
-  const devices = buildDevices({ base, acted, days, hours, events, screens, births, gone, logins, custom, names, places: Object.assign({}, ...places) });
+  const devices = buildDevices({ base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, places: Object.assign({}, ...places) });
   return {
-    sample: false, range, at: Date.now(), devices, cut, customError,
+    sample: false, range, at: Date.now(), devices, cut, customError, detailError,
     total: total.find((r) => r.d[0] === 'period')?.m[0] || 0, until: devices.reduce((h, g) => (g.hour > h ? g.hour : h), ''),
   };
 }
@@ -176,7 +200,7 @@ export function explain(e) {
 export function sampleGa(range = '28') {
   const devices = buildDevices(sampleRows());
   return {
-    sample: true, range, at: Date.now(), devices, cut: false, customError: null,
+    sample: true, range, at: Date.now(), devices, cut: false, customError: null, detailError: null,
     total: devices.reduce((s, g) => s + g.n, 0), until: devices.reduce((h, g) => (g.hour > h ? g.hour : h), ''),
   };
 }
@@ -189,6 +213,26 @@ export const countOf = (data, name) => data.events.find((e) => e.name === name)?
 export const funnelSteps = (data, def) => def.map(([name, label, desc], i) => ({ name, label, desc, value: Math.max(...def.slice(i).map(([n]) => usersOf(data, n))) }));
 /** The viewer's tools (tool_open) and the pens (ink_stroke) come in one parameter. */
 export const toolsOf = (data, names) => data.tools.filter((t) => names.includes(t.name)).map((t) => ({ label: TOOL_LABEL[t.name] || t.name, value: t.count }));
+/** Where people came from when [name] happened, and how often. Up to 1.4.2 the app gave the way to the plans as a reason. */
+export const sourcesOf = (data, name) => bars(data, [name], (x) => [word(SOURCE_LABEL, x.source || x.reason)]);
+/** Why [names] happened, with what tells them apart in small letters. */
+export const reasonsOf = (data, names, small = (x) => word(PLAN_LABEL, x.plan)) => bars(data, names,
+  (x) => [/^pdf_\d+$/.test(x.reason) ? `PDF 백업 오류 (${x.reason.slice(4)})` : word(REASON_LABEL, x.reason), small(x)]);
+/** Our word for what the app sent; anybody can send GA something else. */
+export const word = (labels, name) => (Object.hasOwn(labels, name) ? labels[name] : name);
+
+/** One bar for each label [say] gives. What came without one (from an old version, or before GA knew the parameter) is left out. */
+function bars(data, names, say) {
+  const by = new Map();
+  for (const x of data.details) {
+    if (!names.includes(x.name)) continue;
+    const [label, sub = ''] = say(x), key = `${label}|${sub}`;
+    if (!label) continue;
+    if (!by.has(key)) by.set(key, { label, sub, value: 0 });
+    by.get(key).value += x.count;
+  }
+  return [...by.values()].sort((a, b) => b.value - a.value);
+}
 
 const STEP_ADVICE = {
   pattern_add: '앱을 열고도 도안을 넣지 않고 떠나요. 첫 화면의 도안 추가 안내와 샘플 도안을 점검해 보세요.',

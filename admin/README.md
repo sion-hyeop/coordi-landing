@@ -35,9 +35,10 @@
 
 - 보고서는 미디어 Worker의 `POST /ga/report`로 받아요. Worker가 관리자 토큰을 확인하고 읽기 전용 서비스 계정으로 GA4 Data API `runReport`를 불러서, 관리자에게 GA 권한이 따로 필요하지 않아요.
 - 맨 위 **사용자**(전체 · 28일 · 7일 · 오늘)는 사용자별 현황과 같은 함수(`views/people.js`의 `readUsers`, `crowd`)로 세서 두 화면의 숫자가 같아요. 로그인한 사람은 계정마다, 로그인하지 않은 사람은 GA 기기마다 한 명이에요.
-- 그 아래는 전부 GA가 본 **기기** 숫자라서 '대'로 적어요: 활성 기기, 처음 잡힌 기기, 세션, 1대당 사용 시간, 기기 분류, 날짜별 활성 기기(28일), 플랫폼 비율, 많이 본 화면, 이벤트 표, 뜨개 흐름(session_start → pattern_add → pattern_open → row_done → pattern_complete), 구독 흐름(paywall_open → purchase_start → purchase_done), 마켓 흐름(post_view → post_like), 뷰어 도구 사용, 인사이트 문장.
+- 그 아래는 전부 GA가 본 **기기** 숫자라서 '대'로 적어요: 활성 기기, 처음 잡힌 기기, 세션, 1대당 사용 시간, 기기 분류, 날짜별 활성 기기(28일), 플랫폼 비율, 많이 본 화면, 이벤트 표, 뜨개 흐름(session_start → pattern_add → pattern_open → row_done → pattern_complete), 구독 흐름(paywall_open → purchase_start → purchase_done), 마켓 흐름(post_view → post_like), 멈춘 곳과 이유, 뷰어 도구 사용, 인사이트 문장.
+- **멈춘 곳과 이유**는 구독 안내를 연 곳과 도안을 넣은 방법(`source`), 결제를 시작하고 멈춘 이유와 되지 않은 일(`reason`), 고른 이용권(`plan`)이에요. 이유는 앱 1.4.3부터 보내요. 앱이 보내는 값의 이름은 `ga.js`의 `SOURCE_LABEL` · `PLAN_LABEL` · `REASON_LABEL`에 있어요. 누가 무엇을 샀는지는 GA가 아니라 서버의 결제 기록에 있어요.
 - GA를 못 불러오면 이유와 할 일을 적어 주고, 패널은 "예시 데이터" 표시를 붙여 채워요.
-- 한 번 불러온 값은 5분 동안 다시 써요(기기별 화면과 같은 값). [새로고침]은 바로 다시 불러요. 한 번에 보고서 35개를 여덟 개씩 나눠 요청해요(GA는 한 속성에 동시에 열 개까지만 받아요).
+- 한 번 불러온 값은 5분 동안 다시 써요(기기별 화면과 같은 값). [새로고침]은 바로 다시 불러요. 한 번에 보고서 37개를 여덟 개씩 나눠 요청해요(GA는 한 속성에 동시에 열 개까지만 받아요).
 
 ### 사용자를 세는 방법
 
@@ -63,7 +64,7 @@ GA는 사용자 목록을 주지 않아서, 한 기기에서 절대 바뀌지 �
 - '처음 접속'은 GA에 처음 잡힌 때예요. GA는 2026년 12월 5일에 켰고, 그 전부터 쓰던 앱은 GA가 들어간 버전으로 업데이트한 날 새 기기로 잡혔어요.
 - 지난 7일과 그 전 7일의 비교는 두 스토어의 앱에 모두 GA가 들어간 2026년 12월 23일 뒤의 날만으로 비교할 수 있을 때(2027년 1월 7일부터) 보여요. 그 전에는 원래 쓰던 기기가 업데이트하면서 새로 잡혀서 늘어난 것처럼 보여요.
 - 흐름은 뒤 단계까지 간 기기를 앞 단계에도 넣어요(`funnelSteps`). 지난달에 넣은 도안으로 뜨는 경우가 '이탈'로 보이지 않게 하려고요.
-- GA는 무엇을 샀는지 몰라요(`kind`가 맞춤 측정기준이 아니에요). `purchase_*`는 지금 파는 것인 구독으로 세고 마켓 판매로는 세지 않아요. 마켓의 사용자별 현황도 구독 결제를 빼고 더해요.
+- 이벤트 이름만으로는 무엇을 샀는지 몰라요. 흐름에서 `purchase_*`는 지금 파는 것인 구독으로 세고 마켓 판매로는 세지 않아요. 마켓의 사용자별 현황도 구독 결제를 빼고 더해요.
 - 보고서 하나에 측정기준은 필터에 쓴 것까지 아홉 개가 한도예요. 키를 늘릴 때 `tests/devices.test.mjs`가 확인해 줘요.
 
 자주 나오는 문제:
@@ -84,8 +85,9 @@ GA → 관리 → 데이터 표시 → 맞춤 정의 → **맞춤 측정기준 �
 |---|---|---|
 | 도구 | `tool` | tool_open (count/ink/pages), ink_stroke (pen/hl) |
 | 방법 | `method` | row_done (tap/button/slide), login (apple/google/kakao) |
-| 출처 | `source` | pattern_add (file/share/sample) |
-| 구매 종류 | `kind` | purchase_done (pattern/buttons) |
+| 출처 | `source` | pattern_add (file/share/drop/sample/market), paywall_* · purchase_* (안내를 연 곳), login_fail (로그인 방법) |
+| 이용권 | `plan` | purchase_* (yearly/monthly/pattern) |
+| 이유 | `reason` | purchase_end, paywall_blocked, purchase_restore, login_fail, pattern_add_fail, pattern_open_fail, sync_fail, account_delete |
 
 등록한 뒤 들어온 데이터부터 집계돼요(지난 데이터는 채워지지 않아요). 숫자 매개변수(`rows`, `pages`, `charts`)는 필요하면 맞춤 측정항목으로 등록해요.
 

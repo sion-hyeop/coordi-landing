@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES, DAY, KEYS, LOCAL_HOST, VIRTUAL, buildDevices, byClass, cameBack, deviceName, fromKst, hourText, kstDay, lastDays, newer, placeName, summarize, unsigned } from '../app/devices.js';
-import { countOf, funnelSteps, insights, KNIT_FUNNEL, loadGa, sampleGa, setGaAuth, usersOf } from '../app/ga.js';
+import { countOf, funnelSteps, insights, KNIT_FUNNEL, loadGa, reasonsOf, sampleGa, setGaAuth, sourcesOf, usersOf } from '../app/ga.js';
 
 const NOW = Date.parse('2026-12-27T03:00:00+09:00');
 const row = (d, m) => ({ d, m });
@@ -41,7 +41,7 @@ test('who signed in is told by the login, and by what nobody can do without one'
   assert.deepEqual(group(1, [['pattern_add', 1], ['paywall_open', 1]]), [false, 1]);
   assert.deepEqual(group(1, [['login', 1]]), [true, 0]);
   assert.deepEqual(group(1, [], 'kakao'), [true, 0], 'a login before the period');
-  for (const event of ['inquiry_send', 'purchase_start', 'purchase_done', 'profile_save', 'post_like']) assert.deepEqual(group(1, [[event, 1]]), [true, 0], event);
+  for (const event of ['signed_in', 'inquiry_send', 'purchase_start', 'purchase_done', 'purchase_restore', 'profile_save', 'post_like', 'sync_fail']) assert.deepEqual(group(1, [[event, 1]]), [true, 0], event);
   assert.deepEqual(group(3, [['row_done', 3]]), [false, 3]);
   assert.deepEqual(group(3, [['login', 1], ['inquiry_send', 2]]), [true, 1], 'two of three');
   assert.deepEqual(group(2, [['login', 5]]), [true, 0], 'never less than none');
@@ -211,6 +211,24 @@ test('a week is compared with the one before only when GA was in the apps of bot
   assert.match(said(Date.parse('2027-01-07T12:00:00+09:00')), /그 전 7일\(1대\)과 같아요/);
 });
 
+test('an event tells where it began, what was to be bought and why it came to nothing', () => {
+  const phone = ['20261208', 'iOS', 'iPhone17,3'], tablet = ['20261209', 'iOS', 'iPad15,3'], no = '(not set)';
+  const d = summarize(buildDevices({
+    base: { app: [phone, tablet].map((key) => row([...key, 'period'], [1, 1, 3, 600, 9])) },
+    details: { app: [
+      row([...phone, 'paywall_open', 'header', no, no], [4]), row([...tablet, 'paywall_open', 'pattern_limit', no, no], [3]),
+      row([...phone, 'paywall_open', no, no, 'header'], [2]), // up to 1.4.2 the way there came as a reason
+      row([...phone, 'paywall_open', no, no, no], [5]), // before GA was told of it
+      row([...phone, 'purchase_end', 'header', 'yearly', 'cancelled'], [2]), row([...tablet, 'purchase_end', 'storage', 'yearly', 'cancelled'], [1]),
+      row([...phone, 'purchase_end', 'header', 'monthly', 'cancelled'], [1]), row([...phone, 'purchase_end', 'header', 'constructor', 'toString'], [1]),
+      row([...phone, 'sync_fail', no, no, 'pdf_413'], [7]), row([...phone, 'pattern_no_chart', 'file', no, no], [1]),
+    ] },
+  }), NOW);
+  assert.deepEqual(sourcesOf(d, 'paywall_open'), [{ label: '위쪽 왕관 버튼', sub: '', value: 6 }, { label: '무료 도안 개수 안내', sub: '', value: 3 }]);
+  assert.deepEqual(reasonsOf(d, ['purchase_end']), [{ label: '창을 닫음', sub: '1년 구독', value: 3 }, { label: '창을 닫음', sub: '월 구독', value: 1 }, { label: 'toString', sub: 'constructor', value: 1 }]);
+  assert.deepEqual(reasonsOf(d, ['sync_fail']), [{ label: 'PDF 백업 오류 (413)', sub: '', value: 7 }]);
+});
+
 test('names that somebody made up do not spoil the sums', () => {
   const key = ['20261225', 'Android', 'SM-A556N'];
   const devices = buildDevices({ base: { app: [row([...key, 'period'], [1, 1, 1, 600, 9])] }, custom: { app: [['button', 6], ['constructor', 1], ['tap', 3]].map(([way, count]) => row([...key, '(not set)', way], [count])) } });
@@ -245,7 +263,7 @@ test('GA is asked for users who are counted once, within its limits', async () =
   };
   setGaAuth(async () => 'id-token');
   const ga = await loadGa('28', true);
-  assert.deepEqual([ga.total, ga.devices.length, ga.cut, ga.customError, ga.sample], [0, 0, false, null, false]);
+  assert.deepEqual([ga.total, ga.devices.length, ga.cut, ga.customError, ga.detailError, ga.sample], [0, 0, false, null, null, false]);
   assert.ok(asked.length > 20);
   for (const { url, body, auth } of asked) {
     assert.equal(url, 'https://media.coordi.dev/ga/report');
@@ -272,6 +290,17 @@ test('GA is asked for users who are counted once, within its limits', async () =
   const refused = (status) => (body) => (JSON.stringify(body.dimensions).includes('customEvent') ? { status, body: { error: { message: 'no', status: 'X' } } } : { status: 200, body: { rows: [] } });
   answer = refused(400);
   assert.equal((await loadGa('28', true)).customError.status, 400);
+  // of those that came last, what is known is still asked for
+  answer = (body) => {
+    const names = body.dimensions.map((x) => x.name), says = (name) => names.includes(`customEvent:${name}`);
+    if (says('reason')) return { status: 400, body: { error: { message: 'no', status: 'X' } } };
+    if (names[0] !== 'firstSessionDate' || names.length > 6) return { status: 200, body: { rows: [] } };
+    const rows = names[3] === 'dateRange' || !names[3] ? [['period', 1]] : says('source') ? [['pattern_add', 'share', 4]] : [];
+    return { status: 200, body: { rows: rows.map((r) => ({ dimensionValues: ['20261208', 'iOS', 'iPhone17,3', ...r.slice(0, -1)].map((value) => ({ value })), metricValues: Array(5).fill({ value: String(r.at(-1)) }) })) } };
+  };
+  const partly = await loadGa('28', true);
+  assert.deepEqual([partly.customError, partly.detailError.status], [null, 400]);
+  assert.deepEqual(sourcesOf(summarize(partly.devices), 'pattern_add'), [{ label: '다른 앱에서 공유', sub: '', value: 4 }]);
   answer = refused(429);
   await assert.rejects(loadGa('28', true), { status: 429 });
   answer = () => ({ status: 200, body: { rows: [], metadata: { dataLossFromOtherRow: true } } });
