@@ -385,11 +385,11 @@ async function boot() {
 async function bootPreview(p) {
   if (p === 'signin') return renderSignIn(() => toast('미리보기에서는 로그인하지 않아요'));
   if (p === 'denied') return renderDenied({ displayName: '미리보기 계정' }, () => {}, () => {});
-  const { PREVIEW_SEED, PREVIEW_PLAY } = await import('./preview-data.js');
+  const { PREVIEW_SEED, PREVIEW_SEEN, PREVIEW_PLAY } = await import('./preview-data.js');
   startApp({
     includeTest,
     preview: true,
-    api: memoryApi(PREVIEW_SEED, PREVIEW_PLAY),
+    api: memoryApi(p === 'seen' ? PREVIEW_SEEN : PREVIEW_SEED, PREVIEW_PLAY),
     user: { uid: 'preview', name: '미리보기 관리자', photo: null, email: '' },
     logout: () => toast('미리보기에서는 로그아웃하지 않아요'),
     gaToken: () => null,

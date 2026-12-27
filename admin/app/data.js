@@ -262,7 +262,7 @@ export function memoryApi(seed, play) {
       purchases: db.purchases.filter((x) => x.postId === postId).sort(byTimeDesc('at')),
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
-    listPeople: () => later({ ok: true, at: now(), accounts: 'ok', partial: false, people: structuredClone(db.people) }),
+    listPeople: () => later({ ok: true, at: now(), accounts: 'ok', partial: false, seenFrom: db.seenFrom, seenStarts: db.seenStarts, people: structuredClone(db.people) }),
     listPayments: () => later(structuredClone(play.payments(db))),
     pretendPayment: () => { play.pay(db); emit(); },
     recordsOf: (uid) => later({ purchases: db.purchases.filter((x) => x.uid === uid).sort(byTimeDesc('at')), inquiries: db.inquiries.filter((x) => x.uid === uid).sort(byTimeDesc('updatedAt')) }),

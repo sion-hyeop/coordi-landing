@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLUMNS, crowd, lately, lineFor, lineOf, readUsers, sortLines, WHO } from '../app/views/people.js';
+import { COLUMNS, crowd, emptyCells, lately, lineFor, lineOf, readUsers, sortLines, summed, useOf, WHO } from '../app/views/people.js';
 import { nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
-import { PREVIEW_SEED } from '../app/preview-data.js';
+import { soldAs } from '../app/devices.js';
+import { PREVIEW_SEED, PREVIEW_SEEN } from '../app/preview-data.js';
 
-const accounts = PREVIEW_SEED.people.map((p) => lineOf({ ...p, title: p.name || p.nickname, last: p.seen }));
-const devices = (await sampleGa('all')).devices.filter((g) => g.n).map(lineFor);
+const ga = (await sampleGa('all')).devices, named = (p) => lineOf({ ...p, title: p.name || p.nickname, last: p.seen }, soldAs(ga));
+const accounts = PREVIEW_SEED.people.map(named);
+const devices = ga.filter((g) => g.n).map(lineFor);
 const cell = (x, k) => { const c = COLUMNS.find((x) => x.k === k); return String((x.p ? c.p : c.g)?.(x) ?? '—').replace(/<[^>]+>/g, ' ').trim(); };
 
 test('a line has a field for every column that can be sorted, and a cell or a dash', () => {
@@ -100,4 +102,84 @@ test('who counts is told when the accounts or GA can not be read', async () => {
   const { lines, failed } = await readUsers({ preview: true, includeTest: () => false, api: { listPeople: async () => { throw new Error('offline'); } } }, true);
   assert.equal(failed.accounts.message, 'offline');
   assert.deepEqual([crowd(lines).account, crowd(lines).guest > 0], [0, true]);
+});
+
+// ---------- while the server records what the accounts that agreed are used on ----------
+const HELD = ['place', 'seconds', 'sessions', 'system', 'app', 'language'], text = (h) => String(h).replace(/<[^>]+>/g, '');
+const seen = PREVIEW_SEEN.people.map(named), who = (uid) => seen.find((x) => x.uid === uid);
+
+test('an account has its town, time, opens and versions, and its device under the name', () => {
+  const x = who('u1');
+  assert.deepEqual(HELD.map((k) => cell(x, k).replace(/\s+/g, ' ')), ['서울', '7시간 30분', '31회 9일 동안', 'iOS 27.2', '1.4.4', '한국어']);
+  assert.equal(x.device, 'iPhone 17 Pro · iOS 27.2 외 1대');
+  assert.equal(who('u3').device, 'Galaxy S24 · Android 16');
+  assert.equal(who('u6').device, 'Whale (Windows) · 웹');
+  assert.equal(who('u3').place, '부산 해운대구');
+  for (const line of seen) for (const { k } of COLUMNS) assert.doesNotMatch(cell(line, k), /undefined|null|NaN|\[object/, `${k} of ${line.title}`);
+  for (const { title, first, last, devices: used = [] } of PREVIEW_SEEN.people.filter((p) => p.opens).map((p) => ({ ...p, title: p.name, last: p.seen }))) {
+    assert.ok(first >= PREVIEW_SEEN.seenFrom && used.every((d) => d.last >= first && d.last <= last + 1000), `${title} was there between the first and the last time`);
+  }
+});
+
+test('what the last device does not tell is taken from the one before', () => {
+  const told = (x) => [x.device, ...['system', 'app', 'language'].map((k) => cell(x, k))];
+  assert.deepEqual(told(who('u5')), ['Safari (iOS) · 웹 외 1대', '웹', '1.4.4', '한국어'], 'a browser with version 1.4.3 of the web app, an iPhone before');
+  const phone = { platform: 'app', model: '', os: '', app: '', lang: '' }, browser = { platform: 'web', model: 'Chrome (Mac)', os: '', app: '1.4.4', lang: 'en-US' };
+  assert.deepEqual(told(named({ ...PREVIEW_SEEN.people[3], devices: [phone, browser] })), ['휴대폰·태블릿 외 1대', '웹', '1.4.4', '영어']);
+});
+
+test('what is not known of an account stays empty: it has not come back, has not agreed, or its app does not say', () => {
+  for (const uid of ['kakao:1000000001', 'u8']) assert.deepEqual(HELD.map((k) => cell(who(uid), k)), HELD.map(() => '—'), uid);
+  assert.ok(who('u8').last > PREVIEW_SEEN.seenFrom, 'was here');
+  assert.equal(who('kakao:1000000001').device, 'iPhone·iPad', 'as its login tells');
+  assert.deepEqual(HELD.map((k) => cell(who('u4'), k) !== '—'), [true, false, true, false, false, false], 'version 1.4.3 of the app');
+  assert.equal(who('u4').device, '휴대폰·태블릿');
+  assert.equal(named({ ...PREVIEW_SEEN.people[3], logins: ['apple'] }).device, 'iPhone·iPad');
+  assert.equal(cell(named({ ...PREVIEW_SEEN.people[0], seconds: 0 }), 'seconds'), '—', 'how long the first visit was is told with the next one');
+});
+
+test('the page of an account tells one that has not come back from one that has not agreed or was not asked', () => {
+  const from = Date.parse('2027-01-04T00:00:00+09:00'), page = (p) => text(useOf({ title: 'x', devices: [], ...p }, from, new Map()));
+  assert.equal(page({ last: from - 1 }), '그 뒤로 아직 들어오지 않았어요');
+  assert.match(page({ last: from + 1 }), /^그 뒤로 들어왔지만 기록이 없어요\. 접속 기록에 동의하지 않았거나, 아직 묻지 않은 계정이에요/);
+  const first = page({ last: from + 9, first: from + 9, opens: 1, days: 1, seconds: 0, devices: [{ platform: 'ios', model: 'iPhone18,1', os: '27.2', app: '1.4.4', lang: 'ko-KR', last: from + 9, seconds: 0 }] });
+  assert.match(first.replace(/\s/g, ''), /사용시간—접속횟수1회쓴날1일.*iPhone17Pro.*iOS27\.21\.4\.4한국어—/, 'not "0초"');
+});
+
+test('it is sorted with everybody else', () => {
+  for (const key of HELD) {
+    for (const dir of [1, -1]) {
+      const list = sortLines([...devices, ...seen], { key, dir }), known = list.slice(0, list.filter((x) => x[key] !== null).length);
+      assert.ok(known.some((x) => x.p) && known.some((x) => x.g) && known.every((x) => x[key] !== null) && inOrder(known, key, dir), `${key} ${dir}`);
+    }
+  }
+});
+
+test('versions are sorted as numbers', () => {
+  const versions = (key, list) => sortLines(list.map((v) => ({ [key]: v })), { key, dir: 1 }).map((x) => x[key]);
+  assert.deepEqual(versions('app', ['1.4.10', '1.4.9', null, '1.10.0']), ['1.4.9', '1.4.10', '1.10.0', null]);
+  assert.deepEqual(versions('system', ['iOS 26.5', 'iOS 9.3', 'Android 16', 'Android 9']), ['Android 9', 'Android 16', 'iOS 9.3', 'iOS 26.5']);
+});
+
+test('the line above the table says what is empty, and why', () => {
+  const some = COLUMNS.filter((c) => ['place', 'joined', 'app'].includes(c.k)), from = Date.parse('2027-01-04T00:00:00+09:00');
+  assert.match(text(emptyCells(accounts, some)), /^이름이 있는 줄의 지역 · 앱 버전 칸은 비어 있어요\. 구글/);
+  assert.match(text(emptyCells([...devices, ...seen], some, from)), /^이름이 있는 줄의 지역 · 앱 버전 칸은 2027\.01\.0[34]부터, 접속 기록에 동의한 사람만 기록해요\. 동의하지 않았거나, 아직 묻지 않았거나\(.+\), 그 뒤로 안 들어온 사람은 비어 있어요\./);
+  assert.match(text(emptyCells([who('u1')], some, from)), /동의한 사람만 기록해요\.$/, 'nothing is empty');
+  const last = (rows, key, on) => /[^.]*맨 뒤에 나와요\.$/.exec(text(emptyCells(rows, some, on, key)))?.[0].trim();
+  assert.equal(last(accounts, 'app'), `그래서 지금처럼 앱 버전순으로 보면 이름이 있는 ${accounts.length}명은 맨 뒤에 나와요.`);
+  assert.equal(last(seen, 'app', from), `앱 버전 칸이 빈 ${seen.filter((x) => x.app === null).length}명은 맨 뒤에 나와요.`);
+  assert.deepEqual([last(seen, 'joined', from), last(accounts, 'joined'), last([who('u1')], 'app', from)], [undefined, undefined, undefined]);
+  assert.equal(text(emptyCells(devices, some, from)) + text(emptyCells(devices, some)) + text(emptyCells(seen, [some[1]], from)), '', 'no names, or none of these columns');
+  // before the day
+  const soon = (rows, cols = some, key) => text(emptyCells(rows, cols, undefined, key, from));
+  assert.match(soon(accounts, some, 'app'), /맨 뒤에 나와요\. 지역·사용 시간·기기는 2027\.01\.0[34]부터, 접속 기록에 동의한 사람만 나와요\.$/);
+  assert.equal(soon(devices) + soon(accounts, [some[1]]), '');
+});
+
+test('the time of an account is not added up with that of its devices', () => {
+  const time = COLUMNS.find((c) => c.k === 'seconds'), rows = [...devices.filter((x) => WHO.google[1](x) || WHO.google[2](x)), ...seen.filter(WHO.google[1])];
+  assert.ok(rows.some((x) => x.g && x.seconds) && rows.some((x) => x.p && x.seconds));
+  assert.ok(summed(rows, time, 'google', PREVIEW_SEEN.seenFrom).every((x) => x.p));
+  assert.equal(summed(rows, time, 'google', undefined), rows, 'as long as no account has any');
 });

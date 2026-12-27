@@ -1,4 +1,4 @@
-// Fake data for the localhost preview (?preview=1). Made-up nicknames and numbers, no real people.
+// Fake data for the localhost preview (?preview=1, and ?preview=seen for PREVIEW_SEEN). Made-up nicknames and numbers, no real people.
 const DAY = 86400000;
 const t = (daysAgo, h = 0) => Date.now() - daysAgo * DAY - h * 3600000;
 
@@ -223,7 +223,8 @@ function again(readings, page) {
 const { note, at, ...latest } = rules.at(-1);
 const config = { detect12: { ...latest, reread: latest.rev, updatedAt: at }, ...Object.fromEntries(rules.map((r) => [`detect12-r${r.rev}`, r])) };
 
-export const PREVIEW_SEED = { people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos, config };
+// seenStarts: in a week the record of town, device and time begins (SEEN_FROM of the media Worker)
+export const PREVIEW_SEED = { people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos, config, seenStarts: t(-7) };
 
 // What happens while the preview is open, each time it is asked for: somebody subscribes, a month is renewed, a renewal
 // is switched off
@@ -234,3 +235,22 @@ const NEXT = [
 ];
 let turn = 0;
 export const PREVIEW_PLAY = { payments, pay: (db) => { NEXT[turn++ % NEXT.length](db.purchases, Date.now()); } };
+
+// The same ten days after it has begun. Whoever has not come back since has no record, and u8 has not agreed to one. The
+// apps up to 1.4.3 tell no more than that they are on a phone or tablet.
+const seen = Object.fromEntries([
+  // uid, country, town, opens, days, devices, the latest first: [platform, model, system, app, language, minutes, days ago]
+  ['u1', 'KR', 'Seoul', 31, 9, [['ios', 'iPhone18,1', '27.2', '1.4.4', 'ko-KR', 412, 0.1], ['web', 'Chrome (Mac)', '', '1.4.4', 'ko-KR', 38, 2.2]]],
+  ['u2', 'KR', 'Suwon-si', 12, 6, [['ios', 'iPad15,3', '27.1', '1.4.4', 'ko-KR', 356, 2]]],
+  ['u3', 'KR', 'Haeundae-gu', 18, 8, [['android', 'samsung SM-S921N', '16', '1.4.4', 'ko-KR', 203, 0.6]]],
+  ['u4', 'KR', 'Goyang-si', 3, 2, [['app', '', '', '', '', null, 5]]],
+  ['u5', 'KR', 'Gangnam-gu', 9, 5, [['web', 'Safari (iOS)', '', '', '', null, 1], ['ios', 'iPhone17,3', '26.5', '1.4.4', 'ko-KR', 64, 3.1]]],
+  ['u6', 'KR', 'Daejeon', 1, 1, [['web', 'Whale (Windows)', '', '', '', null, 8]]],
+  ['u7', 'KR', 'Yangpyeong-gun', 7, 5, [['ios', 'iPhone19,2', '27.2', '1.4.4', 'ko-KR', 95, 0.3]]],
+  ['pV3qSampleAccountA', 'US', 'Portland', 6, 4, [['android', 'Google Pixel 9', '17', '1.4.4', 'en-US', 71, 3]]],
+  ['pV3qSampleAccountC', 'KR', 'Seongnam-si', 40, 10, [['ios', 'Simulator iPhone19,2', '27.2', '1.4.4', 'ko-KR', 180, 0.05], ['web', 'Chrome (Mac)', '', '1.4.4', 'ko-KR', 66, 0.4], ['ios', 'iPhone15,4', '27.1', '1.4.4', 'ko-KR', 240, 0.9]]],
+].map(([uid, country, city, opens, days, list]) => {
+  const devices = list.map(([platform, model, os, app, lang, minutes, ago]) => ({ platform, model, os, app, lang, last: t(ago), ...(minutes === null ? {} : { seconds: minutes * 60 }) })), told = devices.filter((d) => d.seconds);
+  return [uid, { first: t(list[0][6] + days - 1), opens, days, place: { country, city }, ...(told.length ? { seconds: told.reduce((s, d) => s + d.seconds, 0) } : {}), devices }];
+}));
+export const PREVIEW_SEEN = { ...PREVIEW_SEED, seenStarts: undefined, seenFrom: t(10), people: people.map((p) => ({ ...p, ...seen[p.uid] })) };

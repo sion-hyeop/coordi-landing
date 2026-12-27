@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSES, DAY, KEYS, LOCAL_HOST, VIRTUAL, buildDevices, byClass, cameBack, deviceName, fromKst, hourText, kstDay, lastDays, newer, placeName, summarize, unsigned } from '../app/devices.js';
+import { CLASSES, DAY, KEYS, LOCAL_HOST, VIRTUAL, buildDevices, byClass, cameBack, deviceName, fromKst, hourText, kstDay, languageName, lastDays, newer, placeName, recordedAs, soldAs, summarize, unsigned } from '../app/devices.js';
 import { countOf, funnelSteps, insights, KNIT_FUNNEL, loadGa, reasonsOf, sampleGa, setGaAuth, sourcesOf, usersOf } from '../app/ga.js';
 
 const NOW = Date.parse('2026-12-27T03:00:00+09:00');
@@ -269,6 +269,30 @@ test('names of devices and places', () => {
   assert.equal(placeName({ country: 'JP', city: 'Osaka' }), '일본 Osaka');
   assert.equal(placeName({ country: '', city: '' }), '알 수 없음');
   assert.equal(newer('1.4.2', '1.4.10'), '1.4.10');
+});
+
+test('towns, counties and districts of Korea', () => {
+  const town = (city) => placeName({ country: 'KR', city });
+  assert.deepEqual(['Seoul', 'Seongnam-si', 'Cheongju-si', 'Jeju-do', 'Yangpyeong-gun', 'Yeongam'].map(town), ['서울', '성남', '청주', '제주', '양평', '영암']);
+  assert.deepEqual(['Gangnam-gu', 'Bundang-gu', 'Dongnae-gu', 'Dongnae'].map(town), ['서울 강남구', '성남 분당구', '부산 동래구', '부산 동래구']);
+  assert.deepEqual(['Jung-gu', 'Gangseo-gu'].map(town), ['중구', '강서구'], 'which city is not known');
+  assert.deepEqual(['Seongsan', 'Buk', 'constructor', "Koch'ang", ''].map(town), ['Seongsan', 'Buk', 'constructor', "Koch'ang", '한국'], 'what is not certain stays as it is');
+  assert.deepEqual(['Jeju City', 'Cheongsong gun', 'Kwangmyŏng', "Yangp'yŏng", 'T’aebaek', 'Yŏng-dong', 'Kyosai', 'Eisen', 'Munsan'].map(town), ['제주', '청송', '광명', '양평', '태백', '영동', '거제', '영천', '파주'],
+    'as GeoNames has them, some by an older name');
+});
+
+test("what the server records of an account's device is called as GA calls it", () => {
+  const ios = { platform: 'iOS', maker: 'Apple' }, names = soldAs(phones(['iPhone88,1', '20261225', [['KR', 'Seoul']], { ...ios, called: 'iPhone 87 Pro' }], ['iPad15,3', '20261225', [['KR', 'Seoul']], { ...ios, called: 'iPad Air (11-inch) (7th gen)' }],
+    ['SM-S999N', '20261225', [['KR', 'Seoul']], { market: 'Galaxy S99' }], ['OnePlus8Pro', '20261225', [['KR', 'Seoul']], { maker: 'OnePlus', called: 'IN2025', market: '8 Pro' }], ['SM-X999', '20261225', [['KR', 'Seoul']], {}]));
+  const name = (platform, model, known = names) => deviceName(recordedAs({ platform, model, os: '27.2' }, known));
+  assert.deepEqual([name('ios', 'iPhone88,1'), name('ios', 'iPad15,3'), name('android', 'samsung SM-S999N'), name('android', 'OnePlus IN2025')], ['iPhone 87 Pro', 'iPad Air 11인치 7세대', 'Galaxy S99', 'OnePlus 8 Pro']);
+  assert.deepEqual([name('ios', 'iPhone18,1', undefined), name('ios', 'iPad13,7', undefined), name('ios', 'iPad16,11', undefined), name('ios', 'iPad19,2', undefined), name('android', 'samsung SM-F766N', undefined)], ['iPhone 17 Pro', 'iPad Pro 11인치 3세대', 'iPad Air 13인치 (M4)', 'iPad mini (A20 Pro)', 'Galaxy Z Flip7'], 'GA has not seen it yet');
+  assert.deepEqual([name('ios', 'iPhone99,1'), name('android', 'samsung SM-X999'), name('android', 'Google Pixel 9')], ['iPhone99,1', 'Samsung SM-X999', 'Google Pixel 9'], 'nobody knows it');
+  assert.deepEqual([name('ios', ''), name('android', ''), name('web', '')], ['iOS 기기', 'Android 기기', '브라우저']);
+  assert.deepEqual([name('ios', 'Simulator iPhone19,2'), name('android', 'Google sdk_gphone64_arm64')], ['iOS 시뮬레이터', 'Android 에뮬레이터']);
+  assert.equal(name('web', 'Chrome (Mac)'), 'Chrome (Mac)');
+  assert.equal(recordedAs({ platform: 'app', model: '', os: '' }), null);
+  assert.deepEqual(['ko-KR', 'en-US', 'zh-Hant-TW', '?'].map(languageName), ['한국어', '영어', '중국어', '?']);
 });
 
 test('GA is asked for users who are counted once, within its limits', async () => {

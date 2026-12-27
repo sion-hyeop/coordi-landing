@@ -4,6 +4,9 @@
 // nearly every group down to one device. From there: people or not (classify), the same phone installed
 // again (markAgain), and the sums the screens show (summarize).
 //
+// What the server records of an account's devices (GET /admin/people) is put into the same words (recordedAs), but
+// never with them: which of GA's devices is whose is not known and not guessed.
+//
 // No requests and no page in here: tests/devices.test.mjs runs it as it is.
 
 export const DAY = 86400_000;
@@ -96,7 +99,7 @@ export function buildDevices(raw) {
         all.set(key, {
           key, fam, platform: part('platform'), model: part('deviceModel'), host: part('hostName'), browser: part('browser'), os: part('operatingSystem'), country: part('countryId'),
           firstDay: part('firstSessionDate'), born: '', starts: [], gone: [], hour: '', n: 0, week: 0, fresh: 0, sessions: 0, seconds: 0, acted: 0, again: 0,
-          days: {}, events: {}, screens: {}, tools: {}, ways: {}, details: [], signedIn: false, logins: [], places: [], languages: {}, name: '', app: '', version: '', cls: 'real', why: '',
+          days: {}, events: {}, screens: {}, tools: {}, ways: {}, details: [], signedIn: false, logins: [], places: [], languages: {}, name: '', number: '', app: '', version: '', cls: 'real', why: '',
         });
       }
       const g = all.get(key);
@@ -146,6 +149,7 @@ export function buildDevices(raw) {
     // Android phones have a number for a model and a name to be sold by; Apple's model is that name
     const name = clean(market) || (g.platform === 'iOS' && !/^i(Phone|Pad)$/.test(model) ? clean(model) : '');
     if (name) g.name = /^(Apple|Samsung)?$/.test(clean(maker)) || name.startsWith(maker) ? name : `${maker} ${name}`;
+    g.number = clean(model); // as the phone itself says it; deviceModel is not always that (OnePlus8Pro for an IN2025)
   });
 
   const out = [];
@@ -274,20 +278,48 @@ export function deviceName(g) {
   return (g.name || g.model || `${g.platform} 기기`).replace(/\s*\(?(\d+(?:\.\d+)?)[- ]inch\)?/g, ' $1인치').replace(/\s*\(?(\d+)(?:st|nd|rd|th) gen(?:eration)?\)?/g, ' $1세대').trim();
 }
 
-// GA writes Korean towns in English; those that are not in here stay as GA has them.
-const TOWNS = Object.fromEntries(('Seoul 서울,Busan 부산,Incheon 인천,Daegu 대구,Daejeon 대전,Gwangju 광주,Ulsan 울산,Sejong 세종,Suwon 수원,Yongin 용인,Goyang 고양,Seongnam 성남,'
+const pairs = (list) => list.split(',').map((x) => x.split(' '));
+// GA, and Cloudflare for the accounts, write Korean towns in English; those that are not in here stay as they are.
+const TOWNS = new Map(pairs('Seoul 서울,Busan 부산,Incheon 인천,Daegu 대구,Daejeon 대전,Gwangju 광주,Ulsan 울산,Sejong 세종,Suwon 수원,Yongin 용인,Goyang 고양,Seongnam 성남,'
   + 'Hwaseong 화성,Bucheon 부천,Namyangju 남양주,Ansan 안산,Pyeongtaek 평택,Anyang 안양,Siheung 시흥,Paju 파주,Gimpo 김포,Uijeongbu 의정부,Gwangmyeong 광명,'
   + 'Hanam 하남,Gunpo 군포,Osan 오산,Icheon 이천,Yangju 양주,Guri 구리,Anseong 안성,Pocheon 포천,Uiwang 의왕,Yeoju 여주,Dongducheon 동두천,Gwacheon 과천,'
   + 'Chuncheon 춘천,Wonju 원주,Gangneung 강릉,Donghae 동해,Sokcho 속초,Samcheok 삼척,Taebaek 태백,Cheongju 청주,Chungju 충주,Jecheon 제천,Cheonan 천안,'
   + 'Asan 아산,Seosan 서산,Dangjin 당진,Gongju 공주,Boryeong 보령,Nonsan 논산,Gyeryong 계룡,Jeonju 전주,Iksan 익산,Gunsan 군산,Jeongeup 정읍,Namwon 남원,'
   + 'Gimje 김제,Mokpo 목포,Yeosu 여수,Suncheon 순천,Naju 나주,Gwangyang 광양,Pohang 포항,Gumi 구미,Gyeongju 경주,Gyeongsan 경산,Andong 안동,Gimcheon 김천,'
   + 'Yeongju 영주,Yeongcheon 영천,Sangju 상주,Mungyeong 문경,Changwon 창원,Gimhae 김해,Yangsan 양산,Jinju 진주,Geoje 거제,Tongyeong 통영,Sacheon 사천,'
-  + 'Miryang 밀양,Jeju 제주,Seogwipo 서귀포').split(',').map((x) => x.split(' ')));
+  + 'Miryang 밀양,Jeju 제주,Seogwipo 서귀포,'
+  // counties
+  + 'Gapyeong 가평,Yangpyeong 양평,Yeoncheon 연천,Hongcheon 홍천,Hoengseong 횡성,Yeongwol 영월,Pyeongchang 평창,Jeongseon 정선,Cheorwon 철원,Hwacheon 화천,Yanggu 양구,Inje 인제,'
+  + 'Goseong 고성,Yangyang 양양,Boeun 보은,Okcheon 옥천,Yeongdong 영동,Jeungpyeong 증평,Jincheon 진천,Goesan 괴산,Eumseong 음성,Danyang 단양,Geumsan 금산,Buyeo 부여,Seocheon 서천,'
+  + 'Cheongyang 청양,Hongseong 홍성,Yesan 예산,Taean 태안,Wanju 완주,Jinan 진안,Muju 무주,Jangsu 장수,Imsil 임실,Sunchang 순창,Gochang 고창,Buan 부안,Damyang 담양,Gokseong 곡성,'
+  + 'Gurye 구례,Goheung 고흥,Boseong 보성,Hwasun 화순,Jangheung 장흥,Gangjin 강진,Haenam 해남,Yeongam 영암,Muan 무안,Hampyeong 함평,Yeonggwang 영광,Jangseong 장성,Wando 완도,'
+  + 'Jindo 진도,Sinan 신안,Uiseong 의성,Cheongsong 청송,Yeongyang 영양,Yeongdeok 영덕,Cheongdo 청도,Goryeong 고령,Seongju 성주,Chilgok 칠곡,Yecheon 예천,Bonghwa 봉화,Uljin 울진,'
+  + 'Ulleung 울릉,Gunwi 군위,Uiryeong 의령,Haman 함안,Changnyeong 창녕,Namhae 남해,Hadong 하동,Sancheong 산청,Hamyang 함양,Geochang 거창,Hapcheon 합천,Gijang 기장,Dalseong 달성,'
+  + 'Ganghwa 강화,Ongjin 옹진,Ulju 울주,'
+  // Cloudflare has its towns from IPinfo, and that some by the older names of GeoNames: from before the spelling of 2000, in
+  // Japanese, or of a part of the town. "Koch'ang" is not in here: it can be 고창 and 거창.
+  + 'Kwangmyong 광명,Yangpyong 양평,Hongchon 홍천,Tonghae 동해,Chinchon 진천,Koesan 괴산,Yong-dong 영동,Tangjin 당진,Kimje 김제,Puan 부안,Changsu 장수,Kwangyang 광양,Kurye 구례,'
+  + 'Kunwi 군위,Chinju 진주,Kimhae 김해,Koje 거제,Kosong 고성,Santyoku 삼척,Neietsu 영월,Taisen-ri 보령,Nangen 남원,Kinzan 금산,Eisen 영천,Jenzan 구미,Kyosai 거제,Sinhyeon 거제,'
+  + 'Munsan 파주,Hwado 남양주,Wabu 남양주,Pubal 이천,Seonghwan 천안,Sintansin 대전,Heunghae 포항,Hayang 경산,Waegwan 칠곡,Ungsang 양산,Gaigeturi 제주'));
+/** Jeju of "Jeju-si", "Jeju-do" and "Jeju City", Kwangmyong of "Kwangmyŏng" */
+const plain = (town) => town.normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019]/g, '').replace(/[- ](si|gun|do|city)$/i, '');
+// The districts of the large cities, only by their whole name ("Gangnam-gu"): without its end one may be a village
+// elsewhere. The last ones are in more than one city.
+const DISTRICTS = new Map(Object.entries({
+  서울: 'Gangnam 강남,Gangdong 강동,Gangbuk 강북,Gwanak 관악,Gwangjin 광진,Guro 구로,Geumcheon 금천,Nowon 노원,Dobong 도봉,Dongdaemun 동대문,Dongjak 동작,'
+    + 'Mapo 마포,Seodaemun 서대문,Seocho 서초,Seongdong 성동,Seongbuk 성북,Songpa 송파,Yangcheon 양천,Yeongdeungpo 영등포,Yongsan 용산,Eunpyeong 은평,Jongno 종로,Jungnang 중랑',
+  부산: 'Geumjeong 금정,Dongnae 동래,Busanjin 부산진,Sasang 사상,Saha 사하,Suyeong 수영,Yeonje 연제,Yeongdo 영도,Haeundae 해운대', 대구: 'Suseong 수성,Dalseo 달서',
+  인천: 'Michuhol 미추홀,Yeonsu 연수,Namdong 남동,Bupyeong 부평,Gyeyang 계양', 광주: 'Gwangsan 광산', 대전: 'Yuseong 유성,Daedeok 대덕', 수원: 'Jangan 장안,Gwonseon 권선,Paldal 팔달,Yeongtong 영통',
+  성남: 'Sujeong 수정,Jungwon 중원,Bundang 분당', 용인: 'Cheoin 처인,Giheung 기흥,Suji 수지', 고양: 'Deogyang 덕양,Ilsandong 일산동,Ilsanseo 일산서', 안양: 'Manan 만안,Dongan 동안',
+  안산: 'Sangnok 상록,Danwon 단원', 부천: 'Wonmi 원미,Sosa 소사,Ojeong 오정', 청주: 'Sangdang 상당,Seowon 서원,Heungdeok 흥덕,Cheongwon 청원', 천안: 'Dongnam 동남,Seobuk 서북',
+  전주: 'Wansan 완산,Deokjin 덕진', 창원: 'Uichang 의창,Seongsan 성산,Masanhappo 마산합포,Masanhoewon 마산회원,Jinhae 진해', '': 'Jung 중,Dong 동,Seo 서,Nam 남,Buk 북,Gangseo 강서',
+}).flatMap(([city, list]) => pairs(list).map(([name, ko]) => [`${name}-gu`, `${city} ${ko}구`.trim()])));
+DISTRICTS.set('Dongnae', DISTRICTS.get('Dongnae-gu')); // the one that Cloudflare's source of towns (IPinfo) has without it
 const REGIONS = new Intl.DisplayNames(['ko'], { type: 'region' });
-/** 서울 · 미국 Cupertino · 알 수 없음 */
+/** 서울 · 서울 강남구 · 미국 Cupertino · 알 수 없음 */
 export function placeName(p) {
   if (!p || !(p.country || p.city)) return '알 수 없음';
-  if (p.country === 'KR') return p.city ? TOWNS[p.city.replace(/-(si|do)$/, '')] || p.city : '한국';
+  if (p.country === 'KR') return p.city ? DISTRICTS.get(p.city) || TOWNS.get(plain(p.city)) || p.city : '한국';
   let country = p.country;
   try { country = REGIONS.of(p.country); } catch (e) { /* not a code */ }
   return [country, p.city].filter(Boolean).join(' ');
@@ -297,3 +329,49 @@ const LANGUAGES = { Korean: '한국어', English: '영어', Japanese: '일본어
   Vietnamese: '베트남어', Italian: '이탈리아어', Russian: '러시아어', Thai: '태국어', Indonesian: '인도네시아어' };
 /** The languages the device was set to, the usual one first. */
 export const languageNames = (g) => Object.entries(g.languages).sort((a, b) => b[1] - a[1]).map(([l]) => LANGUAGES[l] || l);
+const SPEECH = new Intl.DisplayNames(['ko'], { type: 'language' });
+
+// ---------- the words for what the server records of an account's devices ----------
+// Apple's and Samsung's numbers, for a model that GA has not named yet. Samsung's end in letters for the country.
+const APPLE = new Map(Object.entries({
+  iPhone: '12,1 11|12,3 11 Pro|12,5 11 Pro Max|12,8 SE 2세대|13,1 12 mini|13,2 12|13,3 12 Pro|13,4 12 Pro Max|14,2 13 Pro|14,3 13 Pro Max|14,4 13 mini|14,5 13|14,6 SE 3세대|14,7 14|'
+    + '14,8 14 Plus|15,2 14 Pro|15,3 14 Pro Max|15,4 15|15,5 15 Plus|16,1 15 Pro|16,2 15 Pro Max|17,1 16 Pro|17,2 16 Pro Max|17,3 16|17,4 16 Plus|17,5 16e|18,1 17 Pro|18,2 17 Pro Max|'
+    + '18,3 17|18,4 Air|18,5 17e|19,2 18 Pro|19,3 18 Pro Max|19,7 18 Pro Max|19,4 Duo',
+  iPad: '11,1-2 mini 5세대|11,3-4 Air 3세대|11,6-7 8세대|12,1-2 9세대|13,1-2 Air 4세대|13,4-7 Pro 11인치 3세대|13,8-11 Pro 12.9인치 5세대|13,16-17 Air 5세대|13,18-19 10세대|14,1-2 mini 6세대|'
+    + '14,3-4 Pro 11인치 4세대|14,5-6 Pro 12.9인치 6세대|14,8-9 Air 11인치 (M2)|14,10-11 Air 13인치 (M2)|15,3-4 Air 11인치 (M3)|15,5-6 Air 13인치 (M3)|15,7-8 (A16)|16,1-2 mini 7세대|'
+    + '16,3-4 Pro 11인치 (M4)|16,5-6 Pro 13인치 (M4)|16,8-9 Air 11인치 (M4)|16,10-11 Air 13인치 (M4)|17,1-2 Pro 11인치 (M5)|17,3-4 Pro 13인치 (M5)|19,1-2 mini (A20 Pro)',
+}).flatMap(([kind, list]) => list.split('|').flatMap((x) => {
+  const [, made, from, to = from, name] = /^(\d+),(\d+)(?:-(\d+))? (.+)$/.exec(x);
+  return Array.from({ length: to - from + 1 }, (_, i) => [`${kind}${made},${+from + i}`, `${kind} ${name}`]);
+})));
+const GALAXY = new Map(('G981 S20|G986 S20+|G988 S20 Ultra|G991 S21|G996 S21+|G998 S21 Ultra|S901 S22|S906 S22+|S908 S22 Ultra|S911 S23|S916 S23+|S918 S23 Ultra|S711 S23 FE|S921 S24|S926 S24+|S928 S24 Ultra|'
+  + 'S721 S24 FE|S931 S25|S936 S25+|S937 S25 Edge|S938 S25 Ultra|S942 S26|S947 S26+|S948 S26 Ultra|N981 Note20|N986 Note20 Ultra|F711 Z Flip3|F721 Z Flip4|F731 Z Flip5|F741 Z Flip6|F766 Z Flip7|F776 Z Flip8|'
+  + 'F926 Z Fold3|F936 Z Fold4|F946 Z Fold5|F956 Z Fold6|F966 Z Fold7|F971 Z Fold8|F976 Z Fold8 Ultra|A165 A16|A256 A25|A356 A35|A366 A36|A536 A53|A546 A54|A556 A55|A566 A56').split('|').map((x) => [x.slice(0, 4), `Galaxy ${x.slice(5)}`]));
+
+/** What the numbers of models are sold as, from the pairs of both that GA has. */
+export const soldAs = (devices) => new Map(devices.filter((g) => g.fam === 'app' && g.name).flatMap((g) => [g.model, g.number].filter(Boolean).map((number) => [number, deviceName(g)])));
+
+/** iPhone 17 Pro of "iPhone18,1", Galaxy S24 of "samsung SM-S921N": Android's begin with the maker, which GA keeps
+ *  apart. By GA's names first, then by the tables; else as it came. */
+function modelName(model, names) {
+  const words = model.split(' ');
+  for (let i = 0; i < words.length; i++) {
+    const number = words.slice(i).join(' '), name = names.get(number) || APPLE.get(number) || GALAXY.get(/^SM-([A-Z]\d{3})/.exec(number)?.[1]);
+    if (name) return name;
+  }
+  return words.length > 1 ? model[0].toUpperCase() + model.slice(1) : model;
+}
+
+/** A device the server has recorded of an account, {platform, model, os}, with the fields that deviceName reads of
+ *  one of GA's. null for "a phone or tablet", which is all that the apps up to 1.4.2 tell. */
+export function recordedAs({ platform: kind, model, os }, names = new Map()) {
+  if (kind === 'web') return { fam: 'web', platform: 'web', browser: model, os: '', model: '', version: '' };
+  const platform = { ios: 'iOS', android: 'Android' }[kind];
+  if (!platform) return null;
+  const virtual = kind === 'ios' ? model.startsWith('Simulator') : new RegExp(VIRTUAL).test(model.replace(/^\S+ /, ''));
+  return { fam: virtual ? 'virtual' : 'app', platform, model, name: modelName(model, names), version: os };
+}
+/** 한국어 of "ko-KR", as languageNames calls GA's "Korean" */
+export function languageName(tag) {
+  try { return SPEECH.of(tag.split('-')[0]); } catch (e) { return tag; /* not a language */ }
+}
