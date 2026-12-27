@@ -207,7 +207,22 @@ const people = [
     files: list.length, bytes: list.length * 3_400_000, tier, until: tier === 'free' ? 0 : t(-20), term: null, ...(pro ? { tier: 'plus', until: pro.until, term: pro.plan } : {}), ...more };
 });
 
-export const PREVIEW_SEED = { people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos };
+// 도안 인식: what has been published, the oldest first
+const rules = [
+  [41, true, { lineContrast: 6 }, '', '연필로 그린 듯 흐린 차트도 찾게 했어요'],
+  [33, true, {}, '', '스캔 도안의 얼룩이 차트로 나와서 기본 인식으로 되돌렸어요'],
+  [12, false, { lineContrast: 7, minChart: 8 }, '', '작은 무늬 견본도 찾기'],
+  [5, true, { lineContrast: 7, minChart: 8 }, `// 차트를 하나도 못 찾은 쪽만, 더 흐린 선까지 보고 한 번 더 읽어요
+function again(readings, page) {
+  if (readings.length > 1 || readings[0].charts.length > 0) return;
+  return { scale: 4, values: { lineContrast: 4 } };
+}
+`, '아주 흐린 도안은 한 번 더 읽기'],
+].map(([days, reread, values, script, note], i) => ({ rev: i + 1, reread, values, script, note, at: t(days, 2) }));
+const { note, at, ...latest } = rules.at(-1);
+const config = { detect12: { ...latest, reread: latest.rev, updatedAt: at }, ...Object.fromEntries(rules.map((r) => [`detect12-r${r.rev}`, r])) };
+
+export const PREVIEW_SEED = { people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos, config };
 
 // What happens while the preview is open, each time it is asked for: somebody subscribes, a month is renewed, a renewal
 // is switched off

@@ -34,6 +34,19 @@ export function dropTest({ profiles, likes, views, purchases, posts }, include) 
   };
 }
 
+// 도안 인식: config/detect12 is what the apps follow (core-d: engine/detect_rules.dart, kRulesDoc), config/detect12-r7 the
+// same publication kept for the history. Anybody can read both.
+export const DETECT_DOC = 'detect12';
+/** Both documents of a publication {values, script, note, reread}, on top of what is stored at that moment. [seen]: the rev
+ *  the page showed. */
+function publication(stored, { values, script, note, reread }, seen) {
+  const was = { rev: 0, reread: 0, ...stored };
+  if (was.rev !== seen) throw Object.assign(new Error('그 사이에 다른 규칙이 올라왔어요.'), { code: 'changed' });
+  const rev = was.rev + 1;
+  return [{ rev, reread: reread ? rev : was.reread, values, script }, { rev, reread, values, script, note }];
+}
+const byRevDesc = (a, b) => b.rev - a.rev; // the ids sort as texts, r10 before r2
+
 export function firestoreApi({ F, db, auth }) {
   const idToken = async () => {
     const u = auth?.currentUser;
@@ -168,6 +181,22 @@ export function firestoreApi({ F, db, auth }) {
         tx.set(ref, { ...next, updatedAt: serverTimestamp() });
       });
     },
+    async getDetect() { const s = await getDoc(doc(db, 'config', DETECT_DOC)); return s.exists() ? s.data() : null; },
+    /** Every publication, the newest first. */
+    async listDetect() {
+      const s = await getDocs(query(collection(db, 'config'), where(documentId(), '>=', `${DETECT_DOC}-r`), where(documentId(), '<', `${DETECT_DOC}-s`)));
+      return s.docs.map(withId).sort(byRevDesc);
+    },
+    /** Gives back the new rev. When another one than [seen] is stored nothing is written, and the error has the code 'changed'. */
+    publishDetect(next, seen) {
+      const ref = doc(db, 'config', DETECT_DOC);
+      return F.runTransaction(db, async (tx) => {
+        const [live, kept] = publication((await tx.get(ref)).data(), next, seen);
+        tx.set(ref, { ...live, updatedAt: serverTimestamp() });
+        tx.set(doc(db, 'config', `${DETECT_DOC}-r${live.rev}`), { ...kept, at: serverTimestamp() });
+        return live.rev;
+      });
+    },
     async getPromo() { const s = await getDoc(doc(db, 'config', 'promo')); return s.exists() ? s.data() : {}; },
     // config/app: switches the app follows live (marketOn: false closes the 마켓 for everyone)
     async getAppConfig() { const s = await getDoc(doc(db, 'config', 'app')); return s.exists() ? s.data() : {}; },
@@ -210,7 +239,7 @@ export function firestoreApi({ F, db, auth }) {
 // ---------- preview backend (localhost only) ----------
 /** [play]: what goes on in the preview while it is looked at (preview-data.js). */
 export function memoryApi(seed, play) {
-  const db = structuredClone(seed);
+  const db = structuredClone({ config: {}, ...seed });
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => f());
   const watch = (fn) => { listeners.add(fn); fn(); return () => listeners.delete(fn); };
@@ -268,6 +297,15 @@ export function memoryApi(seed, play) {
       if ((db.announcement?.id || null) !== expectedId) throw new Error('다른 관리자가 변경했어요. 새로고침 후 다시 확인해 주세요.');
       db.announcement = { ...next, updatedAt: now() };
       return later();
+    },
+    getDetect: () => later(structuredClone(db.config[DETECT_DOC] || null)),
+    listDetect: () => later(Object.entries(structuredClone(db.config)).filter(([id]) => id.startsWith(`${DETECT_DOC}-r`)).map(([id, d]) => ({ id, ...d })).sort(byRevDesc)),
+    async publishDetect(next, seen) {
+      await later();
+      const [live, kept] = structuredClone(publication(db.config[DETECT_DOC], next, seen));
+      db.config[DETECT_DOC] = { ...live, updatedAt: now() };
+      db.config[`${DETECT_DOC}-r${live.rev}`] = { ...kept, at: now() };
+      return live.rev;
     },
     getPromo: () => later({ ...(db.promo || {}) }),
     getAppConfig: () => later({ ...(db.appConfig || {}) }),
