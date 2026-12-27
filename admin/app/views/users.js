@@ -16,7 +16,9 @@ async function getAll(api, force, inc = false) {
   return cache.data;
 }
 
-function aggregate({ profiles, likes, views, purchases, posts }) {
+// A subscription belongs to the app, not to the market: what is paid for one is no purchase here.
+function aggregate({ profiles, likes, views, purchases: all, posts }) {
+  const purchases = all.filter((p) => p.kind !== 'subscription');
   const users = new Map();
   const u = (uid) => {
     if (!users.has(uid)) users.set(uid, { uid, profile: null, views: 0, viewPosts: 0, likes: 0, purchases: 0, spend: 0, last: 0 });

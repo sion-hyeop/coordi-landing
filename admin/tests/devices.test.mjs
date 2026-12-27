@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLASSES, DAY, KEYS, LOCAL_HOST, VIRTUAL, buildDevices, byClass, cameBack, deviceName, fromKst, hourText, kstDay, lastDays, newer, placeName, summarize, unsigned } from '../app/devices.js';
-import { countOf, insights, knitSteps, loadGa, sampleGa, setGaAuth, usersOf } from '../app/ga.js';
+import { countOf, funnelSteps, insights, KNIT_FUNNEL, loadGa, sampleGa, setGaAuth, usersOf } from '../app/ga.js';
 
 const NOW = Date.parse('2026-12-27T03:00:00+09:00');
 const row = (d, m) => ({ d, m });
@@ -187,8 +187,18 @@ test('how many of a group came back is the least it can be', () => {
 test('the knitting flow does not take somebody who comes back to knit for somebody who left', () => {
   const data = summarize([]);
   data.events = [['session_start', 12], ['pattern_add', 2], ['pattern_open', 12], ['row_done', 12], ['pattern_complete', 5]].map(([name, users]) => ({ name, users, count: users }));
-  assert.deepEqual(knitSteps(data).map((s) => s.value), [12, 12, 12, 12, 5]);
+  assert.deepEqual(funnelSteps(data, KNIT_FUNNEL).map((s) => s.value), [12, 12, 12, 12, 5]);
   assert.match(insights(data).find((i) => i.title === '가장 큰 이탈 구간').text, /'단 완료' → '도안 완성' 단계에서 12대 중 5대\(42%\)/);
+});
+
+test('a subscription that was paid for is no sale of the market', () => {
+  const data = summarize([]), say = (title) => insights(data).find((i) => i.title === title)?.text;
+  data.events = [['post_view', 4], ['paywall_open', 18], ['purchase_start', 7], ['purchase_done', 3]].map(([name, users]) => ({ name, users, count: users }));
+  assert.match(say('구독 전환'), /18대 중 3대\(17%\)/);
+  assert.equal(say('마켓'), '마켓 게시물은 4대에서 봤어요.');
+  data.events = [];
+  assert.equal(say('구독 전환'), undefined);
+  assert.match(say('마켓'), /아직/);
 });
 
 test('a week is compared with the one before only when GA was in the apps of both stores on all of its days', () => {

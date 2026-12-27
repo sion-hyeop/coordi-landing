@@ -5,14 +5,14 @@ import { DAY, KEYS, PLACES, kstDay } from './devices.js';
 const KR = (city) => ['KR', city, 'Korean'];
 const SITE = ['web', 'coordi.dev'];
 // [kind of traffic, key after its first day, first seen (days ago), devices, {the rest}]
-//   on: days used, one device each · min: minutes a day · add: patterns · rows: rows checked
+//   on: days used, one device each · min: minutes a day · add: patterns · rows: rows checked · plan: looked at the plans, wanted one, has one
 const DEVICES = [
-  ['app', ['iOS', 'iPhone18,1'], 26, 1, { called: ['Apple', 'iPhone 17 Pro'], at: KR('Seoul'), app: '1.4.2', os: '27.1', on: 19, min: 41, add: 6, rows: 512, done: 2, login: 'apple', tools: 34, ink: 60 }],
+  ['app', ['iOS', 'iPhone18,1'], 26, 1, { called: ['Apple', 'iPhone 17 Pro'], at: KR('Seoul'), app: '1.4.2', os: '27.1', on: 19, min: 41, add: 6, rows: 512, done: 2, login: 'apple', tools: 34, ink: 60, plan: [3, 1, 1] }],
   ['app', ['Android', 'SM-A556N'], 24, 1, { called: ['Samsung', 'SM-A556N', 'Galaxy A55'], at: KR('Daejeon'), app: '1.4.0', os: '17', on: 9, stop: 8, min: 18, add: 3, rows: 120, login: 'google', tools: 9, removed: true }],
   ['app', ['Android', 'SM-A556N'], 7, 1, { called: ['Samsung', 'SM-A556N', 'Galaxy A55'], at: KR('Daejeon'), app: '1.4.2', os: '17', on: 6, min: 22, add: 2, rows: 96, login: 'google', tools: 12, ink: 14 }],
-  ['app', ['iOS', 'iPad15,3'], 20, 1, { called: ['Apple', 'iPad Air (11-inch) (7th gen)'], at: KR('Suwon-si'), app: '1.4.2', os: '27.1', on: 14, min: 55, add: 9, rows: 701, done: 3, login: 'google', tools: 51, ink: 130 }],
+  ['app', ['iOS', 'iPad15,3'], 20, 1, { called: ['Apple', 'iPad Air (11-inch) (7th gen)'], at: KR('Suwon-si'), app: '1.4.2', os: '27.1', on: 14, min: 55, add: 9, rows: 701, done: 3, login: 'google', tools: 51, ink: 130, plan: [2, 2] }],
   ['app', ['iOS', 'iPhone17,3'], 15, 1, { called: ['Apple', 'iPhone 16'], at: KR('Daegu'), app: '1.4.1', os: '27.0', on: 5, min: 12, add: 2, rows: 44, tools: 3 }],
-  ['app', ['Android', 'SM-S921N'], 13, 1, { called: ['Samsung', 'SM-S921N', 'Galaxy S24'], at: KR('Incheon'), app: '1.4.2', os: '16', on: 7, min: 26, add: 4, rows: 208, login: 'kakao', tools: 18, ink: 22 }],
+  ['app', ['Android', 'SM-S921N'], 13, 1, { called: ['Samsung', 'SM-S921N', 'Galaxy S24'], at: KR('Incheon'), app: '1.4.2', os: '16', on: 7, min: 26, add: 4, rows: 208, login: 'kakao', tools: 18, ink: 22, plan: [1] }],
   ['app', ['iOS', 'iPhone14,4'], 11, 1, { called: ['Apple', 'iPhone 13 mini'], at: ['JP', 'Osaka', 'Japanese'], app: '1.4.1', os: '26.4', on: 4, min: 15, add: 1, rows: 37 }],
   ['app', ['iOS', 'iPhone15,4'], 6, 2, { called: ['Apple', 'iPhone 15'], at: KR('Seongnam-si'), app: '1.4.2', os: '27.1', on: 5, min: 9, add: 2, rows: 18, login: 'apple' }],
   ['app', ['Android', 'SM-F766N'], 3, 1, { called: ['Samsung', 'SM-F766N', 'Galaxy Z Flip7'], at: KR('Jeju-si'), app: '1.4.2', os: '16', on: 3, min: 14, add: 1, rows: 25, login: 'google', tools: 4 }],
@@ -58,6 +58,7 @@ export function sampleRows(now = Date.now()) {
     const events = { [fam === 'web' || fam === 'local' ? 'first_visit' : 'first_open']: [n, n], session_start: [sessions, n], screen_view: [sessions * 6, n], login: x.login && [1, 1],
       pattern_add: x.add && [x.add, did], pattern_open: x.add && [x.add * 7, did], row_done: x.rows && [x.rows, did], pattern_complete: x.done && [x.done, 1],
       tool_open: x.tools && [x.tools, 1], ink_stroke: x.ink && [x.ink, 1], app_remove: x.removed && [1, 1] };
+    ['paywall_open', 'purchase_start', 'purchase_done'].forEach((name, i) => { events[name] = x.plan?.[i] && [x.plan[i], 1]; });
     for (const [name, v] of Object.entries(events)) if (v) row('events', [name], v);
     const screens = { home: [sessions * 3, n, seconds * 0.15], viewer: x.add && [x.add * 9, did, seconds * 0.55], viewer_count: x.tools && [x.tools, 1, seconds * 0.12],
       viewer_ink: x.ink && [Math.ceil(x.ink / 6), 1, seconds * 0.1], me: x.login && [4, 1, seconds * 0.05], login: x.login && [2, 1, 20] };

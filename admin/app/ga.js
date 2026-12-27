@@ -31,10 +31,13 @@ export const KNIT_FUNNEL = [
   ['pattern_open', '도안 열기', '뷰어로 도안을 연 기기'], ['row_done', '단 완료', '한 단 이상 체크'],
   ['pattern_complete', '도안 완성', '마지막 단까지 완료'],
 ];
-export const MARKET_FUNNEL = [
-  ['post_view', '게시물 조회', '마켓 게시물을 연 기기'],
-  ['purchase_start', '구매 시작', '구매 버튼을 누른 기기'], ['purchase_done', '구매 완료', '도안·버튼 구매 완료'],
+// GA is not told what was bought (kind is no custom dimension), so a subscription and a pattern of the market look the
+// same: the purchases belong to the subscription, which is what is sold today, and none of them is a sale of the market.
+export const PLAN_FUNNEL = [
+  ['paywall_open', '구독 안내 열기', '구독 화면을 연 기기'],
+  ['purchase_start', '결제 시작', '결제 버튼을 누른 기기'], ['purchase_done', '결제 완료', '결제를 끝낸 기기'],
 ];
+export const MARKET_FUNNEL = [['post_view', '게시물 조회', '마켓 게시물을 연 기기'], ['post_like', '좋아요', '게시물에 좋아요를 누른 기기']];
 // event parameters that need a GA custom dimension (event scope) before they can be queried
 export const CUSTOM_DIMENSIONS = [
   ['tool', 'tool_open (count/ink/pages), ink_stroke (pen/hl)'], ['method', 'row_done (tap/button/slide), login (apple/google/kakao)'],
@@ -182,9 +185,8 @@ export function sampleGa(range = '28') {
 export const PLATFORM_LABEL = { iOS: 'iOS', Android: 'Android', web: '웹' };
 export const usersOf = (data, name) => data.events.find((e) => e.name === name)?.users || 0;
 export const countOf = (data, name) => data.events.find((e) => e.name === name)?.count || 0;
-export const funnelSteps = (data, def) => def.map(([name, label, desc]) => ({ name, label, desc, value: usersOf(data, name) }));
 /** Who knits from a pattern of last month has been through the first steps, too: every step holds whoever got further. */
-export const knitSteps = (data) => funnelSteps(data, KNIT_FUNNEL).map((s, i, all) => ({ ...s, value: Math.max(...all.slice(i).map((x) => x.value)) }));
+export const funnelSteps = (data, def) => def.map(([name, label, desc], i) => ({ name, label, desc, value: Math.max(...def.slice(i).map(([n]) => usersOf(data, n))) }));
 /** The viewer's tools (tool_open) and the pens (ink_stroke) come in one parameter. */
 export const toolsOf = (data, names) => data.tools.filter((t) => names.includes(t.name)).map((t) => ({ label: TOOL_LABEL[t.name] || t.name, value: t.count }));
 
@@ -213,7 +215,7 @@ export function insights(data) {
     out.push({ tone: 'info', title: '활성 기기 추세', text: `어제까지 7일 동안 하루 평균 ${one(last7)}대에서 썼어요.` });
   }
   if (k.d28) out.push({ tone: 'info', title: '다시 쓴 기기', text: `28일 동안 쓴 ${k.d28}대 가운데 ${k.back}대(${Math.round((k.back / k.d28) * 100)}%)에서 이틀 이상 썼어요.` });
-  const steps = knitSteps(data);
+  const steps = funnelSteps(data, KNIT_FUNNEL);
   let worst = null;
   for (let i = 1; i < steps.length; i++) {
     const prev = steps[i - 1].value; if (!prev) continue;
@@ -234,8 +236,9 @@ export function insights(data) {
   if (tool) out.push({ tone: 'info', title: '많이 쓰는 도구', text: `뷰어 도구 중 '${TOOL_LABEL[tool.name]}'를 가장 많이 열어요 (${tool.count.toLocaleString()}회).` });
   const checks = data.ways.reduce((s, m) => s + m.count, 0), way = data.ways[0];
   if (way) out.push({ tone: 'info', title: '단 완료 방법', text: `단을 완료할 때 '${METHOD_LABEL[way.name] || way.name}' 방식을 가장 많이 써요 (${Math.round((way.count / checks) * 100)}%).` });
-  const pv = usersOf(data, 'post_view'), pd = usersOf(data, 'purchase_done');
-  if (pv) out.push({ tone: 'info', title: '마켓 전환', text: `마켓 게시물을 본 ${pv}대 중 ${pd}대(${Math.round((pd / pv) * 100)}%)이 구매까지 했어요.` });
-  else out.push({ tone: 'muted', title: '마켓', text: '아직 마켓 이벤트(post_view, purchase_done)가 없어요. 앱에 마켓이 나오면 여기서 전환율을 볼 수 있어요.' });
+  const [open, , paid] = funnelSteps(data, PLAN_FUNNEL).map((s) => s.value);
+  if (open) out.push({ tone: 'info', title: '구독 전환', text: `구독 안내를 연 ${open}대 중 ${paid}대(${Math.round((paid / open) * 100)}%)에서 결제까지 했어요. 운영자가 시험 삼아 한 결제도 들어 있어요.` });
+  const seen = usersOf(data, 'post_view');
+  out.push(seen ? { tone: 'info', title: '마켓', text: `마켓 게시물은 ${seen}대에서 봤어요.` } : { tone: 'muted', title: '마켓', text: '아직 마켓 게시물을 본 기기가 없어요.' });
   return out;
 }

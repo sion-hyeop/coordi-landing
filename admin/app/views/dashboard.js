@@ -4,7 +4,7 @@
 // Falls back to labelled sample data.
 import { html, num, duration, badge, loading, icon, toast, $ } from '../ui.js';
 import { lineChart, barList, splitBar, funnel } from '../charts.js';
-import { GA_SINCE, loadGa, sampleGa, explain, insights, funnelSteps, knitSteps, countOf, toolsOf, MARKET_FUNNEL, SCREEN_LABEL, EVENT_LABEL,
+import { GA_SINCE, loadGa, sampleGa, explain, insights, funnelSteps, countOf, toolsOf, KNIT_FUNNEL, PLAN_FUNNEL, MARKET_FUNNEL, SCREEN_LABEL, EVENT_LABEL,
   METHOD_LABEL, PLATFORM_LABEL, CUSTOM_DIMENSIONS } from '../ga.js';
 import { CLASSES, byClass, hourText, kstDay, summarize } from '../devices.js';
 import { GA_PROPERTY, FIREBASE_URL, GA_URL } from '../config.js';
@@ -110,7 +110,7 @@ export function render(el, _params, ctx) {
     const d = summarize(everyone ? ga.devices : ga.devices.filter((g) => g.cls === 'real')), k = d.kpi;
     const whose = everyone ? '개발·심사 기기와 로봇 방문까지 모두' : '실사용 기기만';
     const tag = ga.sample ? badge('예시 데이터', 'sample') : '';
-    const knit = knitSteps(d), market = funnelSteps(d, MARKET_FUNNEL);
+    const [knit, plan, market] = [KNIT_FUNNEL, PLAN_FUNNEL, MARKET_FUNNEL].map((def) => funnelSteps(d, def));
     const events = showAllEvents ? d.events : d.events.slice(0, 12);
     const screensByName = Object.fromEntries(d.screens.map((s) => [s.name, s]));
 
@@ -156,10 +156,10 @@ export function render(el, _params, ctx) {
         <div class="box-head"><h2 id="flowT">앱 사용 흐름</h2><span class="desc">단계별로 이벤트를 보낸 기기 수 (28일)</span><div class="right">${tag}</div></div>
         <div class="box-body stack">
           <div><h3 class="h-sub">뜨개 흐름 · 앱 열기에서 도안 완성까지</h3>${funnel(knit)}</div>
-          <div><h3 class="h-sub">마켓 흐름 · 게시물 조회에서 구매까지</h3>${market[0].value ? funnel(market)
-            : html`<div class="notice notice-gray"><p>아직 마켓 이벤트가 없어요. 앱에 마켓(post_view · post_like · purchase_start · purchase_done)이 나오면 여기에 단계가 채워져요.</p></div>`}</div>
+          <div><h3 class="h-sub">구독 흐름 · 안내에서 결제까지</h3>${plan[0].value ? funnel(plan) : html`<div class="notice notice-gray"><p>28일 안에 구독 안내를 연 기기가 없어요.</p></div>`}</div>
+          <div><h3 class="h-sub">마켓 흐름 · 게시물 조회에서 좋아요까지</h3>${market[0].value ? funnel(market) : html`<div class="notice notice-gray"><p>28일 안에 마켓 게시물을 연 기기가 없어요.</p></div>`}</div>
         </div>
-        <div class="box-foot">각 단계 숫자는 그 이벤트를 한 번 이상 보낸 기기 수예요. 뜨개 흐름은 뒤 단계까지 간 기기를 앞 단계에도 넣어요(전에 넣어 둔 도안으로 뜨는 경우). 순서를 지켜 지나간 기기만 센 엄격한 퍼널은 아니라서, 단계 사이 비율은 대략적인 전환율로 보세요.</div>
+        <div class="box-foot">각 단계 숫자는 그 이벤트를 한 번 이상 보낸 기기 수예요. 뒤 단계까지 간 기기는 앞 단계에도 넣어요(전에 넣어 둔 도안으로 뜨는 경우). 결제에는 운영자가 시험한 것도 들어 있어요. 순서를 지켜 지나간 기기만 센 엄격한 퍼널은 아니라서, 단계 사이 비율은 대략적인 전환율로 보세요.</div>
       </section>
 
       <div class="cols">
