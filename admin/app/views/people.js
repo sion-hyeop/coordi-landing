@@ -2,9 +2,9 @@
 // Worker, GET /admin/people); whoever does not, one for the phone or browser (Google Analytics). GA is never
 // told an account, so a device on which somebody signed in can't be put to its account: it has a line of its
 // own, which says so and is not counted as one more user (WHO). Town, device, time and version of an account are
-// what our own server records of it once its owner has agreed to that, in app 1.4.4 or on the web (seenFrom: since
-// when, seenStarts: from when on, before that day; core-d media-worker/src/seen.js). Of whoever has not agreed, was
-// not asked yet or has not come back since, they are known of devices only.
+// what our own server records of it, unless its owner has switched that off (seenFrom: since when, seenStarts: from
+// when on, before that day; core-d media-worker/src/seen.js). Of whoever has, or has not come back since, they are
+// known of devices only.
 // A line begins with who it is, and under it, small, on what device. Choosing a kind of login takes the devices of it
 // along, with their towns and times.
 // Every column can be taken out at the top of the list; what doesn't fit is reached by scrolling sideways.
@@ -183,9 +183,9 @@ export const COLUMNS = [
 export function emptyCells(rows, cols, from, key, starts) {
   const people = rows.filter((x) => x.p), of = cols.filter((c) => c.recorded), without = (c) => people.filter((x) => x[c.k] === null).length;
   const blank = of.filter(without), by = blank.find((c) => c.k === key), named = (list) => html`이름이 있는 줄의 <b>${list.map((c) => c.label).join(' · ')}</b>`;
-  if (!from) return blank.length ? html`${named(blank)} 칸은 비어 있어요. 구글 애널리틱스는 기기만 알고 이름은 몰라서, 그 사람의 기기가 '로그인한 사용자'로 따로 나와요.${by ? html` 그래서 지금처럼 <b>${by.label}</b>순으로 보면 이름이 있는 ${num(without(by))}명은 맨 뒤에 나와요.` : ''}${starts ? html` 지역·사용 시간·기기는 <b>${date(starts)}</b>부터, 접속 기록에 동의한 사람만 나와요.` : ''}` : '';
+  if (!from) return blank.length ? html`${named(blank)} 칸은 비어 있어요. 구글 애널리틱스는 기기만 알고 이름은 몰라서, 그 사람의 기기가 '로그인한 사용자'로 따로 나와요.${by ? html` 그래서 지금처럼 <b>${by.label}</b>순으로 보면 이름이 있는 ${num(without(by))}명은 맨 뒤에 나와요.` : ''}${starts ? html` 지역·사용 시간·기기는 <b>${date(starts)}</b>부터 나와요.` : ''}` : '';
   if (!people.length || !of.length) return '';
-  return html`${named(of)} 칸은 <b>${date(from)}</b>부터, 접속 기록에 동의한 사람만 기록해요.${blank.length ? ' 동의하지 않았거나, 아직 묻지 않았거나(앱 1.4.4부터와 웹앱에서 물어요), 그 뒤로 안 들어온 사람은 비어 있어요.' : ''}${by ? html` <b>${by.label}</b> 칸이 빈 ${num(without(by))}명은 맨 뒤에 나와요.` : ''}`;
+  return html`${named(of)} 칸은 <b>${date(from)}</b>부터 기록해요.${blank.length ? ' 비어 있으면 접속 기록이 꺼졌거나, 그 뒤로 안 들어왔거나, 앱이 1.4.3까지인 사람이에요.' : ''}${by ? html` <b>${by.label}</b> 칸이 빈 ${num(without(by))}명은 맨 뒤에 나와요.` : ''}`;
 }
 
 /** The lines a sum under the table is made of (COLUMNS). */
@@ -231,13 +231,13 @@ async function list(page) {
       <p class="tbl-why" id="why"></p>
       <div class="tbl-frame"><div class="tbl-wrap" id="tw" tabindex="0" role="region" aria-label="사용자 표"></div></div><div id="pg"></div></section>
     <div class="notice notice-gray">
-      <p>로그인한 사람은 계정마다 한 줄, 로그인하지 않은 사람은 쓰는 휴대폰이나 브라우저마다 한 줄이에요. <b>로그인한 기기</b>는 계정으로 이미 센 사람의 기기라서 사용자 수와 ${from ? '' : '도안·단 '}합계에는 더하지 않았어요.${from ? html` 그래서 사용 시간과 접속 횟수의 합계에는 로그인한 사람 중 접속 기록에 동의한 사람의 것만 ${date(from)}부터 들어 있어요. 모든 기기의 합계는 구분에서 <b>실사용 기기 모두</b>를 고르면 나와요.` : ''} GA에는 계정을 보내지 않아서 어느 계정의 기기인지는 알 수 없어요.</p>
-      ${from ? html`<p><b>지역</b>, 사용 시간, 접속 횟수, 운영체제, 앱 버전, 언어는 이름이 있는 줄이면 서버가 ${date(from)}부터 <b>접속 기록</b>에 동의한 사람만, 기기 줄이면 GA가 기록한 값이에요. 이름이 있는 줄에는 마지막으로 접속한 지역과 마지막으로 쓴 기기가 나오고, 그 기기로 모르는 값은 그 전에 쓴 기기의 것이에요. 동의하지 않았거나 거둔 사람, 아직 묻지 않은 사람, ${date(from)} 뒤로 들어오지 않은 사람은 '—'이고, 이 항목으로 정렬하면 맨 뒤에 나와요. 동의는 앱 1.4.4부터와 웹앱에서 묻고, 거두면 그때까지의 기록도 지워져요. 동의했어도 앱 1.4.3까지는 지역과 접속 횟수만 나와요. 지역은 인터넷 주소로 짐작한 도시예요. 가입일, 마지막 뜨개, 이용권, PDF 백업, 이메일은 계정에만 있어요.</p>`
+      <p>로그인한 사람은 계정마다 한 줄, 로그인하지 않은 사람은 쓰는 휴대폰이나 브라우저마다 한 줄이에요. <b>로그인한 기기</b>는 계정으로 이미 센 사람의 기기라서 사용자 수와 ${from ? '' : '도안·단 '}합계에는 더하지 않았어요.${from ? html` 그래서 사용 시간과 접속 횟수의 합계에는 로그인한 사람의 것이 ${date(from)}부터만 들어 있어요(접속 기록이 꺼진 사람은 빼고). 모든 기기의 합계는 구분에서 <b>실사용 기기 모두</b>를 고르면 나와요.` : ''} GA에는 계정을 보내지 않아서 어느 계정의 기기인지는 알 수 없어요.</p>
+      ${from ? html`<p><b>지역</b>, 사용 시간, 접속 횟수, 운영체제, 앱 버전, 언어는 이름이 있는 줄이면 서버가 ${date(from)}부터 남기는 <b>접속 기록</b>, 기기 줄이면 GA가 기록한 값이에요. 이름이 있는 줄에는 마지막으로 접속한 지역과 마지막으로 쓴 기기가 나오고, 그 기기로 모르는 값은 그 전에 쓴 기기의 것이에요. 접속 기록이 꺼진 사람과 ${date(from)} 뒤로 들어오지 않은 사람은 '—'이고, 이 항목으로 정렬하면 맨 뒤에 나와요. 접속 기록은 앱 1.4.4부터와 웹앱의 프로필에서 끌 수 있고, 끄면 그때까지의 기록도 지워져요. 한국·일본·대만·홍콩이 아닌 곳에서 접속하면 꺼져 있고, 직접 켠 사람만 기록해요. 앱 1.4.3까지는 지역과 접속 횟수만 나와요. 지역은 인터넷 주소로 짐작한 도시예요. 가입일, 마지막 뜨개, 이용권, PDF 백업, 이메일은 계정에만 있어요.</p>`
       : html`<p><b>지역</b>, 사용 시간, 접속 횟수, 운영체제, 앱 버전, 언어는 기기에만 기록돼서 이름이 있는 줄에는 '—'로 나와요. 이 항목으로 정렬하면 값이 있는 기기가 먼저, 이름이 있는 줄은 맨 뒤에 나와요. 지역은 GA가 인터넷 주소로 짐작한 도시예요. 가입일, 마지막 뜨개, 이용권, PDF 백업, 이메일은 계정에만 있어요.</p>`}
       <p>이름 아래의 <b>기기</b>는 계정이면 ${from ? '마지막으로 쓴 기기예요. 기종을 모르면 ' : ''}로그인 방법으로 아는 만큼만 나와요. Apple 로그인은 iPhone과 iPad에만 있고, 카카오 로그인은 2026년 12월 23일부터 Android에도 있어요. 제목 칸을 누를 때마다 내림차순, 오름차순, 선택 해제로 바뀌고, 해제하면 최근 접속순이에요.</p>
       <p><b>비로그인</b>은 로그인한 기록이 없는 기기예요. GA가 들어간 버전으로 업데이트하기 전에 로그인해 둔 사람은 비로그인으로 한 번 더 나올 수 있어요. 앱을 지웠다 다시 깔거나 웹 방문 기록을 지우면 새 기기로 잡혀요. Android에서 그렇게 보이는 기기에는 <b>재설치</b> 표시가 붙고, 같은 날 처음 쓴 같은 기종은 GA가 나눠 주지 않아서 '2대'처럼 묶여 나와요.</p>
       <p><b>도안</b>과 <b>뜬 단</b>은 계정이면 서버에 동기화된 도안과 완료한 단, 기기면 도안을 추가하고 단을 완료한 횟수예요(여러 단을 한꺼번에 완료하면 한 번). <b>사용 시간</b>은 화면 맨 앞에 떠 있던 시간이에요.${from ? html` 계정의 사용 시간은 다음에 앱을 열 때 더해져서, 마지막으로 쓴 시간은 아직 빠져 있어요. 계정의 <b>접속 횟수</b>는 앱을 열거나 앱으로 돌아온 횟수예요. 앞서 열었거나 돌아온 지 30분이 안 됐으면 같은 접속으로 세요.` : ''}</p>
-      <p><b>최근 접속</b>은 계정이면 ${from ? '앱을 열었거나(접속 기록에 동의한 사람만) ' : ''}로그인 정보를 새로 고쳤거나 도안을 동기화한 때(앱을 켜 두면 한 시간쯤 늦을 수 있어요), 기기면 마지막으로 쓴 시간대예요. <b>이름</b>은 로그인한 계정에 적힌 그대로이고, 카카오는 실명 대신 카카오 닉네임이 나와요. 이메일은 서버에서 가려서 보내요. 전체 주소는 Firebase 콘솔의 Authentication에서 UID로 찾을 수 있어요.</p>
+      <p><b>최근 접속</b>은 계정이면 ${from ? '앱을 열었거나(접속 기록이 꺼진 사람은 빼고) ' : ''}로그인 정보를 새로 고쳤거나 도안을 동기화한 때(앱을 켜 두면 한 시간쯤 늦을 수 있어요), 기기면 마지막으로 쓴 시간대예요. <b>이름</b>은 로그인한 계정에 적힌 그대로이고, 카카오는 실명 대신 카카오 닉네임이 나와요. 이메일은 서버에서 가려서 보내요. 전체 주소는 Firebase 콘솔의 Authentication에서 UID로 찾을 수 있어요.</p>
       ${ga.cut ? html`<p>GA가 기록 일부를 생략했어요. 기기의 숫자가 실제보다 조금 적을 수 있어요.</p>` : ''}
     </div></div>`.s;
 
@@ -344,9 +344,9 @@ async function account({ el, ctx, on, off }, uid) {
   // GA's names of the models, when they are there: the page neither waits for them nor needs them
   if (p.devices?.length) getDevices(ctx).then((ga) => { if (on()) use(soldAs(ga.devices)); }, () => {});
 }
-/** What the server has recorded, since [from], of how an account is used: nothing without its owner's consent. */
+/** What the server has recorded, since [from], of how an account is used: nothing once its owner has switched it off. */
 export function useOf(p, from, names) {
-  if (!p.opens) return html`<div class="box-body">${muted(p.last > from ? '그 뒤로 들어왔지만 기록이 없어요. 접속 기록에 동의하지 않았거나, 아직 묻지 않은 계정이에요(앱 1.4.4부터와 웹앱에서 물어요)' : '그 뒤로 아직 들어오지 않았어요')}</div>`;
+  if (!p.opens) return html`<div class="box-body">${muted(p.last > from ? '그 뒤로 들어왔지만 기록이 없어요. 접속 기록이 꺼졌거나, 1.4.0보다 오래된 앱을 쓰는 계정이에요' : '그 뒤로 아직 들어오지 않았어요')}</div>`;
   const none = muted('—');
   return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${p.place ? placeName(p.place) : '알 수 없음'}</dd></div><div><dt>사용 시간</dt><dd>${p.seconds ? duration(p.seconds) : '—'}</dd></div>
       <div><dt>접속 횟수</dt><dd>${num(p.opens)}회</dd></div><div><dt>쓴 날</dt><dd>${num(p.days)}일 <span class="muted small" style="font-weight:400">${date(p.first)}부터</span></dd></div></dl>

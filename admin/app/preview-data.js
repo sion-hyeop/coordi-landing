@@ -236,7 +236,7 @@ const NEXT = [
 let turn = 0;
 export const PREVIEW_PLAY = { payments, pay: (db) => { NEXT[turn++ % NEXT.length](db.purchases, Date.now()); } };
 
-// The same ten days after it has begun. Whoever has not come back since has no record, and u8 has not agreed to one. The
+// The same ten days after it has begun. Whoever has not come back since has no record, and u8 has switched it off. The
 // apps up to 1.4.3 tell no more than that they are on a phone or tablet.
 const seen = Object.fromEntries([
   // uid, country, town, opens, days, devices, the latest first: [platform, model, system, app, language, minutes, days ago]

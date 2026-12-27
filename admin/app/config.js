@@ -14,7 +14,7 @@ export const GA_PROPERTY = '563224271';
 export const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
 
 // ?preview=1 renders every screen with fake in-memory data, without Firebase. Only on localhost. With ?preview=seen
-// the server has recorded what the accounts that agreed are used on (PREVIEW_SEEN).
+// the server has recorded what the accounts are used on (PREVIEW_SEEN).
 export function previewMode() {
   if (!['localhost', '127.0.0.1'].includes(location.hostname)) return null;
   return new URLSearchParams(location.search).get('preview');

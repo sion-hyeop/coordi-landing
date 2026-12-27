@@ -10,7 +10,7 @@ export const SCREEN_LABEL = {
   pattern_menu: '도안 메뉴', pattern_limit: '무료 도안 개수 안내', knit_notes: '뜨개 노트', ink_color: '필기 색 고르기', color_picker: '색 고르기',
   storage: '구독 · 저장 공간', pro: '구독 안내', purchase: '구매', slot_gate: '도안 자리 열기', buttons: '버튼 충전', inquiry: '문의하기',
   market: '마켓', market_post: '마켓 게시물', creator_profile: '크리에이터 프로필', seller_center: '판매자 센터', upload: '게시물 올리기',
-  liked: '좋아요한 도안', profile_setup: '프로필 만들기', notice: '새 소식', storage_manage: '저장 공간 관리', usage_record: '접속 기록 동의',
+  liked: '좋아요한 도안', profile_setup: '프로필 만들기', notice: '새 소식', storage_manage: '저장 공간 관리', usage_record: '접속 기록 질문(2026년 12월 28일에만)',
 };
 export const EVENT_LABEL = {
   first_open: '앱 첫 실행', first_visit: '웹 첫 방문', session_start: '접속 시작', user_engagement: '화면을 보고 있음', screen_view: '화면 조회', page_view: '웹 페이지 조회',
