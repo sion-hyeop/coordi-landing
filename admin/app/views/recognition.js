@@ -429,7 +429,8 @@ export function render(el, params, ctx) {
       if (alive) toast(`${ctx.preview ? '미리보기에서만 ' : ''}${n}번 규칙을 올렸어요`);
     } catch (e) {
       said = e.code === 'changed' ? '그 사이에 다른 규칙이 올라왔어요. 아무것도 올리지 않았고 초안은 그대로예요. 위에 있는 다른 점을 확인한 다음 다시 올려 주세요.'
-        : `올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. (${e.code || e.message})`;
+        : e.code === 'permission-denied' ? '올릴 권한이 없어요. 관리자 계정으로 다시 로그인한 다음 올려 주세요. 초안은 그대로예요.'
+          : `올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. (${e.code || e.message})`;
     }
     // what is stored now decides, also when the answer to a publication that went through was lost
     await refresh().catch(() => {});
