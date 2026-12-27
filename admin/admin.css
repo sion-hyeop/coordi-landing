@@ -226,6 +226,8 @@ img { max-width: 100%; }
 /* ---------- tables ---------- */
 .tbl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; font-size: 15px; }
 .tbl-top b { color: var(--primary-hover); }
+.tbl-why { margin: -2px 0 12px; font-size: 14px; color: var(--g60); }
+.tbl-why:empty { display: none; }
 .tbl-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .tbl { width: 100%; border-collapse: collapse; border-top: 2px solid var(--g90); font-size: 15px; }
 .tbl th { background: var(--g5); font-weight: 700; color: var(--g80); padding: 12px 14px; border-bottom: 1px solid var(--g20); text-align: center; white-space: nowrap; }

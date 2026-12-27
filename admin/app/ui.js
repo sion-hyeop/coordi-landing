@@ -133,16 +133,24 @@ export function pager(total, page, size, onGo) {
   return wrap;
 }
 
-// Sortable table header helper: <th data-sort="key"> cells toggle `state` {key, dir}.
+// Sortable table header helper: <th data-sort="key"> cells go through `state` {key, dir}: from the highest down,
+// from the lowest up, and with the third click no column (key: null), which is the table's own order.
+export const nextSort = ({ key, dir }, k) => (key !== k ? { key: k, dir: -1 } : dir < 0 ? { key: k, dir: 1 } : { key: null, dir: -1 });
 export function bindSort(table, state, onChange) {
   $$('th[data-sort]', table).forEach((th) => {
     const k = th.dataset.sort;
     th.classList.add('sortable');
     th.setAttribute('aria-sort', state.key === k ? (state.dir > 0 ? 'ascending' : 'descending') : 'none');
     th.tabIndex = 0;
-    const go = () => { if (state.key === k) state.dir = -state.dir; else { state.key = k; state.dir = -1; } onChange(); };
+    const go = () => { Object.assign(state, nextSort(state, k)); onChange(); };
     th.addEventListener('click', go);
-    th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    th.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      const box = table.parentElement;
+      go();
+      if (box) $(`th[data-sort="${k}"]`, box)?.focus({ preventScroll: true }); // the table is drawn anew
+    });
   });
 }
 

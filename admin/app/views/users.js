@@ -6,7 +6,7 @@ import { ms, dropTest, isTestProfile } from '../data.js';
 import { forgetPeople } from './people.js';
 
 const PAGE = 15;
-const state = { q: '', role: 'all', page: 1, sort: { key: 'last', dir: -1 }, csort: { key: 'revenue', dir: -1 } };
+const state = { q: '', role: 'all', page: 1, sort: { key: null, dir: -1 }, csort: { key: null, dir: -1 } };
 let cache = null; // {at, inc, data}
 
 async function getAll(api, force, inc = false) {
@@ -55,7 +55,9 @@ export function render(el, params, ctx) {
   return { update: show, cleanup: () => { alive = false; } };
 }
 
-function sorter(s) {
+/** By the column that was chosen, or by the table's own one, the highest first. */
+function sorter(chosen, own) {
+  const s = chosen.key ? chosen : { key: own, dir: -1 };
   return (a, b) => {
     const va = a[s.key], vb = b[s.key];
     if (typeof va === 'string' || typeof vb === 'string') return String(va || '').localeCompare(String(vb || ''), 'ko') * s.dir;
@@ -101,7 +103,7 @@ async function overview(el, ctx, alive, force = false) {
   function draw() {
     const q = state.q.toLowerCase();
     const rows = d.list.filter((x) => (state.role === 'all' || (state.role === 'none' ? !x.profile : x.role === state.role))
-      && (!q || `${x.name} ${x.uid}`.toLowerCase().includes(q))).sort(sorter(state.sort));
+      && (!q || `${x.name} ${x.uid}`.toLowerCase().includes(q))).sort(sorter(state.sort, 'last'));
     const pages = Math.max(1, Math.ceil(rows.length / PAGE));
     state.page = Math.min(state.page, pages);
     const slice = rows.slice((state.page - 1) * PAGE, state.page * PAGE);
@@ -119,14 +121,14 @@ async function overview(el, ctx, alive, force = false) {
       : html`<tr class="tbl-empty"><td colspan="8">${d.list.length ? empty('조건에 맞는 사용자가 없어요', '', 'search') : empty('아직 사용자 기록이 없어요', '앱에서 프로필을 만들거나 게시물을 보면 여기에 쌓여요.', 'users')}</td></tr>`}</tbody>
       ${rows.length ? html`<tfoot><tr><td class="l" colspan="3">합계 (${num(rows.length)}명)</td><td class="r">${num(sum('views'))}</td><td class="r">${num(sum('likes'))}</td>
         <td class="r">${num(sum('purchases'))}</td><td class="r">${won(sum('spend'))}</td><td></td></tr></tfoot>` : ''}</table>`.s;
-    bindSort($('#tw table', el), state.sort, draw);
+    bindSort($('#tw table', el), state.sort, () => { state.page = 1; draw(); });
     $$('#tw tr.link', el).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = `#/users/${encodeURIComponent(tr.dataset.uid)}`; }));
     const pg = $('#pg', el); pg.innerHTML = '';
     pg.appendChild(pager(rows.length, state.page, PAGE, (p) => { state.page = p; draw(); }));
   }
 
   function drawCreators() {
-    const rows = d.creatorList.slice().sort(sorter(state.csort));
+    const rows = d.creatorList.slice().sort(sorter(state.csort, 'revenue'));
     $('#cw', el).innerHTML = html`<table class="tbl" style="min-width:720px"><caption class="sr-only">크리에이터별 판매</caption>
       <thead><tr><th scope="col" class="l" data-sort="name">크리에이터</th><th scope="col" data-sort="posts">게시물</th><th scope="col" data-sort="views">받은 조회</th>
         <th scope="col" data-sort="likes">받은 좋아요</th><th scope="col" data-sort="sales">판매</th><th scope="col" data-sort="revenue">판매 금액</th></tr></thead>
