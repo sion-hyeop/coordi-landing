@@ -28,7 +28,8 @@ export function lineOf(p, people) {
 }
 
 /** The numbers above the list. The money is this month's, by when it was charged or given back; every currency has its own
- *  sum. A payment of which only our price is known is no part of it. tests: how many of the payments nobody paid for. */
+ *  sum. A payment of which only our price is known counts with that price (listed: how many). tests: how many of the
+ *  payments nobody paid for. */
 export function totals(lines, now = Date.now()) {
   const day = new Date(now), month = new Date(day.getFullYear(), day.getMonth(), 1).getTime();
   const people = (states) => new Set(lines.filter((x) => states.includes(x.p.state)).map((x) => x.p.uid)).size;
@@ -37,7 +38,7 @@ export function totals(lines, now = Date.now()) {
     if (p.kind === 'subscription' && RUNNING.includes(p.state) && rank.indexOf(p.plan) > rank.indexOf(plans.get(p.uid))) plans.set(p.uid, p.plan);
   }
   const t = { month: day.getMonth() + 1, using: plans.size, plans: rank.map((plan) => [plan, [...plans.values()].filter((x) => x === plan).length]).filter(([, n]) => n),
-    ending: people(['cancelled']), held: people(['grace', 'held']), sums: { KRW: 0 }, paid: 0, tests: 0, listed: 0, listedSum: 0, refunds: 0, unknown: 0 };
+    ending: people(['cancelled']), held: people(['grace', 'held']), sums: { KRW: 0 }, paid: 0, tests: 0, listed: 0, refunds: 0, unknown: 0 };
   for (const { p, test } of lines) {
     for (const e of p.log) {
       const paid = charged(e), back = e.kind === 'refunded' || (e.kind === 'revoked' && !p.log.some((x) => x.kind === 'refunded'));
@@ -45,7 +46,7 @@ export function totals(lines, now = Date.now()) {
       if (paid) t.paid++; else t.refunds++;
       if (paid && test) t.tests++;
       if (e.amount != null) t.sums[e.currency] = (t.sums[e.currency] || 0) + (paid ? e.amount : -e.amount);
-      else if (paid) { t.listed++; t.listedSum += e.price || 0; } else t.unknown++; // the store took the plan back and keeps the amount to itself
+      else if (paid) { t.listed++; t.sums.KRW += e.price || 0; } else t.unknown++; // the store took the plan back and keeps the amount to itself
     }
   }
   return t;
@@ -95,7 +96,7 @@ function tiles(lines) {
   const others = Object.entries(t.sums).filter(([currency]) => currency !== 'KRW').map(([currency, sum]) => money(sum, currency));
   return html`${kpi('지금 구독 중', num(t.using), '명', t.plans.map(([plan, n]) => `${names[plan]} ${num(n)}명`).join(' · ') || '남은 기간이 있는 사람')}
     ${kpi(`${t.month}월 결제 금액`, num(t.sums.KRW), '원', `결제 ${num(t.paid)}건${t.tests ? `(테스트 ${num(t.tests)}건 포함)` : ''}${back ? ` · 환불 ${num(back)}건 뺌` : ''}`, others.length && `외화는 따로: ${others.join(' · ')}`,
-    t.listed && `정가만 아는 ${num(t.listed)}건(${won(t.listedSum)})은 빠졌어요`, t.unknown && `금액을 모르는 환불 ${num(t.unknown)}건은 못 뺐어요`)}
+    t.listed && `청구 금액을 모르는 ${num(t.listed)}건은 정가로 더했어요`, t.unknown && `금액을 모르는 환불 ${num(t.unknown)}건은 못 뺐어요`)}
     ${kpi('해지 예약', num(t.ending), '명', '자동 갱신을 껐고 아직 쓰는 중')}
     ${t.held ? kpi('결제 보류', num(t.held), '명', '결제가 안 돼서 스토어가 다시 시도 중') : ''}
     ${t.refunds ? kpi(`${t.month}월 환불`, num(t.refunds), '건', '스토어가 돌려준 결제') : ''}`;
@@ -126,7 +127,7 @@ export function render(el, _params, ctx) {
       <div class="notice notice-gray">
         <p>구독은 갱신돼도 한 줄이고, 줄을 누르면 있었던 일이 나와요. 새 결제와 갱신, 해지, 환불은 스토어가 알려 주는 대로 바로 나와요. Google Play에서 이용권은 두고 돈만 돌려준 환불은 다음 결제나 종료 때 나올 수 있어요.</p>
         <p><b>지금 구독 중</b>은 구독이나 이용권 기간이 남은 사람 수예요. 해지를 예약했거나 결제 유예 기간인 사람도 들어가고, 한 사람이 두 개를 써도 한 명이에요.</p>
-        <p><b>결제 금액</b>은 이번 달에 청구된 돈에서 이번 달에 환불한 돈을 뺀 거예요. 원화만 더하고 외화는 따로 적어요. 스토어 수수료를 떼기 전이라 들어올 돈과는 달라요. 회계에는 App Store Connect와 Play Console의 보고서를 쓰세요.</p>
+        <p><b>결제 금액</b>은 이번 달에 청구된 돈에서 이번 달에 환불한 돈을 뺀 거예요. 원화만 더하고 외화는 따로 적어요. 청구된 금액을 모르는 결제는 정가로 더해요. 스토어 수수료를 떼기 전이라 들어올 돈과는 달라요. 회계에는 App Store Connect와 Play Console의 보고서를 쓰세요.</p>
         <p><b>정가</b>는 얼마가 청구됐는지 몰라서 우리 판매 가격을 적은 거예요. 서버가 결제 내역을 기록하기 전의 결제가 그래요. 그때의 갱신은 횟수에서 빠졌을 수 있어요. 스토어의 테스트 결제였는지도 알 수 없어요. 마켓 프로필이 있는 계정이면 마켓의 사용자별 현황에서 테스트 계정으로 표시해 뺄 수 있어요.</p>
       </div></div>`.s;
     const form = $('#f', el), wide = $('#tw', el);

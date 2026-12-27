@@ -509,10 +509,10 @@ test('the money is what was charged this month without what was given back, each
   assert.deepEqual([t.sums, t.paid, t.refunds, t.listed, t.month], [{ KRW: 14900, USD: 1.99 }, 3, 1, 0, 12]);
 });
 
-test('a payment of which only our price is known is named and not added, and a refund without its amount is counted', () => {
+test('a payment of which only our price is known is added with that price and counted, and a refund without its amount is counted', () => {
   const t = sums(entry('a', 'active', [{ kind: 'bought', at: NOW, noted: NOW, price: 3000 }]), entry('b', 'revoked', [pay(NOW), { kind: 'revoked', at: NOW, noted: NOW }]),
     entry('c', 'refunded', [pay(NOW), { kind: 'revoked', at: NOW, noted: NOW }, { kind: 'refunded', at: NOW, noted: NOW, amount: 2900, currency: 'KRW' }]));
-  assert.deepEqual([t.sums, t.paid, t.listed, t.listedSum, t.refunds, t.unknown], [{ KRW: 2900 }, 3, 1, 3000, 2, 1]);
+  assert.deepEqual([t.sums, t.paid, t.listed, t.refunds, t.unknown], [{ KRW: 5900 }, 3, 1, 2, 1]);
 });
 
 test('with the tests switched on the money says how many of them are in it', () => {
