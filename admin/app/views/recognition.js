@@ -145,7 +145,7 @@ export function render(el, params, ctx) {
   // ---------- what the apps use, and what they have used ----------
   const contents = (r) => {
     const values = moved(NOTHING, r, list), script = linesOf(r.script);
-    return html`${values.length ? html`<ul class="rec-moves">${values.map(fromTo)}</ul>` : ''}${script ? html`<details class="rec-more"><summary>규칙 코드 ${num(script)}줄</summary><pre>${r.script}</pre></details>` : ''}`;
+    return html`${values.length ? html`<ul class="rec-moves">${values.map(fromTo)}</ul>` : ''}${script ? html`<details class="rec-more"><summary>규칙 코드 ${num(script)}줄</summary><pre tabindex="0" aria-label="규칙 코드">${r.script}</pre></details>` : ''}`;
   };
   function drawLive() {
     const plain = keyOf(now()) === keyOf(NOTHING);
@@ -357,7 +357,7 @@ export function render(el, params, ctx) {
         <p class="rec-key" hidden><span><i class="k-new"></i>새로 읽은 곳</span><span><i class="k-gone"></i>이제 안 읽는 곳</span><span><i class="k-moved"></i>자리가 옮겨진 단</span><span><i class="k-cells"></i>코 수만 다른 단</span><span><i class="k-same"></i>그대로</span></p>
         <ol class="rec-pages"></ol>
         <details class="rec-more" id="recSame" hidden><summary></summary><ol class="rec-pages"></ol></details>
-        <details class="rec-more" id="recLog" hidden><summary></summary><div class="btn-row"><button type="button" class="btn btn-tertiary btn-sm" id="recCopyLog">기록 복사</button></div><pre></pre></details></div>`.s;
+        <details class="rec-more" id="recLog" hidden><summary></summary><div class="btn-row"><button type="button" class="btn btn-tertiary btn-sm" id="recCopyLog">기록 복사</button></div><pre tabindex="0" aria-label="규칙 코드가 남긴 기록"></pre></details></div>`.s;
     const t = trial = startTrial({ engine: engineAside(), assets: pdfiumAt(), files, now: now(), draft: rules(), tell: (x) => { if (alive && x === trial) drawTrial(); } });
     t.done.then(() => {
       if (!alive || t !== trial || t.pages.every((p) => p.error)) return; // nothing was read: that is no trial
