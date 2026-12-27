@@ -461,6 +461,7 @@ test('money is written in what it was paid in, and our price only where nobody k
   assert.equal(amountOf({ amount: 300, currency: 'JPY' }), 'JP¥300');
   assert.equal(amountOf({ amount: null, price: 2900 }), '정가 2,900원');
   assert.deepEqual(['ios', 'web', 'test'].map((store) => productOf({ store, plan: 'yearly', title: 'x' })), ['1년 구독', '1년 이용권', '1년 구독']);
+  assert.equal(productOf({ store: 'web', plan: 'monthly' }), '30일권', 'as the page that sells it calls it');
   assert.equal(productOf({ store: 'android', plan: null, title: '눈꽃 비니' }), '눈꽃 비니');
   assert.deepEqual([nameOf({ name: '가', nickname: '나' }), nameOf({ email: 'ab***@example.com' }), nameOf({ name: '가', gone: true }), nameOf(undefined)], ['가', 'ab***@example.com', '탈퇴한 사용자', '이름 없음']);
 });
@@ -514,6 +515,11 @@ test('a payment of which only our price is known is named and not added, and a r
   assert.deepEqual([t.sums, t.paid, t.listed, t.listedSum, t.refunds, t.unknown], [{ KRW: 2900 }, 3, 1, 3000, 2, 1]);
 });
 
+test('with the tests switched on the money says how many of them are in it', () => {
+  const t = sums(entry('a', 'active', [pay(NOW)]), entry('b', 'active', [pay(NOW), pay(NOW, 2900, 'KRW', 'renewed')], { test: true }));
+  assert.deepEqual([t.paid, t.tests, t.sums], [3, 2, { KRW: 8700 }]);
+});
+
 const KINDS = ['bought', 'renewed', 'refunded', 'cancelled', 'resumed', 'grace', 'held', 'paused', 'recovered', 'expired', 'revoked', 'replaced', 'reopened', 'movedIn', 'movedOut'];
 const STATES = ['active', 'cancelled', 'grace', 'held', 'paused', 'expired', 'refunded', 'revoked', 'replaced', 'movedOut', 'done'];
 
@@ -536,6 +542,7 @@ test('a history begins with the latest and says what was paid for, till when and
   const [back] = happened(entry('a', 'refunded', [{ kind: 'refunded', at: NOW, noted: NOW, amount: 2900, currency: 'KRW' }]));
   assert.equal(back.money, '− 2,900원');
   assert.equal(happened(entry('a', 'active', [{ kind: 'bought', at: NOW, noted: NOW, price: 3000 }]))[0].money, '정가 3,000원', 'of the day it was bought');
+  assert.deepEqual(happened(entry('a', 'active', [pay(NOW, 2900, 'KRW', 'renewed')])).map((e) => e.what), ['갱신 결제'], 'the first one that is known need not be the first');
 });
 
 test('the preview answers as the Worker does, and somebody pays when they are asked to', async () => {

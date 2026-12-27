@@ -14,7 +14,7 @@ export const charged = (e) => CHARGES.includes(e.kind) && e.amount !== 0;
 export const isTest = (p, people) => p.test || !!people[p.uid]?.admin || !!people[p.uid]?.test;
 
 export const nameOf = (u) => (u?.gone ? '탈퇴한 사용자' : u?.name || u?.nickname || u?.email || '이름 없음');
-const PLAN = { monthly: '월 구독', yearly: '1년 구독', lifetime: '평생권' }, PASS = { monthly: '1개월 이용권', yearly: '1년 이용권' };
+const PLAN = { monthly: '월 구독', yearly: '1년 구독', lifetime: '평생권' }, PASS = { monthly: '30일권', yearly: '1년 이용권' };
 /** A plan by what it is now, the title of its record is from the day it was bought. [productId]: what it was then. */
 export const productOf = (p, productId) => (p.store === 'web' ? PASS : PLAN)[productId ? productId.replace('coordi_pro_', '') : p.plan] || p.title || '이름 없는 상품';
 /** What was charged, and our own price where nobody knows: the one of the day it was bought. */

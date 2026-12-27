@@ -229,7 +229,7 @@ function startApp(ctx) {
       <a class="brand" href="#/dashboard"><img src="shared/logo.png" alt=""><b>관리자</b><span>앱 운영</span></a>
       <div class="spacer"></div>
       <div class="account">
-        <label class="check" title="테스트 계정(관리자가 표시한 계정·샘플 공방)의 수치를 목록과 합계에 넣을지 정해요. 대시보드에는 개발·심사 기기와 로봇 방문까지 넣고, 개요의 사용자별 현황에는 관리자 계정까지 넣어요"><input type="checkbox" id="incTest" ${ctx.includeTest() ? raw('checked') : ''}> 테스트 계정 수치</label>
+        <label class="check" title="테스트 계정(관리자가 표시한 계정·샘플 공방)의 수치를 목록과 합계에 넣을지 정해요. 대시보드에는 개발·심사 기기와 로봇 방문까지 넣고, 개요의 사용자별 현황에는 관리자 계정까지, 결제 현황에는 관리자의 결제와 스토어의 테스트 결제까지 넣어요"><input type="checkbox" id="incTest" ${ctx.includeTest() ? raw('checked') : ''}> 테스트 계정 수치</label>
         <span class="who">${u.photo ? html`<span class="avatar"><img src="${u.photo}" alt="" referrerpolicy="no-referrer"></span>` : html`<span class="avatar">${(u.name || '관')[0]}</span>`}
           <span class="name">${u.name || '관리자'} 님</span></span>
         <button class="btn btn-tertiary btn-sm" type="button" id="pwChange">비밀번호 변경</button>
@@ -285,7 +285,7 @@ function startApp(ctx) {
   let news = [];
   const say = () => {
     if (document.hidden || !news.length) return;
-    (news.length > 3 ? [`새 결제가 ${num(news.length)}건 들어왔어요`] : news).forEach((text) => toast(text, 'ok', 6000));
+    (news.length > 3 ? [`결제가 ${num(news.length)}건 들어왔어요`] : news).forEach((text) => toast(text, 'ok', 6000));
     news = [];
   };
   document.addEventListener('visibilitychange', say);

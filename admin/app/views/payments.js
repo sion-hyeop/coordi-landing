@@ -7,7 +7,8 @@ import { amountOf, charged, isTest, latest, nameOf, productOf } from '../payment
 import { sortLines } from './people.js';
 
 const PAGE = 20;
-const f = { q: '', state: 'all', page: 1, sort: { key: null, dir: -1 } }; // as the list was left; no key: the last payment first
+const start = () => ({ q: '', state: 'all', page: 1, sort: { key: null, dir: -1 } }); // no key: the last payment first
+let f = start(); // stays as the list was left
 const open = new Set(); // whose history is open
 
 const STORE = { ios: 'App Store', android: 'Google Play', web: '웹', test: '테스트' };
@@ -27,7 +28,7 @@ export function lineOf(p, people) {
 }
 
 /** The numbers above the list. The money is this month's, by when it was charged or given back; every currency has its own
- *  sum. A payment of which only our price is known is no part of it. */
+ *  sum. A payment of which only our price is known is no part of it. tests: how many of the payments nobody paid for. */
 export function totals(lines, now = Date.now()) {
   const day = new Date(now), month = new Date(day.getFullYear(), day.getMonth(), 1).getTime();
   const people = (states) => new Set(lines.filter((x) => states.includes(x.p.state)).map((x) => x.p.uid)).size;
@@ -36,12 +37,13 @@ export function totals(lines, now = Date.now()) {
     if (p.kind === 'subscription' && RUNNING.includes(p.state) && rank.indexOf(p.plan) > rank.indexOf(plans.get(p.uid))) plans.set(p.uid, p.plan);
   }
   const t = { month: day.getMonth() + 1, using: plans.size, plans: rank.map((plan) => [plan, [...plans.values()].filter((x) => x === plan).length]).filter(([, n]) => n),
-    ending: people(['cancelled']), held: people(['grace', 'held']), sums: { KRW: 0 }, paid: 0, listed: 0, listedSum: 0, refunds: 0, unknown: 0 };
-  for (const { p } of lines) {
+    ending: people(['cancelled']), held: people(['grace', 'held']), sums: { KRW: 0 }, paid: 0, tests: 0, listed: 0, listedSum: 0, refunds: 0, unknown: 0 };
+  for (const { p, test } of lines) {
     for (const e of p.log) {
       const paid = charged(e), back = e.kind === 'refunded' || (e.kind === 'revoked' && !p.log.some((x) => x.kind === 'refunded'));
       if (e.at < month || !(paid || back)) continue;
       if (paid) t.paid++; else t.refunds++;
+      if (paid && test) t.tests++;
       if (e.amount != null) t.sums[e.currency] = (t.sums[e.currency] || 0) + (paid ? e.amount : -e.amount);
       else if (paid) { t.listed++; t.listedSum += e.price || 0; } else t.unknown++; // the store took the plan back and keeps the amount to itself
     }
@@ -75,7 +77,7 @@ export function happened(p) {
   const first = p.log.find((e) => charged(e)), many = new Set(p.log.map((e) => e.productId).filter(Boolean)).size > 1;
   return [...p.log].reverse().map((e) => {
     const [what, more] = HAPPENED[e.kind] || [e.kind], charge = e.kind === 'bought' || e.kind === 'renewed';
-    return { kind: e.kind, at: e.at, what: `${e === first && p.kind === 'subscription' ? '첫 결제' : what}${charge && many ? ` · ${productOf(p, e.productId)}` : ''}`,
+    return { kind: e.kind, at: e.at, what: `${e === first && e.kind === 'bought' && p.kind === 'subscription' ? '첫 결제' : what}${charge && many ? ` · ${productOf(p, e.productId)}` : ''}`,
       money: charge ? amountOf(e) : e.kind === 'refunded' && e.amount != null ? `− ${money(e.amount, e.currency)}` : '',
       more: [more, charge && e.until && `${date(e.until)}까지`, charge && p.store === 'android' && e.amount != null && !e.sure && p.kind === 'subscription' && 'Google이 알려 준 요금제 가격', e.orderId && `주문 번호 ${e.orderId}`].filter(Boolean) };
   });
@@ -92,7 +94,7 @@ function tiles(lines) {
   const t = totals(lines), back = t.refunds - t.unknown, names = { monthly: '월', yearly: '1년', lifetime: '평생' };
   const others = Object.entries(t.sums).filter(([currency]) => currency !== 'KRW').map(([currency, sum]) => money(sum, currency));
   return html`${kpi('지금 구독 중', num(t.using), '명', t.plans.map(([plan, n]) => `${names[plan]} ${num(n)}명`).join(' · ') || '남은 기간이 있는 사람')}
-    ${kpi(`${t.month}월 결제 금액`, num(t.sums.KRW), '원', `결제 ${num(t.paid)}건${back ? ` · 환불 ${num(back)}건 뺌` : ''}`, others.length && `외화는 따로: ${others.join(' · ')}`,
+    ${kpi(`${t.month}월 결제 금액`, num(t.sums.KRW), '원', `결제 ${num(t.paid)}건${t.tests ? `(테스트 ${num(t.tests)}건 포함)` : ''}${back ? ` · 환불 ${num(back)}건 뺌` : ''}`, others.length && `외화는 따로: ${others.join(' · ')}`,
     t.listed && `정가만 아는 ${num(t.listed)}건(${won(t.listedSum)})은 빠졌어요`, t.unknown && `금액을 모르는 환불 ${num(t.unknown)}건은 못 뺐어요`)}
     ${kpi('해지 예약', num(t.ending), '명', '자동 갱신을 껐고 아직 쓰는 중')}
     ${t.held ? kpi('결제 보류', num(t.held), '명', '결제가 안 돼서 스토어가 다시 시도 중') : ''}
@@ -103,6 +105,7 @@ export function render(el, _params, ctx) {
   const live = ctx.payments;
   let shown = null, lines = [], shade = null; // the frame is there once the shades of its table are
   const off = [];
+  if (live.count()) f = start(); // whoever comes for what is new shall see it
   ctx.setHead({ title: '결제 현황', desc: ctx.route.desc, crumbs: [['결제 현황']],
     actions: html`<span class="live" id="live"></span>${ctx.preview ? html`<button class="btn btn-tertiary" type="button" id="pretend">결제 흉내 내기</button>` : ''}<button class="btn btn-tertiary" type="button" id="refresh">새로고침</button>` });
   $('#refresh').addEventListener('click', async (e) => { e.target.disabled = true; await live.refresh(); e.target.disabled = false; });
@@ -121,17 +124,17 @@ export function render(el, _params, ctx) {
       <section><div class="tbl-top" id="top"></div>
         <div class="tbl-frame"><div class="tbl-wrap pay-wrap" id="tw" tabindex="0" role="region" aria-label="결제 표"></div></div><div id="pg"></div></section>
       <div class="notice notice-gray">
-        <p>구독은 갱신돼도 한 줄이고, 줄을 누르면 첫 결제부터 있었던 일이 나와요. 새 결제와 갱신, 해지, 환불은 스토어가 알려 주는 대로 바로 나와요.</p>
+        <p>구독은 갱신돼도 한 줄이고, 줄을 누르면 있었던 일이 나와요. 새 결제와 갱신, 해지, 환불은 스토어가 알려 주는 대로 바로 나와요. Google Play에서 이용권은 두고 돈만 돌려준 환불은 다음 결제나 종료 때 나올 수 있어요.</p>
         <p><b>지금 구독 중</b>은 구독이나 이용권 기간이 남은 사람 수예요. 해지를 예약했거나 결제 유예 기간인 사람도 들어가고, 한 사람이 두 개를 써도 한 명이에요.</p>
         <p><b>결제 금액</b>은 이번 달에 청구된 돈에서 이번 달에 환불한 돈을 뺀 거예요. 원화만 더하고 외화는 따로 적어요. 스토어 수수료를 떼기 전이라 들어올 돈과는 달라요. 회계에는 App Store Connect와 Play Console의 보고서를 쓰세요.</p>
-        <p><b>정가</b>는 얼마가 청구됐는지 몰라서 우리 판매 가격을 적은 거예요. 청구된 금액은 서버가 기록하기 시작한 뒤의 결제부터 나와요.</p>
+        <p><b>정가</b>는 얼마가 청구됐는지 몰라서 우리 판매 가격을 적은 거예요. 서버가 결제 내역을 기록하기 전의 결제가 그래요. 그때의 갱신은 횟수에서 빠졌을 수 있어요. 스토어의 테스트 결제였는지도 알 수 없으니, 테스트였다면 마켓의 사용자별 현황에서 그 계정을 테스트 계정으로 표시하세요.</p>
       </div></div>`.s;
     const form = $('#f', el), wide = $('#tw', el);
     form.addEventListener('submit', (e) => { e.preventDefault(); f.q = form.q.value.trim(); f.page = 1; table(); });
     form.state.addEventListener('change', () => { f.state = form.state.value; f.page = 1; table(); });
     wide.addEventListener('click', (e) => {
       const id = e.target.closest('tr[data-id]')?.dataset.id;
-      if (!id || e.target.closest('a') || String(getSelection())) return; // a number is being copied
+      if (!id || e.target.closest('a') || (String(getSelection()) && !e.target.closest('button'))) return; // a number is being copied
       if (!open.delete(id)) open.add(id);
       table();
     });
@@ -146,15 +149,16 @@ export function render(el, _params, ctx) {
     const rows = sortLines(lines.filter((x) => (f.state === 'all' || x.state === f.state) && (!q || has(x))), f.sort);
     f.page = Math.min(f.page, Math.max(1, Math.ceil(rows.length / PAGE)));
     const hidden = shown.payments.length - lines.length;
-    $('#top', el).innerHTML = html`<span>결제 <b>${num(rows.length)}</b>건${hidden ? html` <span class="muted small">· 테스트와 관리자 결제 ${num(hidden)}건은 뺐어요 (맨 위 '테스트 계정 수치'를 켜면 보여요)</span>` : ''}</span>`.s;
-    const focus = wide.contains(document.activeElement) && document.activeElement.closest('tr[data-id]') && [document.activeElement.closest('tr').dataset.id, document.activeElement.tagName];
+    $('#top', el).innerHTML = html`<span>구독·구매 <b>${num(rows.length)}</b>건${hidden ? html` <span class="muted small">· 테스트와 관리자 것 ${num(hidden)}건은 뺐어요 (맨 위 '테스트 계정 수치'를 켜면 보여요)</span>` : ''}</span>`.s;
+    const at = wide.contains(document.activeElement) && document.activeElement, row = at && at.closest('tr[data-id]');
+    const focus = row ? `tr[data-id="${CSS.escape(row.dataset.id)}"] ${at.tagName}` : at && at.dataset.sort ? `th[data-sort="${at.dataset.sort}"]` : '';
     wide.innerHTML = html`<table class="tbl tbl-wide"><caption class="sr-only">결제한 사람, ${COLUMNS.map((c) => c.label).join(', ')}</caption>
       <thead><tr><th scope="col" class="l" data-sort="title">결제한 사람</th>${COLUMNS.map((c) => html`<th scope="col" data-sort="${c.k}">${c.label}</th>`)}</tr></thead>
       <tbody>${rows.length ? rows.slice((f.page - 1) * PAGE, f.page * PAGE).map((x) => html`<tr class="link" data-id="${x.p.id}">${nameCell(x)}${COLUMNS.map((c) => html`<td class="${c.r ? 'r' : 'num'}">${c.cell(x)}</td>`)}</tr>
         ${open.has(x.p.id) ? html`<tr class="vdetail"><td colspan="${COLUMNS.length + 1}">${story(x)}</td></tr>` : ''}`)
       : html`<tr class="tbl-empty"><td colspan="${COLUMNS.length + 1}">${lines.length ? empty('조건에 맞는 결제가 없어요', '', 'search') : empty('아직 결제가 없어요', '결제가 들어오면 바로 나와요.', 'card')}</td></tr>`}</tbody></table>`.s;
     bindSort($('table', wide), f.sort, () => { f.page = 1; table(); });
-    if (focus) $(`tr[data-id="${CSS.escape(focus[0])}"] ${focus[1]}`, wide)?.focus({ preventScroll: true });
+    if (focus) $(focus, wide)?.focus({ preventScroll: true });
     $('#pg', el).replaceChildren(pager(rows.length, f.page, PAGE, (p) => { f.page = p; table(); }));
     shade();
   }
@@ -183,12 +187,13 @@ export function render(el, _params, ctx) {
     }
     const when = latest(lines.flatMap((x) => x.p.log.map((e) => e.noted)));
     $('#live').className = `live ${link}`;
-    $('#live').textContent = { on: `실시간${when ? ` · 마지막 변경 ${dateTime(when)}` : ''}`, wait: '실시간으로 연결하는 중이에요', off: '실시간 연결이 끊겼어요. 새로고침을 누르면 다시 연결해요' }[link];
+    $('#live').textContent = { on: `실시간${when ? ` · 마지막 변경 ${dateTime(when)}` : ''}`, wait: '실시간으로 연결하는 중이에요', off: '실시간 연결이 끊겼어요. 잠시 뒤에 다시 연결해요' }[link];
     look();
   }
   const look = () => { if (shown && !document.hidden) live.look(); }; // who is on another tab has not seen it yet
   const back = () => { if (!document.hidden) { live.fresh(); look(); } };
   document.addEventListener('visibilitychange', back);
-  off.push(live.on(tell), live.open(), () => document.removeEventListener('visibilitychange', back));
+  const hourly = setInterval(back, 3600_000); // a pass that ran out and a new month say nothing
+  off.push(live.on(tell), live.open(), () => { document.removeEventListener('visibilitychange', back); clearInterval(hourly); });
   return { update() {}, cleanup() { off.forEach((stop) => stop()); } };
 }

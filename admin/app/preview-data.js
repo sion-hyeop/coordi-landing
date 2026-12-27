@@ -86,7 +86,7 @@ purchases.push(
   subscription('pV3qSampleAccountA', 'ios', 'monthly', [['bought', t(41)], ['renewed', t(11)]], 1.99, 'USD'),
   subscription('sampleDeletedAccount', 'ios', 'monthly', [['bought', t(90)], ['renewed', t(60)], ['cancelled', t(50)], ['expired', t(30)]]),
   { ...subscription('pV3qSampleAccountC', 'android', 'yearly', [['bought', t(4)]]), test: true },
-  { id: 'u7_pro_web_1', uid: 'u7', ...beforeHistories, title: '도안 보관함 1개월 이용권', method: 'web', platform: 'web', orderId: 'pro_sample_1', at: t(12) },
+  { id: 'u7_pro_web_1', uid: 'u7', ...beforeHistories, title: '도안 보관함 30일권 5 GB', method: 'web', platform: 'web', orderId: 'pro_sample_1', at: t(12) },
   { id: 'pV3qSampleAccountB_pro_1', uid: 'pV3qSampleAccountB', ...beforeHistories, platform: 'ios', at: t(13, 9) },
   { id: 'kakao:1000000001_pro_1', uid: 'kakao:1000000001', ...beforeHistories, platform: 'android', at: t(61) },
 );
