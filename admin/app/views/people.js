@@ -1,13 +1,14 @@
 // 사용자별 현황 (개요): the users of the app in one list. Whoever signs in has one line for the account (media
 // Worker, GET /admin/people); whoever does not, one for the phone or browser (Google Analytics). GA is never
-// told an account, so a device on which somebody signed in can't be put to its account: it is left out of the
-// list, which has that person already, and can be looked at by itself (WHO).
+// told an account, so a device on which somebody signed in can't be put to its account: it has a line of its
+// own, which says so and is not counted as one more user (WHO). Town, time and version are known of devices only.
+// Every column can be taken out at the top of the list; what doesn't fit is reached by scrolling sideways.
 //
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
 import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, icon, shortId, $, $$ } from '../ui.js';
 import { lineChart } from '../charts.js';
 import { ms } from '../data.js';
-import { CLASSES, DAY, deviceName, fromKst, hourText, kstDay, languageNames, placeName, unsigned } from '../devices.js';
+import { CLASSES, DAY, deviceName, fromKst, kstDay, languageNames, placeName, unsigned } from '../devices.js';
 import { loadGa, sampleGa, explain, EVENT_LABEL, LOGIN_LABEL, PLATFORM_LABEL, SCREEN_LABEL } from '../ga.js';
 
 const PAGE = 20;
@@ -16,7 +17,7 @@ const TIER = { free: '무료', welcome: '300 MB 체험', lifetime: '1 GB 평생�
 const AUTOMATIC = new Set(['session_start', 'user_engagement', 'screen_view', 'page_view', 'scroll', 'first_visit']);
 
 const real = (x) => (x.g?.cls === 'real' ? x.g.n : 0), loginBy = (l) => (x) => (x.p?.logins.includes(l) ? 1 : 0), ofClass = (c) => (x) => (x.g?.cls === c ? x.g.n : 0);
-/** What can be listed, and for how many a line stands in it (0: not in it). The users first, then GA's devices. */
+/** What can be listed, and how many a line counts for in it. The users first, then GA's devices. */
 const WHO = {
   all: ['전체', (x) => (x.p ? 1 : real(x) && x.guests)],
   account: ['로그인', (x) => (x.p ? 1 : 0)],
@@ -29,6 +30,11 @@ const WHO = {
 const DEVICES = Object.keys(WHO).slice(6);
 
 const f = { q: '', who: 'all', seen: 'all', page: 1, sort: { key: 'last', dir: -1 } }; // as the list was left
+// What was taken out of the list with the checks at its top: columns, and the devices whose user is in it with an
+// account. This browser remembers it.
+const VIEW_KEY = 'coordi-admin-people-view', view = { off: [], signed: true };
+try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW_KEY) || '{}')); } catch (e) { /* storage blocked */ }
+const keepView = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch (e) { /* storage blocked */ } };
 let kept = null; // the accounts: {at, data}
 /** To read them again after a change elsewhere (an account marked as a test account in the market's user page). */
 export function forgetPeople() { kept = null; }
@@ -73,7 +79,6 @@ export function render(el, params, ctx) {
 const kpi = (label, value, unit, hint) => html`<div class="kpi"><span class="label">${label}</span><span class="value">${value}<small>${unit}</small></span><span class="hint">${hint}</span></div>`;
 const select = (name, label, now, options) => html`<label class="field"><span class="field-label">${label}</span><select class="select" name="${name}">
   ${options.map(([v, l]) => html`<option value="${v}" ${v === now ? raw('selected') : ''}>${l}</option>`)}</select></label>`;
-const search = (now, placeholder) => html`<label class="field grow"><span class="field-label">검색어</span><span class="search">${icon('search')}<input class="input" name="q" value="${now}" placeholder="${placeholder}"></span></label>`;
 const muted = (text) => html`<span class="muted">${text}</span>`;
 /** 2026.12.01: a day of GA's, which is a Korean day wherever the browser is. */
 const gaDay = (s) => (s ? `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}` : '—');
@@ -82,13 +87,47 @@ const since = (t) => { const s = ago(t); return s === date(t) ? '' : s; };
 const logins = (list) => list.map((l) => html`${badge(LOGIN_LABEL[l] || l, 'gray')} `);
 
 // ---------- the list ----------
-/** A line of the list: an account (p) or a device (g). */
-const lineOf = (p) => ({ p, title: p.title, first: p.joined, last: p.last, seconds: -1, patterns: p.patterns, finished: p.finished, done: p.done, tier: p.tier });
-const lineFor = (g) => ({
-  g, guests: unsigned(g), title: deviceName(g), first: fromKst(g.born || g.firstDay), last: fromKst(g.hour), seconds: g.seconds,
-  patterns: g.events.pattern_add?.count || 0, finished: g.events.pattern_complete?.count || 0, done: g.events.row_done?.count || 0, tier: '',
+/** A line of the list: an account (p) or a device (g). null: nothing is known, which is sorted last. */
+export const lineOf = (p) => ({
+  p, title: p.title, joined: p.joined || null, last: p.last || null, patterns: p.patterns, finished: p.finished, done: p.done, knitted: p.knitted || null,
+  tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: null, first: null, seconds: null, sessions: null, system: null, app: null, language: null,
+});
+export const lineFor = (g) => ({
+  g, guests: unsigned(g), title: deviceName(g), place: g.places.some((x) => x.country || x.city) ? placeName(g.places[0]) : null, first: fromKst(g.born || g.firstDay) || null, last: fromKst(g.hour) || null,
+  seconds: g.seconds, sessions: g.sessions, patterns: g.events.pattern_add?.count || 0, finished: g.events.pattern_complete?.count || 0, done: g.events.row_done?.count || 0,
+  system: systemOf(g), app: g.app || null, language: languageNames(g).join(', ') || null, joined: null, knitted: null, tier: null, bytes: null, email: null,
 });
 const hrefOf = (x) => (x.p ? `#/people/a/${encodeURIComponent(x.p.uid)}` : `#/people/d/${encodeURIComponent(x.g.key)}`);
+/** By a column, lines without a word on it last whichever way it is sorted. */
+export function sortLines(rows, { key, dir }) {
+  return rows.sort((a, b) => (a[key] === null) - (b[key] === null) || (typeof a[key] === 'string' ? a[key].localeCompare(b[key], 'ko') : a[key] - b[key]) * dir);
+}
+
+const NONE = html`<span class="none">—</span>`, sub = (text) => (text ? html`<span class="sub">${text}</span>` : '');
+const clock = (t) => dateTime(t).slice(11);
+/** The columns after the name. k: the field of a line it is about; p, g: the cell of an account and of a device
+ *  ('—' without one); r: numbers, to the right; sum: how the sum under it is written, of every line shown (all) or
+ *  only of those that count for a user, or what is on the server and on a phone would be added up twice. */
+export const COLUMNS = [
+  { k: 'logins', label: '로그인', still: true, p: ({ p }) => (p.logins.length ? logins(p.logins) : NONE),
+    g: ({ g }) => signedIn(g) },
+  { k: 'place', label: '지역', g: ({ g, place }) => html`${place || muted('알 수 없음')}${sub(g.places.length > 1 && `외 ${num(g.places.length - 1)}곳`)}` },
+  { k: 'joined', label: '가입일', p: ({ joined }) => (joined ? html`${date(joined)}${sub(clock(joined))}` : NONE) },
+  { k: 'first', label: '처음 접속', g: ({ g }) => html`${gaDay(g.born || g.firstDay)}${sub(g.born && g.n === 1 && g.starts.length === 1 && `${g.born.slice(8, 10)}:${g.born.slice(10)}`)}` },
+  { k: 'last', label: '최근 접속', p: ({ last }) => html`${since(last) || date(last)}${sub(since(last) && dateTime(last))}`,
+    g: ({ g, last }) => html`${(g.hour.length > 8 && since(last)) || gaDay(g.hour)}${sub(g.hour.length > 8 && `${gaDay(g.hour)} ${g.hour.slice(8, 10)}시대`)}` },
+  { k: 'seconds', label: '사용 시간', r: true, g: ({ g }) => html`${duration(g.seconds)}${sub(`하루 ${duration(g.seconds / Math.max(1, Object.keys(g.days).length))}`)}`, all: true, sum: duration },
+  { k: 'sessions', label: '접속 횟수', r: true, g: ({ g }) => html`${num(g.sessions)}회${sub(`${num(Object.keys(g.days).length)}일 동안`)}`, all: true, sum: (n) => `${num(n)}회` },
+  { k: 'patterns', label: '도안', r: true, p: ({ patterns, finished }) => html`${num(patterns)}${sub(`완성 ${num(finished)}`)}`, g: ({ patterns, finished }) => html`${num(patterns)}${sub(`완성 ${num(finished)}`)}`, sum: num },
+  { k: 'done', label: '뜬 단', r: true, p: ({ p, done }) => html`${num(done)}${sub(`${num(p.rows)}단 중`)}`, g: ({ done }) => num(done), sum: num },
+  { k: 'knitted', label: '마지막 뜨개', p: ({ knitted }) => (knitted ? html`${since(knitted) || date(knitted)}${sub(since(knitted) && dateTime(knitted))}` : NONE) },
+  { k: 'tier', label: '이용권', p: ({ p }) => html`${p.tier === 'free' ? muted(TIER.free) : badge(TIER[p.tier] || p.tier, 'info')}${sub(p.until && `${date(p.until)}까지`)}` },
+  { k: 'bytes', label: 'PDF 백업', r: true, p: ({ p }) => (p.files ? html`${bytes(p.bytes)}${sub(`${num(p.files)}개`)}` : NONE), sum: bytes },
+  { k: 'system', label: '운영체제', g: ({ system }) => system },
+  { k: 'app', label: '앱 버전', g: ({ app }) => app || NONE },
+  { k: 'language', label: '언어', g: ({ language }) => language || NONE },
+  { k: 'email', label: '이메일', p: ({ email }) => email || NONE },
+];
 
 async function list(page) {
   const { el, ctx, on, force, again } = page;
@@ -102,8 +141,8 @@ async function list(page) {
   const own = (p) => p.admin || p.test, everyone = ctx.includeTest(), hidden = d.people.filter(own).length;
   const lines = [...d.people.filter((p) => everyone || !own(p)).map(lineOf), ...ga.devices.filter((g) => g.n).map(lineFor)];
   const now = Date.now(), users = lines.filter(WHO.all[1]);
-  const heads = (rows, who = f.who) => rows.reduce((s, x) => s + WHO[who][1](x), 0), sum = (rows, k) => rows.reduce((s, x) => s + Math.max(0, x[k]), 0);
-  const within = (k, days) => users.filter((x) => x[k] && now - x[k] < days * DAY), people = (rows) => heads(rows, 'all');
+  const heads = (rows, who = f.who) => rows.reduce((s, x) => s + WHO[who][1](x), 0), sum = (rows, k) => rows.reduce((s, x) => s + (x[k] || 0), 0);
+  const within = (when, days) => users.filter((x) => when(x) && now - when(x) < days * DAY), people = (rows) => heads(rows, 'all'), last = (x) => x.last, began = (x) => x.joined || x.first;
   const split = (rows) => `로그인 ${num(heads(rows, 'account'))}명 · 비로그인 ${num(heads(rows, 'guest'))}대`;
 
   el.innerHTML = html`<div class="stack">
@@ -113,8 +152,8 @@ async function list(page) {
     ${d.partial ? html`<div class="notice notice-warn"><strong>${icon('info')} 일부만 불러왔어요</strong><p>한 번에 읽을 수 있는 양을 넘어서 빠진 사용자나 도안이 있어요.</p></div>` : ''}
     <div class="kpis kpis-5">
       ${kpi('사용자', num(people(users)), '명', split(users))}
-      ${kpi('최근 7일 접속', num(people(within('last', 7))), '명', `28일 안에는 ${num(people(within('last', 28)))}명`)}
-      ${kpi('최근 7일 새 사용자', num(people(within('first', 7))), '명', split(within('first', 7)))}
+      ${kpi('최근 7일 접속', num(people(within(last, 7))), '명', `28일 안에는 ${num(people(within(last, 28)))}명`)}
+      ${kpi('최근 7일 새 사용자', num(people(within(began, 7))), '명', split(within(began, 7)))}
       ${kpi('도안을 넣은 사용자', num(people(users.filter((x) => x.patterns))), '명', `완성한 도안 ${num(sum(users, 'finished'))}개`)}
       ${kpi('뜬 단', num(sum(users, 'done')), '단', split(users.filter((x) => x.done)))}
     </div>
@@ -125,55 +164,69 @@ async function list(page) {
       ${select('seen', '최근 접속', f.seen, [['all', '전체'], ['7', '7일 안'], ['28', '28일 안'], ['gone', '28일 넘게 없음']])}
       <button class="btn btn-primary" style="height:44px">검색</button>
     </form>
-    <section><div class="tbl-top" id="top"></div><div class="tbl-wrap" id="tw"></div><div id="pg"></div></section>
+    <section>
+      <fieldset class="picks" id="picks"><legend>표에 보일 항목</legend>
+        ${COLUMNS.map((c) => html`<label class="check"><input type="checkbox" name="${c.k}">${c.label}</label>`)}
+        <button class="btn btn-tertiary btn-sm" type="button" id="every">모두 보기</button></fieldset>
+      <div class="tbl-top" id="top"></div>
+      <div class="tbl-frame"><div class="tbl-wrap" id="tw" tabindex="0" role="region" aria-label="사용자 표"></div></div><div id="pg"></div></section>
     <div class="notice notice-gray">
-      <p><b>한 줄이 한 사용자</b>예요. 로그인한 사람은 계정으로, 로그인하지 않은 사람은 쓰는 휴대폰이나 브라우저로 나와요. 로그인한 기기는 그 사람의 계정이 이미 있어서 목록에 더하지 않았어요. GA에는 계정을 보내지 않아서 어느 계정의 기기인지는 알 수 없고, 구분에서 <b>로그인한 기기</b>를 고르면 따로 볼 수 있어요.</p>
+      <p>로그인한 사람은 계정마다 한 줄, 로그인하지 않은 사람은 쓰는 휴대폰이나 브라우저마다 한 줄이에요. <b>로그인한 기기</b>는 계정으로 이미 센 사람의 기기라서 사용자 수와 도안·단 합계에는 더하지 않았어요. GA에는 계정을 보내지 않아서 어느 계정의 기기인지는 알 수 없어요.</p>
+      <p><b>지역</b>, 처음 접속, 사용 시간, 접속 횟수, 운영체제, 앱 버전, 언어는 기기에만 기록돼서 계정 줄에는 '—'로 나와요. 지역은 GA가 인터넷 주소로 짐작한 도시예요. 가입일, 마지막 뜨개, 이용권, PDF 백업, 이메일은 계정에만 있어요.</p>
       <p><b>비로그인</b>은 로그인한 기록이 없는 기기예요. GA를 켠 2026년 12월 5일보다 먼저 로그인해 둔 사람은 비로그인으로 한 번 더 나올 수 있어요. 앱을 지웠다 다시 깔거나 웹 방문 기록을 지우면 새 기기로 잡혀요. Android에서 그렇게 보이는 기기에는 <b>재설치</b> 표시가 붙고, 같은 날 처음 쓴 같은 기종은 GA가 나눠 주지 않아서 '2대'처럼 묶여 나와요.</p>
-      <p><b>사용 시간</b>은 화면 맨 앞에 떠 있던 시간이에요. 기기로만 기록해서 계정 줄에는 없어요. <b>도안</b>과 <b>뜬 단</b>은 계정이면 서버에 동기화된 도안과 완료한 단, 기기면 도안을 추가하고 단을 완료한 횟수예요(여러 단을 한꺼번에 완료하면 한 번).</p>
+      <p><b>도안</b>과 <b>뜬 단</b>은 계정이면 서버에 동기화된 도안과 완료한 단, 기기면 도안을 추가하고 단을 완료한 횟수예요(여러 단을 한꺼번에 완료하면 한 번). <b>사용 시간</b>은 화면 맨 앞에 떠 있던 시간이에요.</p>
       <p><b>최근 접속</b>은 계정이면 로그인 정보를 새로 고쳤거나 도안을 동기화한 때(앱을 켜 두면 한 시간쯤 늦을 수 있어요), 기기면 마지막으로 쓴 시간대예요. <b>이름</b>은 로그인한 계정에 적힌 그대로이고, 카카오는 실명 대신 카카오 닉네임이 나와요. 이메일은 서버에서 가려서 보내요. 전체 주소는 Firebase 콘솔의 Authentication에서 UID로 찾을 수 있어요.</p>
       ${ga.cut ? html`<p>GA가 기록 일부를 생략했어요. 기기의 숫자가 실제보다 조금 적을 수 있어요.</p>` : ''}
     </div></div>`.s;
 
-  const form = $('#f', el), none = muted('—');
+  const form = $('#f', el), picks = $('#picks', el), wide = $('#tw', el);
   form.addEventListener('submit', (e) => { e.preventDefault(); f.q = form.q.value.trim(); f.page = 1; draw(); });
   form.addEventListener('change', (e) => { if (e.target.name !== 'q') { f[e.target.name] = e.target.value; f.page = 1; draw(); } });
-  const headings = [['title', '사용자'], ['', '로그인'], ['first', '가입 · 첫 접속'], ['last', '최근 접속'], ['seconds', '사용 시간'], ['patterns', '도안'], ['done', '뜬 단'], ['tier', '이용권']];
+  picks.addEventListener('change', () => {
+    view.off = $$('input', picks).filter((c) => !c.checked).map((c) => c.name);
+    if (view.off.includes(f.sort.key)) f.sort = { key: 'last', dir: -1 }; // not by something out of sight
+    keepView();
+    draw();
+  });
+  $('#every', el).addEventListener('click', () => { view.off = []; keepView(); draw(); });
+  // How much of the table is out of sight to the right
+  const edge = () => {
+    const more = wide.scrollWidth - wide.clientWidth - wide.scrollLeft > 1;
+    wide.parentElement.classList.toggle('more', more);
+    wide.classList.toggle('moved', wide.scrollLeft > 0);
+  };
+  wide.addEventListener('scroll', edge, { passive: true });
+  const size = new ResizeObserver(edge);
+  size.observe(wide);
+  page.off(() => size.disconnect());
+
   function draw() {
-    const q = f.q.toLowerCase(), age = (x) => (now - x.last) / DAY, { key, dir } = f.sort;
-    const rows = lines.filter((x) => WHO[f.who][1](x) && (f.seen === 'all' || (f.seen === 'gone' ? x.last && age(x) >= 28 : age(x) < +f.seen))
-      && (!q || (x.p ? `${x.p.nickname} ${x.p.name} ${x.p.uid}`.toLowerCase().includes(q) || x.p.email.toLowerCase().startsWith(q) : `${x.title} ${x.g.model} ${systemOf(x.g)} ${placeName(x.g.places[0])}`.toLowerCase().includes(q))))
-      .sort((a, b) => (typeof a[key] === 'string' ? a[key].localeCompare(b[key], 'ko') : a[key] - b[key]) * dir);
+    const q = f.q.toLowerCase(), age = (x) => (now - x.last) / DAY, counts = WHO[f.who][1], signed = lines.filter((x) => real(x) && !x.guests);
+    const rows = sortLines(lines.filter((x) => (counts(x) || (f.who === 'all' && view.signed && real(x))) && (f.seen === 'all' || (f.seen === 'gone' ? x.last && age(x) >= 28 : age(x) < +f.seen))
+      && (!q || (x.p ? `${x.p.nickname} ${x.p.name} ${x.p.uid}`.toLowerCase().includes(q) || x.p.email.toLowerCase().startsWith(q) : `${x.title} ${x.g.model} ${x.system} ${x.place || ''}`.toLowerCase().includes(q)))), f.sort);
     f.page = Math.min(f.page, Math.max(1, Math.ceil(rows.length / PAGE)));
-    const n = num(heads(rows)), deviceView = DEVICES.includes(f.who);
+    const n = num(heads(rows)), deviceView = DEVICES.includes(f.who), cols = COLUMNS.filter((c) => !view.off.includes(c.k)), also = num(rows.reduce((s, x) => s + (counts(x) ? 0 : x.g.n), 0));
+    $$('input', picks).forEach((c) => { c.checked = !view.off.includes(c.name); });
+    $('#every', el).disabled = !view.off.length;
     $('#top', el).innerHTML = html`<span>${deviceView ? html`기기 <b>${n}</b>대` : html`사용자 <b>${n}</b>명${f.who === 'all' ? html` <span class="muted small">· ${split(rows)}</span>` : ''}`}${ga.sample ? html` ${badge('예시 데이터', 'sample')}` : ''}
-      ${!everyone && hidden && !deviceView ? html` <span class="muted small">· 관리자·테스트 계정 ${num(hidden)}개는 뺐어요 (맨 위 '테스트 계정 수치'를 켜면 보여요)</span>` : ''}</span><span class="muted small">제목 칸을 누르면 정렬돼요</span>`.s;
-    $('#tw', el).innerHTML = html`<table class="tbl" style="min-width:880px"><caption class="sr-only">사용자별 가입일, 최근 접속, 사용 시간, 도안과 뜬 단</caption>
-      <thead><tr>${headings.map(([k, label], i) => html`<th scope="col" class="${i ? '' : 'l'}" ${i ? '' : raw('style="min-width:210px"')} ${k ? raw(`data-sort="${k}"`) : ''}>${label}</th>`)}</tr></thead>
-      <tbody>${rows.length ? rows.slice((f.page - 1) * PAGE, f.page * PAGE).map((x) => html`<tr class="link" data-href="${hrefOf(x)}">${x.p ? accountCells(x) : deviceCells(x)}</tr>`)
-      : html`<tr class="tbl-empty"><td colspan="${headings.length}">${lines.length ? empty('조건에 맞는 사용자가 없어요', '', 'search') : empty('아직 사용자가 없어요', '', 'users')}</td></tr>`}</tbody>
-      ${rows.length ? html`<tfoot><tr><td class="l" colspan="4">합계 (${n}${deviceView ? '대' : '명'})</td><td class="r nowrap">${sum(rows, 'seconds') ? duration(sum(rows, 'seconds')) : none}</td><td class="r">${num(sum(rows, 'patterns'))}</td><td class="r">${num(sum(rows, 'done'))}</td><td></td></tr></tfoot>` : ''}</table>`.s;
-    bindSort($('#tw table', el), f.sort, draw);
-    $$('#tw tr.link', el).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = tr.dataset.href; }));
+      ${!everyone && hidden && !deviceView ? html` <span class="muted small">· 관리자·테스트 계정 ${num(hidden)}개는 뺐어요 (맨 위 '테스트 계정 수치'를 켜면 보여요)</span>` : ''}</span>
+      ${f.who === 'all' && signed.length ? html`<label class="check"><input type="checkbox" id="signed" ${view.signed ? raw('checked') : ''}>로그인한 기기도 함께 보기${view.signed ? ` (${also}대)` : ''}</label>` : ''}`.s;
+    $('#signed', el)?.addEventListener('change', (e) => { view.signed = e.target.checked; keepView(); f.page = 1; draw(); });
+    wide.innerHTML = html`<table class="tbl tbl-wide"><caption class="sr-only">사용자별 ${cols.map((c) => c.label).join(', ')}</caption>
+      <thead><tr><th scope="col" class="l" data-sort="title">사용자</th>${cols.map((c) => html`<th scope="col" ${c.still ? '' : raw(`data-sort="${c.k}"`)}>${c.label}</th>`)}</tr></thead>
+      <tbody>${rows.length ? rows.slice((f.page - 1) * PAGE, f.page * PAGE).map((x) => html`<tr class="link" data-href="${hrefOf(x)}">${nameCell(x)}${cols.map((c) => html`<td class="${c.r ? 'r' : 'num'}">${(x.p ? c.p : c.g)?.(x) ?? NONE}</td>`)}</tr>`)
+      : html`<tr class="tbl-empty"><td colspan="${cols.length + 1}">${lines.length ? empty('조건에 맞는 사용자가 없어요', '', 'search') : empty('아직 사용자가 없어요', '', 'users')}</td></tr>`}</tbody>
+      ${rows.length ? html`<tfoot><tr><td class="l">합계 (${n}${deviceView ? '대' : '명'})</td>${cols.map((c) => html`<td class="r">${c.sum ? c.sum(sum(c.all ? rows : rows.filter(counts), c.k)) : ''}</td>`)}</tr></tfoot>` : ''}</table>`.s;
+    bindSort($('table', wide), f.sort, draw);
+    $$('tr.link', wide).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = tr.dataset.href; }));
     $('#pg', el).replaceChildren(pager(rows.length, f.page, PAGE, (p) => { f.page = p; draw(); }));
+    edge();
   }
-  const accountCells = ({ p, first, last }) => html`<td class="l"><a class="title-cell" href="${hrefOf({ p })}">${p.title}</a>${marks(p)}<span class="sub">${[p.nickname && `닉네임 ${p.nickname}`, p.email, shortId(p.uid)].filter((s) => s && s !== p.title).join(' · ')}</span></td>
-    <td class="nowrap">${p.logins.length ? logins(p.logins) : none}</td>
-    <td class="num nowrap">${date(first)}</td>
-    <td class="num nowrap">${since(last) || date(last)}<span class="sub">${since(last) ? dateTime(last) : ''}</span></td>
-    <td class="r nowrap">${none}</td>
-    <td class="r nowrap">${num(p.patterns)}<span class="sub">완성 ${num(p.finished)}</span></td>
-    <td class="r nowrap">${num(p.done)}<span class="sub">${num(p.rows)}단 중</span></td>
-    <td class="nowrap">${p.tier === 'free' ? muted(TIER.free) : badge(TIER[p.tier] || p.tier, 'info')}</td>`;
-  const deviceCells = ({ g, guests, title, last, patterns, finished, done }) => html`<td class="l"><a class="title-cell" href="${hrefOf({ g })}">${title}</a>${many(g)}${reinstalled(g)}${g.cls === 'real' ? '' : html` ${badge(CLASSES[g.cls].label, 'gray')}`}<span class="sub">${systemOf(g)} · ${placeName(g.places[0])}</span></td>
-    <td class="nowrap">${DEVICES.includes(f.who) || !g.signedIn ? signedIn(g) : html`${muted('비로그인')}<span class="sub">${num(g.n - guests)}대는 로그인</span>`}</td>
-    <td class="num nowrap">${gaDay(g.born || g.firstDay)}</td>
-    <td class="num nowrap">${(g.hour.length > 8 && since(last)) || gaDay(g.hour)}<span class="sub">${g.hour.length > 8 ? `${gaDay(g.hour)} ${g.hour.slice(8, 10)}시대` : ''}</span></td>
-    <td class="r nowrap">${duration(g.seconds)}<span class="sub">${num(g.sessions)}회 접속</span></td>
-    <td class="r nowrap">${num(patterns)}<span class="sub">완성 ${num(finished)}</span></td>
-    <td class="r nowrap">${num(done)}</td>
-    <td class="nowrap">${none}</td>`;
   draw();
 }
+const nameCell = (x) => (x.p
+  ? html`<td class="l"><a class="title-cell" href="${hrefOf(x)}">${x.title}</a>${marks(x.p)}${sub([x.p.nickname && `닉네임 ${x.p.nickname}`, shortId(x.p.uid)].filter((s) => s && s !== x.title).join(' · '))}</td>`
+  : html`<td class="l"><a class="title-cell" href="${hrefOf(x)}">${x.title}</a>${many(x.g)}${reinstalled(x.g)}${x.g.cls === 'real' ? '' : html` ${badge(CLASSES[x.g.cls].label, 'gray')}`}${sub(x.g.cls === 'real' && (!x.guests ? '로그인한 기기' : x.guests < x.g.n ? `로그인 ${num(x.g.n - x.guests)}대 · 비로그인 ${num(x.guests)}대` : '로그인하지 않은 기기'))}</td>`);
 const marks = (p) => html`${p.admin ? html` ${badge('관리자', 'info')}` : ''}${p.test ? html` ${badge('테스트', 'gray')}` : ''}${p.closed ? html` ${badge('정지', 'danger')}` : ''}`;
 
 async function account({ el, ctx, on }, uid) {
@@ -236,7 +289,7 @@ function recordsOf({ purchases, inquiries }) {
 }
 
 // ---------- a device ----------
-const systemOf = (g) => (g.fam === 'web' || g.fam === 'local' ? PLATFORM_LABEL.web : `${g.platform}${g.version ? ` ${g.version}` : ''}${g.app ? ` · 앱 ${g.app}` : ''}`);
+const systemOf = (g) => (g.fam === 'web' || g.fam === 'local' ? PLATFORM_LABEL.web : `${g.platform}${g.version ? ` ${g.version}` : ''}`);
 const many = (g) => (g.n > 1 ? html` ${badge(`${num(g.n)}대`, 'gray')}` : '');
 const reinstalled = (g) => (g.again ? html` ${badge(g.n > 1 ? `재설치 ${num(g.again)}대` : '재설치', 'warn')}` : '');
 const signedIn = (g) => (g.logins.length ? logins(g.logins) : g.signedIn ? badge('로그인', 'gray') : muted('비로그인'));
@@ -264,7 +317,7 @@ async function device({ el, ctx, on, off }, key) {
   const back = html`<a class="back-link" href="#/people">목록으로</a>`;
   if (!g) { el.innerHTML = html`${back}${empty('이 기기의 기록이 없어요', '', 'phone')}`.s; return; }
   const name = deviceName(g), used = Object.keys(g.days).sort();
-  ctx.setHead({ title: name, desc: systemOf(g), crumbs: [...crumbs, [name]], actions: html`${many(g)}${reinstalled(g)} ${badge(CLASSES[g.cls].label, g.cls === 'real' ? 'success' : 'gray')}` });
+  ctx.setHead({ title: name, desc: `${systemOf(g)}${g.app ? ` · 앱 ${g.app}` : ''}`, crumbs: [...crumbs, [name]], actions: html`${many(g)}${reinstalled(g)} ${badge(CLASSES[g.cls].label, g.cls === 'real' ? 'success' : 'gray')}` });
 
   // every day from the first one shown to today
   const days = [];

@@ -245,6 +245,20 @@ img { max-width: 100%; }
 .tbl th[aria-sort="ascending"]::after { content: "▲"; color: var(--primary); font-size: 10px; }
 .tbl th[aria-sort="descending"]::after { content: "▼"; color: var(--primary); font-size: 10px; }
 .tbl-empty td { padding: 0; }
+/* a table wider than the page: the first column stays while the rest is scrolled sideways, a shade says there is more */
+.tbl-wide { border-collapse: separate; border-spacing: 0; }
+.tbl-wide th, .tbl-wide td { white-space: nowrap; }
+.tbl-wide th:first-child, .tbl-wide td:first-child { position: sticky; left: 0; z-index: 1; min-width: 210px; max-width: 280px; white-space: normal; }
+.tbl-wide tbody td { background: var(--surface); }
+.tbl-wide tbody .tbl-empty td { position: static; max-width: none; }
+.tbl-wide .none { color: var(--g30); }
+.tbl-wrap.moved .tbl-wide th:first-child, .tbl-wrap.moved .tbl-wide td:first-child { box-shadow: 1px 0 0 var(--g20), 8px 0 12px -8px rgba(30, 33, 36, .22); }
+.tbl-frame { position: relative; }
+.tbl-frame::after { content: ""; position: absolute; top: 2px; right: 0; bottom: 0; width: 36px; pointer-events: none; opacity: 0; transition: opacity .15s; background: linear-gradient(to left, rgba(30, 33, 36, .14), rgba(30, 33, 36, 0)); }
+.tbl-frame.more::after { opacity: 1; }
+/* the columns to be shown, above such a table */
+.picks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; min-width: 0; margin: 0 0 16px; padding: 12px 16px 14px; border: 1px solid var(--g20); border-radius: var(--radius-sm); }
+.picks legend { padding: 0 6px; margin-left: -6px; font-size: 13px; font-weight: 600; color: var(--g60); }
 .thumb { width: 44px; height: 58px; border-radius: 6px; background: var(--g5); border: 1px solid var(--g10); object-fit: cover; display: inline-grid; place-items: center; color: var(--g40); vertical-align: middle; overflow: hidden; }
 .thumb .ico { width: 20px; height: 20px; }
 .user-cell { display: flex; align-items: center; gap: 10px; text-align: left; }
@@ -481,6 +495,8 @@ img { max-width: 100%; }
   .ftable .pair { grid-template-columns: 1fr; }
   .tbl { font-size: 14px; }
   .tbl th, .tbl td { padding: 10px; }
+  .tbl-wide th:first-child, .tbl-wide td:first-child { min-width: 132px; max-width: 160px; }
+  .picks { gap: 10px 14px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .insights li { grid-template-columns: 1fr; gap: 2px; }
   .bars li { grid-template-columns: minmax(90px, 40%) 1fr auto; gap: 8px; }
