@@ -133,6 +133,19 @@ export function pager(total, page, size, onGo) {
   return wrap;
 }
 
+/** A table wider than its frame (.tbl-frame > .tbl-wrap): shades tell what is out of sight at either side. Gives back what
+ *  to call when the table was drawn anew, and what to call at the end. */
+export function sideways(wrap) {
+  const edge = () => {
+    wrap.parentElement.classList.toggle('more', wrap.scrollWidth - wrap.clientWidth - wrap.scrollLeft > 1);
+    wrap.classList.toggle('moved', wrap.scrollLeft > 0);
+  };
+  wrap.addEventListener('scroll', edge, { passive: true });
+  const size = new ResizeObserver(edge);
+  size.observe(wrap);
+  return [edge, () => size.disconnect()];
+}
+
 // Sortable table header helper: <th data-sort="key"> cells go through `state` {key, dir}: from the highest down,
 // from the lowest up, and with the third click no column (key: null), which is the table's own order.
 export const nextSort = ({ key, dir }, k) => (key !== k ? { key: k, dir: -1 } : dir < 0 ? { key: k, dir: 1 } : { key: null, dir: -1 });

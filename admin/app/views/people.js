@@ -7,7 +7,7 @@
 // Every column can be taken out at the top of the list; what doesn't fit is reached by scrolling sideways.
 //
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
-import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, icon, shortId, $, $$ } from '../ui.js';
+import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, shortId, $, $$ } from '../ui.js';
 import { lineChart } from '../charts.js';
 import { ms } from '../data.js';
 import { CLASSES, DAY, deviceName, fromKst, kstDay, languageNames, placeName, unsigned } from '../devices.js';
@@ -221,16 +221,8 @@ async function list(page) {
     draw();
   });
   $('#every', el).addEventListener('click', () => { view.off = []; keepView(); draw(); });
-  // How much of the table is out of sight to the right
-  const edge = () => {
-    const more = wide.scrollWidth - wide.clientWidth - wide.scrollLeft > 1;
-    wide.parentElement.classList.toggle('more', more);
-    wide.classList.toggle('moved', wide.scrollLeft > 0);
-  };
-  wide.addEventListener('scroll', edge, { passive: true });
-  const size = new ResizeObserver(edge);
-  size.observe(wide);
-  page.off(() => size.disconnect());
+  const [edge, stop] = sideways(wide);
+  page.off(stop);
 
   function draw() {
     const q = f.q.toLowerCase(), age = (x) => (now - x.last) / DAY, [, counts, beside] = WHO[f.who];
