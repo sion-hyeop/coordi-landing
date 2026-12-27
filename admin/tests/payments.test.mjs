@@ -1,6 +1,6 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { memoryApi } from '../app/data.js';
+import { firestoreApi, memoryApi } from '../app/data.js';
 import { amountOf, nameOf, paymentText, paymentsIn, productOf, watchPayments } from '../app/payments.js';
 import { PREVIEW_PLAY, PREVIEW_SEED } from '../app/preview-data.js';
 import { COLUMNS, STATE, happened, lineOf, totals } from '../app/views/payments.js';
@@ -331,6 +331,30 @@ test('the records say what was paid: every charge of a history, or the record it
   const at = { toMillis: () => 5000 };
   const found = paymentsIn([record('a', [['bought', 1000], ['cancelled', 2000], ['renewed', 3000], ['refunded', 4000]]), { id: 'x', uid: 'b', at }]);
   assert.deepEqual([...found], [['a/1000', 1000], ['a/3000', 3000], ['b/5000', 5000]]);
+});
+
+test('Firestore tells of the records, and of the connection by itself; the Worker is asked as this admin', async () => {
+  const heard = [], calls = [];
+  let listen;
+  const F = { collection: (db, path) => path, onSnapshot: (...args) => { listen = args; return () => heard.push('left'); } };
+  const real = firestoreApi({ F, db: {}, auth: { currentUser: { getIdToken: async () => 'token' } } });
+  const leave = real.watchPurchases((x) => heard.push(x), () => heard.push('broke off'));
+  const [path, options, next, error] = listen;
+  assert.deepEqual([path, options], ['purchases', { includeMetadataChanges: true }]);
+  const snapshot = (fromCache, changes) => ({ docs: [{ id: 'a_pro_1', data: () => ({ uid: 'a' }) }], metadata: { fromCache }, docChanges: () => Array(changes) });
+  next(snapshot(true, 1));
+  next(snapshot(false, 0));
+  error(new Error('permission-denied'));
+  leave();
+  const docs = [{ id: 'a_pro_1', uid: 'a' }];
+  assert.deepEqual(heard, [{ docs, live: false, changed: true }, { docs, live: true, changed: false }, 'broke off', 'left']);
+
+  const { fetch } = globalThis;
+  try {
+    globalThis.fetch = async (url, init) => { calls.push([url, init.method, init.headers.authorization]); return Response.json({ ok: true, payments: [] }); };
+    assert.deepEqual(await real.listPayments(), { ok: true, payments: [] });
+  } finally { globalThis.fetch = fetch; }
+  assert.deepEqual(calls, [['https://media.coordi.dev/admin/payments', 'GET', 'Bearer token']]);
 });
 
 test('money is written in what it was paid in, and our price only where nobody knows it', () => {
