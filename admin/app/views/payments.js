@@ -61,7 +61,7 @@ export const COLUMNS = [
   { k: 'last', label: '결제한 때', cell: ({ last }) => day(last) },
   { k: 'until', label: '다음 결제 · 종료', cell: ({ p, until }) => (until ? html`${date(until)}${sub(dateIs(p))}` : NONE) },
   { k: 'state', label: '상태', cell: ({ p, state }) => badge(state, STATE[p.state]?.[1]) },
-  { k: 'count', label: '결제 횟수', cell: ({ p, count }) => html`<button type="button" class="vtoggle" aria-expanded="${open.has(p.id)}" aria-label="${num(count)}회, 있었던 일 보기">${num(count)}회</button>` },
+  { k: 'count', label: '결제 횟수', cell: ({ p, count }) => html`<button type="button" class="vtoggle" aria-expanded="${String(open.has(p.id))}" aria-label="${num(count)}회, 있었던 일 보기">${num(count)}회</button>` },
 ];
 
 const HAPPENED = {

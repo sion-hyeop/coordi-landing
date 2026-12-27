@@ -381,6 +381,7 @@ test('a line has a field for every column to sort by, and a cell or a dash', () 
     }
   }
   assert.ok(lines.some((x) => x.test) && lines.some((x) => x.u.gone), 'also of tests and of somebody who left');
+  assert.match(String(COLUMNS.at(-1).cell(lines[0])), /aria-expanded="false"/, 'a history that is closed says so');
 });
 
 test('without a column the last payment comes first, and a sum in dollars is sorted by our own price', () => {
