@@ -66,7 +66,7 @@ export const guide = (list, { values, script }) => `# 코어디 앱의 차트 �
 
 function again(readings, page) {}
 쪽을 한 번 읽을 때마다 불러요. readings[0]은 앱이 스스로 읽은 것, 맨 끝이 방금 읽은 것이에요. 돌려주는 값:
-- { scale, smooth, values }: 쪽을 한 번 더 그려서 읽고 again을 다시 불러요. 셋 다 생략할 수 있어요. scale은 1pt를 몇 픽셀로 그릴지(1~8, 생략하면 숫자 scale. 큰 쪽은 앱이 줄여서 A4는 5.3쯤까지), smooth: false는 선을 부드럽게 하지 않고 그리기(아주 가는 선용), values는 이번에만 쓸 숫자예요. 쪽마다 4번까지 더 읽을 수 있어요.
+- { scale, smooth, values }: 쪽을 한 번 더 그려서 읽고 again을 다시 불러요. 셋 다 생략할 수 있어요. scale은 1pt를 몇 픽셀로 그릴지(1~8, 생략하면 숫자 scale. 큰 쪽은 앱이 줄여서 A4는 5.3쯤까지. 3보다 작게 그리면 숫자 coarseStretch보다 길쭉한 칸의 차트는 빠져요), smooth: false는 선을 부드럽게 하지 않고 그리기(아주 가는 선용), values는 이번에만 쓸 숫자예요. 쪽마다 4번까지 더 읽을 수 있어요.
 - 정수 i: readings[i]를 써요.
 - 없음: 가장 잘 읽힌 것을 앱이 골라요. 도안에 적힌 단 번호와 맞는 단이 많은 것, 그다음에 단이 많은 것이에요. 그래서 다시 읽은 것은 더 나을 때만 쓰여요.
 
