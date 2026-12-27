@@ -12,7 +12,7 @@
   const T = {
     ko: {},
     en: {
-      pageTitle: 'My Patterns · Knitting PDFs & row tracking', brand: 'My Patterns', navWeb: 'Web app',
+      pageTitle: 'Coordi · Knitting PDFs & row tracking', brand: 'Coordi', navWeb: 'Web app',
       navLibrary: 'Library', navRecognize: 'Charts', navProgress: 'Rows', navCount: 'Counting', navInk: 'Notes',
       eyebrow: 'Knitting PDF reader',
       heroTitle: 'Pick up where<br><em>you left off</em>',

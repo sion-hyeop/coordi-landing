@@ -30,7 +30,7 @@ async function getPeople(api, force) {
   const people = d.people.map((p) => {
     const list = p.list.map((x) => ({ ...x, knitted: past(x.knitted) }));
     // The login is renewed about once an hour while the app is open, so a pattern synced since then is later news.
-    return { ...p, list, knitted: Math.max(0, ...list.map((x) => x.knitted)), last: Math.max(p.seen, p.synced), title: p.nickname || p.name || p.email || '이름 없음' };
+    return { ...p, list, knitted: Math.max(0, ...list.map((x) => x.knitted)), last: Math.max(p.seen, p.synced), title: p.name || p.nickname || p.email || '이름 없음' };
   });
   kept = { at: now, data: { ...d, people } };
   return kept.data;
@@ -125,7 +125,7 @@ async function accountList(page) {
       ${kpi('PDF 백업', bytes(sum(people, 'bytes')), '', `파일 ${num(sum(people, 'files'))}개`)}
     </div>
     <form class="filters" id="f" role="search">
-      ${search(f.q, '닉네임, UID 또는 이메일 앞 두 글자')}
+      ${search(f.q, '이름, 닉네임, UID 또는 이메일 앞 두 글자')}
       ${select('login', '로그인 방법', f.login, [['all', '전체'], ['google', 'Google'], ['apple', 'Apple'], ['kakao', '카카오']])}
       ${select('seen', '최근 접속', f.seen, [['all', '전체'], ['7', '7일 안'], ['28', '28일 안'], ['gone', '28일 넘게 없음']])}
       <button class="btn btn-primary" style="height:44px">검색</button>
@@ -137,9 +137,9 @@ async function accountList(page) {
       return people.filter((p) => (f.login === 'all' || p.logins.includes(f.login)) && (f.seen === 'all' || (f.seen === 'gone' ? p.last && age(p) >= 28 : age(p) < +f.seen))
         && (!q || `${p.nickname} ${p.name} ${p.uid}`.toLowerCase().includes(q) || p.email.toLowerCase().startsWith(q)));
     },
-    headings: [['title', '사용자'], ['', '로그인'], ['joined', '가입일'], ['last', '최근 접속'], ['patterns', '도안'], ['done', '뜬 단'], ['knitted', '마지막 뜨개'], ['bytes', 'PDF 백업'], ['tier', '이용권']],
+    headings: [['title', '이름'], ['', '로그인'], ['joined', '가입일'], ['last', '최근 접속'], ['patterns', '도안'], ['done', '뜬 단'], ['knitted', '마지막 뜨개'], ['bytes', 'PDF 백업'], ['tier', '이용권']],
     href: (p) => `#/people/a/${encodeURIComponent(p.uid)}`,
-    cells: (p) => html`<td class="l"><a class="title-cell" href="#/people/a/${encodeURIComponent(p.uid)}">${p.title}</a>${marks(p)}<span class="sub">${p.email && p.email !== p.title ? `${p.email} · ` : ''}${shortId(p.uid)}</span></td>
+    cells: (p) => html`<td class="l"><a class="title-cell" href="#/people/a/${encodeURIComponent(p.uid)}">${p.title}</a>${marks(p)}<span class="sub">${[p.nickname && `닉네임 ${p.nickname}`, p.email, shortId(p.uid)].filter((s) => s && s !== p.title).join(' · ')}</span></td>
       <td class="nowrap">${p.logins.length ? logins(p.logins) : muted('—')}</td>
       <td class="num nowrap">${date(p.joined)}</td>
       <td class="num nowrap">${since(p.last) || date(p.last)}<span class="sub">${since(p.last) ? dateTime(p.last) : ''}</span></td>
@@ -154,7 +154,7 @@ async function accountList(page) {
     none: people.length ? empty('조건에 맞는 사용자가 없어요', '', 'search') : empty('아직 로그인한 사용자가 없어요', '', 'users'),
     note: html`<p><b>최근 접속</b>은 앱이 로그인 정보를 새로 고친 시각과 도안을 동기화한 시각 가운데 늦은 쪽이에요. 앱을 켜 둔 채로는 한 시간쯤 늦게 잡힐 수 있고, 웹은 탭을 열어 두기만 해도 접속으로 잡힐 수 있어요.</p>
       <p><b>사용 시간</b>은 계정별로 기록하지 않아서 여기에는 없어요. <a href="#/people/devices">기기별</a>에서 볼 수 있어요.</p>
-      <p>이메일과 이름은 서버에서 가려서 보내요. 전체 값이 필요하면 Firebase 콘솔의 Authentication에서 UID로 찾으세요.</p>`,
+      <p><b>이름</b>은 로그인한 계정에 적힌 그대로예요. 카카오는 실명 대신 카카오 닉네임이 나와요. 이메일은 서버에서 가려서 보내요. 전체 주소가 필요하면 Firebase 콘솔의 Authentication에서 UID로 찾으세요.</p>`,
   });
 }
 const marks = (p) => html`${p.admin ? html` ${badge('관리자', 'info')}` : ''}${p.test ? html` ${badge('테스트', 'gray')}` : ''}${p.closed ? html` ${badge('정지', 'danger')}` : ''}`;
@@ -184,7 +184,7 @@ async function account({ el, ctx, on }, uid) {
       <div><dt>도안</dt><dd>${num(p.patterns)}개</dd></div><div><dt>뜬 단</dt><dd>${num(p.done)}단</dd></div>
     </dl>
     <div class="cols">
-      <section class="box"><div class="box-head"><h2>계정</h2><span class="desc">이메일과 이름은 가려서 보여요</span></div>
+      <section class="box"><div class="box-head"><h2>계정</h2><span class="desc">이메일은 가려서 보여요</span></div>
         <div class="box-body"><dl class="dl">
           <dt>로그인 방법</dt><dd>${p.logins.length ? logins(p.logins) : muted('—')}</dd>
           <dt>이메일</dt><dd>${p.email || none}</dd><dt>이름</dt><dd>${p.name || none}</dd>

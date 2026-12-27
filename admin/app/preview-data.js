@@ -108,18 +108,18 @@ const reports = [
 // 사용자별 현황 (개요), as the media Worker sends it: names and addresses arrive masked
 const people = [
   // uid, login, address, name, joined, last use, patterns as [rows, done, last row (days ago), finished], plan
-  ['u1', ['google'], 'ya***@example.com', '실**', 40, 0.1, [[120, 88, 0.2], [64, 64, 9, true], [210, 12, 15]], 'plus'],
-  ['u2', ['apple'], 'Apple 비공개 이메일', '봄*', 31, 2, [[96, 51, 2]], 'free'],
-  ['u3', ['kakao'], '', '모**', 25, 0.6, [[340, 122, 0.7], [48, 48, 12, true]], 'free'],
-  ['u4', ['google'], 'be***@example.com', '초**', 18, 5, [[80, 3, 5]], 'free'],
-  ['u5', ['google', 'apple'], 'be***@example.com', '코***', 12, 1, [[150, 77, 1.1], [90, 0, 0]], 'free'],
-  ['u6', ['google'], 'wi***@example.com', '겨***', 9, 8, [], 'free'],
-  ['u7', ['apple'], 'kn***@example.com', '니**', 6, 0.3, [[44, 20, 0.3]], 'welcome'],
-  ['u8', ['kakao'], '', '단**', 2, 1.5, [[72, 9, 1.6]], 'free'],
-  ['kakao:1000000001', ['kakao'], '', '달**', 30, 29, [[60, 4, 29]], 'free'],
-  ['pV3qSampleAccountA', ['google'], 'da***@example.com', 'D*** K**', 22, 3, [[132, 60, 3.2], [132, 132, 10, true]], 'free'],
+  ['u1', ['google'], 'ya***@example.com', '김실타래', 40, 0.1, [[120, 88, 0.2], [64, 64, 9, true], [210, 12, 15]], 'plus'],
+  ['u2', ['apple'], 'Apple 비공개 이메일', '이봄봄', 31, 2, [[96, 51, 2]], 'free'],
+  ['u3', ['kakao'], '', '모자뜨는날', 25, 0.6, [[340, 122, 0.7], [48, 48, 12, true]], 'free'],
+  ['u4', ['google'], 'be***@example.com', '박초보', 18, 5, [[80, 3, 5]], 'free'],
+  ['u5', ['google', 'apple'], 'be***@example.com', '최코바늘', 12, 1, [[150, 77, 1.1], [90, 0, 0]], 'free'],
+  ['u6', ['google'], 'wi***@example.com', '정겨울', 9, 8, [], 'free'],
+  ['u7', ['apple'], 'kn***@example.com', '한니트', 6, 0.3, [[44, 20, 0.3]], 'welcome'],
+  ['u8', ['kakao'], '', '단추두개', 2, 1.5, [[72, 9, 1.6]], 'free'],
+  ['kakao:1000000001', ['kakao'], '', '달팽이', 30, 29, [[60, 4, 29]], 'free'],
+  ['pV3qSampleAccountA', ['google'], 'da***@example.com', 'Dana Knit', 22, 3, [[132, 60, 3.2], [132, 132, 10, true]], 'free'],
   ['pV3qSampleAccountB', ['apple'], 'Apple 비공개 이메일', '', 14, 14, [], 'free'],
-  ['pV3qSampleAccountC', ['google'], 'ad***@example.com', '운**', 45, 0.05, [[30, 30, 1, true]], 'free', { admin: true }],
+  ['pV3qSampleAccountC', ['google'], 'ad***@example.com', '운영자', 45, 0.05, [[30, 30, 1, true]], 'free', { admin: true }],
 ].map(([uid, logins, email, name, joined, seen, rows, tier, more]) => {
   const list = rows.map(([r, done, days, finished]) => ({ rows: r, done, knitted: days ? t(days) : 0, finished: !!finished })), sum = (k) => list.reduce((s, x) => s + Number(x[k]), 0);
   const last = Math.max(0, ...list.map((x) => x.knitted)), profile = profiles.find((p) => p.id === uid);
