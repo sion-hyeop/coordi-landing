@@ -172,7 +172,7 @@
     for (const r of doneSet) { const b = ch.rowBox(r); ch.add(ch.fills, 'rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: 'var(--hl)', opacity: 0.62 }); }
     if (next != null && next < ch.rows) {
       const b = ch.rowBox(next);
-      ch.add(ch.over, 'rect', { x: b.x - 1, y: b.y - 1, width: b.w + 2, height: b.h + 2, rx: 2, fill: 'rgba(226,103,60,.12)', stroke: 'var(--accent)', 'stroke-width': 2 });
+      ch.add(ch.over, 'rect', { x: b.x - 1, y: b.y - 1, width: b.w + 2, height: b.h + 2, rx: 2, fill: 'rgba(255,90,31,.1)', stroke: 'var(--accent)', 'stroke-width': 2 });
     }
   }
   const stsDone = (ch, set) => [...set].reduce((s, r) => s + ch.sts(r), 0);
@@ -246,7 +246,7 @@
       // rows outlined one by one from the bottom, numbers counting up
       for (let r = 0; r < ch.rows && alive(); r++) {
         const b = ch.rowBox(r);
-        ch.add(ch.over, 'rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: 'rgba(226,103,60,.08)', stroke: 'var(--accent)', 'stroke-width': 1.2 });
+        ch.add(ch.over, 'rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: 'rgba(255,90,31,.06)', stroke: 'var(--accent)', 'stroke-width': 1.2 });
         rowsEl.textContent = r + 1;
         colsEl.textContent = Math.max(+colsEl.textContent || 0, ch.sts(r));
         stsEl.textContent = fmt(Array.from({ length: r + 1 }, (_, i) => ch.sts(i)).reduce((x, y) => x + y, 0));
@@ -331,7 +331,7 @@
       const tx = ch.add(ch.fills, 'text', { x: x + ch.cell / 2, y: y + ch.cell * 0.72, 'text-anchor': 'middle', 'font-size': n > 9 ? 8.5 : 10, 'font-weight': 700, fill: 'var(--count-deep)' });
       tx.textContent = n;
     }
-    const finger = () => ch.add(ch.over, 'circle', { r: 9, fill: 'rgba(43,38,32,.18)', stroke: 'rgba(43,38,32,.35)', 'stroke-width': 1.5 });
+    const finger = () => ch.add(ch.over, 'circle', { r: 9, fill: 'rgba(17,17,17,.18)', stroke: 'rgba(17,17,17,.35)', 'stroke-width': 1.5 });
     if (reduce) {
       for (let i = 0; i < 12; i++) cellMark(4 + i, 5, i + 1);
       listeners.push(() => {
@@ -371,8 +371,8 @@
     svg.innerHTML = `
       <rect x="0" y="0" width="360" height="240" rx="12" fill="#fff"/>
       <g id="inkHl"></g>
-      <text id="inkPrint" x="24" y="56" font-size="17" font-weight="600" fill="#2B2620"></text>
-      <g fill="#E7E0D6"><rect x="24" y="76" width="250" height="7" rx="3.5"/><rect x="24" y="92" width="190" height="7" rx="3.5"/></g>
+      <text id="inkPrint" x="24" y="56" font-size="17" font-weight="600" fill="#111111"></text>
+      <g fill="#E5E5E5"><rect x="24" y="76" width="250" height="7" rx="3.5"/><rect x="24" y="92" width="190" height="7" rx="3.5"/></g>
       <g id="inkGrid"></g>
       <path id="inkPen" fill="none" stroke="#2f6fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
       <circle id="inkHold" r="0" fill="none" stroke="#2f6fd0" stroke-width="2" opacity="0"/>

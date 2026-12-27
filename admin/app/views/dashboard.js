@@ -122,7 +122,7 @@ export function render(el, _params, ctx) {
       <div class="box-head"><h2 id="whyT">멈춘 곳과 이유</h2><span class="desc">일어난 횟수 (28일)</span><div class="right">${tag}</div></div>
       <div class="box-body stack">
         <div class="cols">
-          ${part('구독 안내를 연 곳', 'paywall_open', sourcesOf(d, 'paywall_open'), '28일 안에 연 기록이 없어요')}
+          ${part('구독 안내를 연 곳', 'paywall_open', sourcesOf(d, 'paywall_open'), '아직 어디서 열었는지 기록된 것이 없어요')}
           ${part('도안을 넣은 방법', 'pattern_add', sourcesOf(d, 'pattern_add'), '28일 안에 넣은 도안이 없어요')}
         </div>
         ${reasons}
@@ -130,7 +130,7 @@ export function render(el, _params, ctx) {
           <p>GA 관리 → 데이터 표시 → 맞춤 정의 → 맞춤 측정기준 만들기 → 범위 "이벤트"로 아래 매개변수를 등록하면, 그 뒤에 들어온 기록부터 보여요.</p>
           <ul>${CUSTOM_DIMENSIONS.filter(([p]) => p === 'plan' || p === 'reason').map(([p, where]) => html`<li><code>${p}</code> — ${where}</li>`)}</ul></div>` : ''}
       </div>
-      <div class="box-foot">멈춘 이유와 되지 않은 일은 앱 1.4.3부터 기록돼요. 누가 결제했는지는 GA에 남지 않아요.</div></section>`;
+      <div class="box-foot">구독 안내를 연 곳, 멈춘 이유, 되지 않은 일은 앱 1.4.3부터 기록돼요. 누가 결제했는지는 GA에 남지 않아요.</div></section>`;
   }
 
   function draw() {
