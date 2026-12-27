@@ -16,6 +16,7 @@ import * as promos from './views/promos.js';
 import * as notices from './views/notices.js';
 import * as payments from './views/payments.js';
 import * as settlements from './views/settlements.js';
+import * as recognition from './views/recognition.js';
 import * as resources from './views/resources.js';
 import * as plans from './views/plans.js';
 
@@ -40,6 +41,7 @@ const MENU = [
     { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, count: true, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
   { group: '개발 · 기록', id: 'records', items: [
+    { key: 'recognition', label: '도안 인식', icon: 'scan', view: recognition, desc: '도안에서 차트를 찾는 방법을 앱 업데이트 없이 바꿔요. 올리기 전에 PDF로 시험해 볼 수 있어요.' },
     { key: 'resources', label: '리소스 사용량', icon: 'gauge', view: resources, desc: 'Firebase·Cloudflare·GA 무료 한도를 오늘 얼마나 썼는지 개발자용으로 모아 봐요.' },
     { key: 'designs', label: '디자인 시안', icon: 'phone', view: designs, desc: '앱 화면 디자인 시안을 비교해요.' },
     { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
