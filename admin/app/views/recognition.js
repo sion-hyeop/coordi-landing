@@ -246,7 +246,11 @@ export function render(el, params, ctx) {
   }
   function keep() { kept = differs() || unfit() || draft.note ? store.set(draft) : (store.clear(), true); }
   function edited() { keep(); drawState(); }
-  function check() { wrong = engine.check({ values: {}, script: draft.script }); }
+  function check() {
+    wrong = engine.check({ values: {}, script: draft.script });
+    const mark = wrong ? draft.script.split('\n').findIndex((x) => x.startsWith('```')) : -1; // what an AI puts around code gets copied with it
+    if (mark >= 0) wrong = { line: mark + 1, message: '``` 줄은 코드가 아니에요. 지워 주세요.' };
+  }
   function reset(names) {
     names.forEach((name) => { delete draft.numbers[name]; });
     list.forEach((v) => { if (names.includes(v.name)) q(`#n-${v.name}`).value = v.initial; });
