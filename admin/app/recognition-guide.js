@@ -82,7 +82,7 @@ let const var, function과 화살표 함수, if else, for (;;), for … of, whil
 - 배열: length push pop shift unshift slice splice concat indexOf includes map filter forEach some every find findIndex reduce sort reverse join
 - 글: length slice trim split includes startsWith endsWith indexOf toLowerCase replace(처음 하나만) charCodeAt
 
-없는 것: new, class, this, 정규식, try, throw, ...펼치기, 구조 분해, Object, JSON, Infinity, Math.PI, 날짜, 무작위, 인터넷. 쪽 사이에 기억되는 값도 없어요.
+없는 것: new, class, this, switch, do, try, throw, typeof, in, ?., 정규식, ...펼치기, 구조 분해, 매개변수의 기본값, { [이름]: 값 }, 비트 연산, Object, JSON, Infinity, Math.PI, 날짜, 무작위, 인터넷. 쪽 사이에 기억되는 값도 없어요.
 
 ## 한도와 오류
 

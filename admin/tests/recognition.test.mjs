@@ -219,3 +219,15 @@ test('the reference has every number, both functions and the rules of the editor
   assert.ok(guide(engine.values, NOTHING).includes('바꾼 숫자: 없음\n규칙 코드: 없음\n'));
   for (const r of Object.values(PREVIEW_SEED.config)) assert.equal(engine.check(rules(r.values, r.script)), null, `the preview's ${r.rev}`);
 });
+
+test('the engine says in which line it cannot follow, and that a number is out of range', { skip }, () => {
+  const old = 'this file is older than the language of the rules: build it again (core-d, mobile/tool/recognition/build.sh)';
+  // what the reference says is not there, and what people and assistants write all the same
+  for (const code of ['new Map()', 'found?.length', 'switch (1) {}', 'typeof 1', '/a/', '[...[1]]', 'Object.keys({})', 'JSON', 'Infinity', 'Math.PI', '1 | 2', 'try {} catch (e) {}', '({ [1]: 2 })', '((a = 1) => a)()']) {
+    const wrong = engine.check(rules({}, `const found = [];\n${code};`));
+    assert.ok(wrong, `${code}: ${old}`);
+    assert.equal(wrong.line, 2, code);
+    assert.match(wrong.message, /[가-힣]/, code);
+  }
+  assert.ok(engine.check(rules({ lineContrast: 1000 })));
+});
