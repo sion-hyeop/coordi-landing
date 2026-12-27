@@ -237,4 +237,5 @@ test('the engine says in which line it cannot follow, and that a number is out o
     assert.match(wrong.message, /[가-힣]/, code);
   }
   assert.ok(engine.check(rules({ lineContrast: 1000 })));
+  assert.deepEqual(['', '\n'].map((more) => !!engine.check(rules({}, '/'.repeat(20000) + more))), [false, true], 'the page shows this limit: MAX_SCRIPT');
 });

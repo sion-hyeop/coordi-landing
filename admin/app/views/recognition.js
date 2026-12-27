@@ -107,7 +107,7 @@ export function render(el, params, ctx) {
   let wrong = null, checking = 0; // what the engine says about the script
   let files = [], from = '', trial = null, shown = 0, large = null, saving = false; // shown: how many pages of the trial are drawn
   const q = (s) => $(s, el);
-  const now = () => ({ ...NOTHING, ...live }), rev = () => live?.rev || 0, rules = () => rulesOf(draft, list);
+  const now = () => ({ values: live?.values || {}, script: live?.script || '' }), rev = () => live?.rev || 0, rules = () => rulesOf(draft, list);
   const differs = () => keyOf(rules()) !== keyOf(now());
 
   el.innerHTML = loading().s;
@@ -246,7 +246,7 @@ export function render(el, params, ctx) {
   }
   function keep() { kept = differs() || unfit() || draft.note ? store.set(draft) : (store.clear(), true); }
   function edited() { keep(); drawState(); }
-  function check() { wrong = draft.script.length > MAX_SCRIPT ? { message: `${num(MAX_SCRIPT)}자까지 쓸 수 있어요.`, line: null } : engine.check({ values: {}, script: draft.script }); }
+  function check() { wrong = engine.check({ values: {}, script: draft.script }); }
   function reset(names) {
     names.forEach((name) => { delete draft.numbers[name]; });
     list.forEach((v) => { if (names.includes(v.name)) q(`#n-${v.name}`).value = v.initial; });
