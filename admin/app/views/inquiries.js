@@ -11,8 +11,11 @@ let tab = 'all';
 let query = '';
 
 // drawShot() fills them: they keep their place while the pictures are on their way
-const shots = (pics) => (pics.length ? html`<div class="shots ${pics.length > 1 ? 'many' : ''}">${pics.map((p, i) => html`<button
-  type="button" class="shot" data-key="${p.key}" data-name="${pics.length > 1 ? `사진 ${pics.length}장 중 ${i + 1}번째` : '사진'}" style="--r:${p.ratio}"></button>`)}</div>` : '');
+const coming = (name) => html`<span class="spinner"></span><span class="sr-only">${name} 불러오는 중</span>`;
+const shots = (pics) => (pics.length ? html`<div class="shots ${pics.length > 1 ? 'many' : ''}">${pics.map((p, i) => {
+  const name = pics.length > 1 ? `사진 ${pics.length}장 중 ${i + 1}번째` : '사진';
+  return html`<button type="button" class="shot" data-key="${p.key}" data-name="${name}" style="--r:${p.ratio}">${coming(name)}</button>`;
+})}</div>` : '');
 
 /** One picture in the whole window. A click shows it in its own size: the text of a long screenshot is
     too small when all of it is to be seen. */
@@ -116,7 +119,12 @@ export function render(el, params, ctx) {
     });
 
     const photos = photoStore(ctx.api.inquiryPhoto, (key) => $$('.shot', m).filter((b) => b.dataset.key === key).forEach(drawShot));
-    offThread.push(() => { photos.close(); large?.close(); });
+    // a long conversation opens at its end: a picture is asked for when its place comes near
+    const near = new IntersectionObserver((places) => places.filter((p) => p.isIntersecting).forEach((p) => {
+      near.unobserve(p.target);
+      drawShot(p.target);
+    }), { root: m, rootMargin: '600px 0px' });
+    offThread.push(() => { near.disconnect(); photos.close(); large?.close(); });
     m.addEventListener('click', (e) => {
       const b = e.target.closest('.shot');
       if (!b) return;
@@ -128,8 +136,7 @@ export function render(el, params, ctx) {
       const { name, key } = b.dataset, { url, err } = photos.get(key);
       b.title = err ? err.message || err.code || '' : '';
       b.innerHTML = (url ? html`<img src="${url}" alt="${name} 크게 보기">`
-        : err ? html`<span>불러오지 못했어요</span><b>다시 시도</b>`
-          : html`<span class="spinner"></span><span class="sr-only">${name} 불러오는 중</span>`).s;
+        : err ? html`<span>불러오지 못했어요</span><b>다시 시도</b>` : coming(name)).s;
     }
 
     const myId = selected;
@@ -171,8 +178,9 @@ export function render(el, params, ctx) {
         return sep + html`<div class="msg ${x.from === 'admin' ? 'admin' : 'user'}"><div class="bubble">${shots(pics)}${x.text || !pics.length ? html`<p>${x.text || '(내용 없음)'}</p>` : ''}</div>
           <span class="meta">${x.from === 'admin' ? '관리자' : (inq && inq.name) || '사용자'} · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}</span></div>`.s;
       }).join('') : html`<p class="muted small" style="text-align:center">메시지가 없어요</p>`.s;
-      $$('.shot', m).forEach(drawShot);
       m.scrollTop = m.scrollHeight;
+      near.disconnect(); // from the places that are gone
+      $$('.shot', m).forEach((b) => (photos.has(b.dataset.key) ? drawShot(b) : near.observe(b)));
     }
   }
 

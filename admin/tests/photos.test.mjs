@@ -31,9 +31,10 @@ test('a file is fetched once, again when it failed, and let go of in the end', a
   const asked = [], answers = [], seen = [];
   const store = photoStore((k) => { asked.push(k); return new Promise((resolve, reject) => answers.push({ resolve, reject })); }, (k) => seen.push(k));
   const jpeg = new Blob(['x'], { type: 'image/jpeg' });
+  assert.equal(store.has('a'), false); // which does not ask for it
   assert.deepEqual(store.get('a'), {});
   assert.deepEqual(store.get('a'), {});
-  assert.deepEqual(asked, ['a']);
+  assert.deepEqual([store.has('a'), asked], [true, ['a']]);
   answers[0].reject(new Error('404'));
   await tick();
   assert.equal(store.get('a').err.message, '404');

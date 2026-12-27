@@ -30,6 +30,7 @@ export function photoStore(load, changed) {
     changed(key);
   }
   return {
+    has: (key) => files.has(key),
     get(key) { if (!files.has(key)) ask(key); return files.get(key); },
     again(key) { ask(key); changed(key); },
     /** Lets go of all of them, also of those still on their way. */
