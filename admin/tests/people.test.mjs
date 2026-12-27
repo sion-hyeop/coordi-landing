@@ -182,4 +182,6 @@ test('the time of an account is not added up with that of its devices', () => {
   assert.ok(rows.some((x) => x.g && x.seconds) && rows.some((x) => x.p && x.seconds));
   assert.ok(summed(rows, time, 'google', PREVIEW_SEEN.seenFrom).every((x) => x.p));
   assert.equal(summed(rows, time, 'google', undefined), rows, 'as long as no account has any');
+  const all = summed(devices, time, 'devices', PREVIEW_SEEN.seenFrom);
+  assert.ok(all.some(WHO.signed[1]) && all.some(WHO.guest[1]), 'the notice sends there for the sum of everybody');
 });
