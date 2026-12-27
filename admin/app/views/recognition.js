@@ -192,7 +192,7 @@ export function render(el, params, ctx) {
         <div id="recChanges"></div>
         <label class="field"><span class="field-label">메모</span><input class="input" id="recNote" maxlength="200" placeholder="무엇을 왜 바꿨는지 적어 두면 나중에 찾기 쉬워요" aria-describedby="recNoteHelp"></label>
         <p class="rec-under" id="recNoteHelp">메모와 규칙 코드는 누구나 읽을 수 있는 곳에 저장돼요. 이름, 이메일, 파일 이름처럼 누군가를 알 수 있는 것은 적지 마세요.</p>
-        <label class="rec-check"><input type="checkbox" id="recReread"><span><b>이미 저장된 도안도 다음에 열 때 다시 읽기</b><br>도안마다 몇 초씩 걸려요. 체크한 단, 필기, 직접 고친 차트는 그대로 있어요. 끄면 새로 읽는 도안부터 써요.</span></label>
+        <label class="rec-check"><input type="checkbox" id="recReread"><span><b>이미 저장된 도안도 다음에 열 때 다시 읽기</b><br>도안마다 몇 초씩 걸려요. 체크한 단, 필기, 직접 고친 차트는 그대로 있어요. 끄면 새로 읽는 도안부터 써요. 단 번호가 바뀌는 규칙이면, 1.4.2까지의 앱을 함께 쓰는 사람은 그 앱에서 체크가 다른 단에 보여요.</span></label>
         <div id="recSaid" role="alert"></div>
         <div class="btn-row"><button type="button" class="btn btn-primary" id="recPut" aria-describedby="recWhy">앱에 올리기</button><span id="recWhy"></span>
           ${ctx.preview ? raw('<button type="button" class="btn btn-text" id="recOther">미리보기: 다른 관리자가 올린 척하기</button>') : ''}</div></div></section>
