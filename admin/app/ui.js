@@ -19,6 +19,8 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // ---------- formatting ----------
 export const num = (n) => (Number(n) || 0).toLocaleString('ko-KR');
 export const won = (n) => `${num(n)}원`;
+/** In the money it was paid in: 2,900원, US$1.99. */
+export const money = (n, currency) => (currency === 'KRW' ? won(n) : new Intl.NumberFormat('ko-KR', { style: 'currency', currency }).format(n));
 const pad = (n) => String(n).padStart(2, '0');
 export function date(v) {
   const t = ms(v); if (!t) return '—';
@@ -70,13 +72,14 @@ export const postBadge = (p) => (p.hidden ? badge('숨김', 'danger') : badge('�
 export const roleBadge = (r) => badge(ROLE[r] || '미등록', r === 'creator' ? 'info' : 'gray');
 
 // ---------- feedback ----------
-export function toast(msg, tone = 'ok') {
+/** [stay]: how long, in ms. What nobody has asked for needs longer to be noticed than the answer to a click. */
+export function toast(msg, tone = 'ok', stay = 2600) {
   let box = $('#toasts');
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
   const el = document.createElement('div');
   el.className = `toast toast-${tone}`; el.textContent = msg; box.appendChild(el);
-  setTimeout(() => el.classList.add('out'), 2600);
-  setTimeout(() => el.remove(), 3000);
+  setTimeout(() => el.classList.add('out'), stay);
+  setTimeout(() => el.remove(), stay + 400);
 }
 
 // Confirm dialog. With `input`, resolves to the typed text (or null when cancelled).
@@ -170,6 +173,7 @@ export function bindSort(table, state, onChange) {
 export const ICONS = {
   gauge: '<svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg>',
   won: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 9l1.7 6L12 10l2.3 5L16 9M7.5 11.5h9M7.5 13.5h9"/></svg>',
+  card: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>',
   tag: '<svg viewBox="0 0 24 24"><path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   inbox: '<svg viewBox="0 0 24 24"><path d="M4 13h4l1.5 2.5h5L16 13h4M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>',

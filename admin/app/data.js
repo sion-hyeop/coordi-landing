@@ -106,6 +106,8 @@ export function firestoreApi({ F, db, auth }) {
     },
     /** 사용자별 현황 (개요): one entry per account; the media Worker masks names and addresses. */
     async listPeople() { return (await media('GET', '/admin/people')).json(); },
+    /** 결제 현황: everything that was paid, by whom and how it stands, as the media Worker puts it together. */
+    async listPayments() { return (await media('GET', '/admin/payments')).json(); },
     /** What one account bought and asked. */
     async recordsOf(uid) {
       const [purchases, inquiries] = await Promise.all([whereEq('purchases', 'uid', uid), whereEq('inquiries', 'uid', uid)]);
@@ -178,6 +180,12 @@ export function firestoreApi({ F, db, auth }) {
     watchInquiries(cb, onErr) {
       return onSnapshot(collection(db, 'inquiries'), (s) => cb(s.docs.map(withId).sort(byTimeDesc('updatedAt'))), onErr);
     },
+    /** The records of what was paid. Their metadata tells whether the connection stands (live), so it is listened to as
+     *  well; when nothing but that is new, no record has changed. */
+    watchPurchases(cb, onErr) {
+      return onSnapshot(collection(db, 'purchases'), { includeMetadataChanges: true },
+        (s) => cb({ docs: s.docs.map(withId), live: !s.metadata.fromCache, changed: s.docChanges().length > 0 }), onErr);
+    },
     watchInquiry(id, cb, onErr) {
       return onSnapshot(doc(db, 'inquiries', id), (s) => cb(s.exists() ? withId(s) : null), onErr);
     },
@@ -198,7 +206,8 @@ export function firestoreApi({ F, db, auth }) {
 }
 
 // ---------- preview backend (localhost only) ----------
-export function memoryApi(seed) {
+/** [play]: what goes on in the preview while it is looked at (preview-data.js). */
+export function memoryApi(seed, play) {
   const db = structuredClone(seed);
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => f());
@@ -223,6 +232,8 @@ export function memoryApi(seed) {
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
     listPeople: () => later({ ok: true, at: now(), accounts: 'ok', partial: false, people: structuredClone(db.people) }),
+    listPayments: () => later(structuredClone(play.payments(db))),
+    pretendPayment: () => { play.pay(db); emit(); },
     recordsOf: (uid) => later({ purchases: db.purchases.filter((x) => x.uid === uid).sort(byTimeDesc('at')), inquiries: db.inquiries.filter((x) => x.uid === uid).sort(byTimeDesc('updatedAt')) }),
     listChangelog: () => later([...(db.changelog || [])].sort(byTimeDesc('at'))),
     getUsage: () => {
@@ -269,6 +280,10 @@ export function memoryApi(seed) {
     setProfileTest: (uid, test) => { const p = db.profiles.find((x) => x.id === uid); if (p) p.test = test; return later(); },
     getPrivate: (uid) => later(db.privateInfo[uid] || null),
     watchInquiries: (cb) => watch(() => cb([...db.inquiries].sort(byTimeDesc('updatedAt')).map((x) => ({ ...x })))),
+    watchPurchases: (cb) => {
+      let before;
+      return watch(() => { const is = JSON.stringify(db.purchases), changed = is !== before; before = is; cb({ docs: structuredClone(db.purchases), live: true, changed }); });
+    },
     watchInquiry: (id, cb) => watch(() => { const x = db.inquiries.find((q) => q.id === id); cb(x ? { ...x } : null); }),
     watchMessages: (id, cb) => watch(() => cb([...(db.messages[id] || [])])),
     replyInquiry: (id, text, adminUid) => {

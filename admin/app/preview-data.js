@@ -53,7 +53,63 @@ const purchases = [
   { id: 'u5_p3', uid: 'u5', kind: 'pattern', postId: 'p3', creatorUid: 'u1', title: '브이넥 조끼', price: 9000, method: 'test', at: t(2) },
   { id: 'b1', uid: 'u3', kind: 'buttons', title: '버튼 30개', buttons: 30, price: 3300, method: 'test', at: t(6) },
   { id: 'b2', uid: 'u8', kind: 'buttons', title: '버튼 10개', buttons: 10, price: 1100, method: 'test', at: t(1) },
+  { id: 'u8_p2', uid: 'u8', kind: 'pattern', postId: 'p2', creatorUid: 'u2', title: '눈꽃 비니', price: 4000, method: 'store', platform: 'android', productId: 'coordi_pattern_4000', orderId: 'GPA.0000-0000-0000-00008', amount: 4000, currency: 'KRW', test: false, at: t(1, 4) },
 ];
+
+// 결제 현황: subscriptions as the media Worker keeps them (core-d: src/purchase-log.js), with what happened to them
+const PRO = { monthly: ['월 구독', 2900, 30], yearly: ['1년 구독', 14900, 365] };
+const planOf = (r) => (r.kind === 'subscription' ? r.productId.replace('coordi_pro_', '') : null);
+function happen(r, kind, at) {
+  const n = Object.keys(r.log).length, was = r.state, charge = kind === 'bought' || kind === 'renewed', over = kind === 'refunded' || kind === 'expired';
+  const until = charge ? at + PRO[planOf(r)][2] * DAY : over ? at : kind === 'grace' ? was.until + 7 * DAY : was.until;
+  if (charge) r.orderId = r.platform === 'ios' ? `2000000000000${r.serial}${n}` : `GPA.0000-0000-0000-000${r.serial}${n ? `..${n - 1}` : ''}`;
+  const money = charge || kind === 'refunded' ? { amount: r.amount, currency: r.currency, orderId: r.orderId } : {};
+  r.log[`${kind}-${at}`] = { kind, at, noted: at, until, ...money, ...(charge ? { productId: r.productId, sure: true } : {}) };
+  r.state = { productId: r.productId, active: !over, until, renews: kind !== 'cancelled' && (charge || was.renews), held: kind === 'grace' ? kind : '', ended: over ? kind : '', asked: at };
+  return r;
+}
+let serial = 10;
+function subscription(uid, platform, plan, events, amount = PRO[plan][1], currency = 'KRW') {
+  const [title, price] = PRO[plan];
+  const r = { id: `${uid}_pro_${++serial}`, serial, uid, kind: 'subscription', title: `도안 보관함 · ${title}`, price, productId: `coordi_pro_${plan}`, method: 'store', platform, amount, currency, test: false, at: events[0][1], log: {} };
+  return events.reduce((x, [kind, at]) => happen(x, kind, at), r);
+}
+const beforeHistories = { kind: 'subscription', title: '도안 보관함 · 월 구독', price: 2900, productId: 'coordi_pro_monthly', method: 'store' };
+purchases.push(
+  subscription('u1', 'android', 'monthly', [['bought', t(66)], ['renewed', t(36)], ['renewed', t(6)]]),
+  subscription('u2', 'ios', 'yearly', [['bought', t(20, 3)]]),
+  subscription('u3', 'ios', 'monthly', [['bought', t(25, 7)], ['cancelled', t(3)]]),
+  subscription('u4', 'android', 'monthly', [['bought', t(32)], ['grace', t(2)]]),
+  subscription('u5', 'android', 'monthly', [['bought', t(38)], ['renewed', t(8)], ['refunded', t(5)]]),
+  subscription('pV3qSampleAccountA', 'ios', 'monthly', [['bought', t(41)], ['renewed', t(11)]], 1.99, 'USD'),
+  subscription('sampleDeletedAccount', 'ios', 'monthly', [['bought', t(90)], ['renewed', t(60)], ['cancelled', t(50)], ['expired', t(30)]]),
+  { ...subscription('pV3qSampleAccountC', 'android', 'yearly', [['bought', t(4)]]), test: true },
+  { id: 'u7_pro_web_1', uid: 'u7', ...beforeHistories, title: '도안 보관함 1개월 이용권', method: 'web', platform: 'web', orderId: 'pro_sample_1', at: t(12) },
+  { id: 'pV3qSampleAccountB_pro_1', uid: 'pV3qSampleAccountB', ...beforeHistories, platform: 'ios', at: t(13, 9) },
+  { id: 'kakao:1000000001_pro_1', uid: 'kakao:1000000001', ...beforeHistories, platform: 'android', at: t(61) },
+);
+
+/** What the Worker makes of the records (core-d: src/payments.js): an entry for each, and whose they are. */
+function payments({ purchases: records, people: users, profiles: known }) {
+  const now = Date.now();
+  const list = records.map((r) => {
+    const plan = planOf(r), over = plan ? r.at + PRO[plan][2] * DAY : 0, s = r.state || { active: over > now, renews: true, until: over, ended: 'expired' };
+    const paid = r.method === 'web' ? { amount: r.price, currency: 'KRW' } : r.amount ? { amount: r.amount, currency: r.currency } : {};
+    const log = r.log ? Object.values(r.log).sort((a, b) => a.at - b.at) : [{ kind: 'bought', at: r.at, noted: r.at, productId: r.productId || null, orderId: r.orderId || null, ...paid }];
+    const charges = log.filter((e) => e.kind === 'bought' || e.kind === 'renewed'), last = charges.at(-1);
+    return {
+      id: r.id, uid: r.uid, kind: r.kind, title: r.title, productId: r.productId || null, plan, store: r.method === 'store' ? r.platform : r.method, test: r.method === 'test' || r.test === true,
+      at: last.at, amount: last.amount ?? null, currency: last.currency ?? null, price: r.price, orderId: last.orderId ?? null, count: charges.length,
+      state: !plan ? 'done' : s.held || (!s.active ? s.ended : s.renews ? 'active' : 'cancelled'), until: plan ? s.until : 0, log,
+    };
+  });
+  const who = (uid) => {
+    const u = users?.find((x) => x.uid === uid), p = known.find((x) => x.id === uid);
+    return { logins: u?.logins || [], email: u?.email || '', name: u?.name || '', admin: !!u?.admin, closed: !!u?.closed, nickname: p?.nickname || '', test: p?.test === true, gone: !u };
+  };
+  return { ok: true, at: now, accounts: 'ok', partial: false, people: Object.fromEntries(records.map((r) => [r.uid, who(r.uid)])), payments: list.sort((a, b) => b.at - a.at) };
+}
+const running = payments({ purchases, profiles }).payments.filter((p) => p.plan && ['active', 'cancelled', 'grace'].includes(p.state));
 
 const privateInfo = {
   u1: { email: '(미리보기 · 로그인 이메일)', contactEmail: '(미리보기 · 연락용 이메일)', sellerType: 'business', businessName: '실타래공방', marketingOptIn: true },
@@ -108,7 +164,7 @@ const reports = [
 // 사용자별 현황 (개요), as the media Worker sends it: names and addresses arrive masked
 const people = [
   // uid, login, address, name, joined, last use, patterns as [rows, done, last row (days ago), finished], plan
-  ['u1', ['google'], 'ya***@example.com', '김실타래', 40, 0.1, [[120, 88, 0.2], [64, 64, 9, true], [210, 12, 15]], 'plus'],
+  ['u1', ['google'], 'ya***@example.com', '김실타래', 40, 0.1, [[120, 88, 0.2], [64, 64, 9, true], [210, 12, 15]], 'free'],
   ['u2', ['apple'], 'Apple 비공개 이메일', '이봄봄', 31, 2, [[96, 51, 2]], 'free'],
   ['u3', ['kakao'], '', '모자뜨는날', 25, 0.6, [[340, 122, 0.7], [48, 48, 12, true]], 'free'],
   ['u4', ['google'], 'be***@example.com', '박초보', 18, 5, [[80, 3, 5]], 'free'],
@@ -122,10 +178,20 @@ const people = [
   ['pV3qSampleAccountC', ['google'], 'ad***@example.com', '운영자', 45, 0.05, [[30, 30, 1, true]], 'free', { admin: true }],
 ].map(([uid, logins, email, name, joined, seen, rows, tier, more]) => {
   const list = rows.map(([r, done, days, finished]) => ({ rows: r, done, knitted: days ? t(days) : 0, finished: !!finished })), sum = (k) => list.reduce((s, x) => s + Number(x[k]), 0);
-  const last = Math.max(0, ...list.map((x) => x.knitted)), profile = profiles.find((p) => p.id === uid);
+  const last = Math.max(0, ...list.map((x) => x.knitted)), profile = profiles.find((p) => p.id === uid), pro = running.find((p) => p.uid === uid);
   return { uid, logins, email, name, nickname: profile?.nickname || '', role: profile?.role || '', admin: false, test: false, closed: !!profile?.suspended,
     joined: t(joined), signedIn: t(joined / 2), seen: t(seen), patterns: list.length, finished: sum('finished'), rows: sum('rows'), done: sum('done'), knitted: last, synced: last, list,
-    files: list.length, bytes: list.length * 3_400_000, tier, until: tier === 'free' ? 0 : t(-20), term: tier === 'plus' ? 'monthly' : null, ...more };
+    files: list.length, bytes: list.length * 3_400_000, tier, until: tier === 'free' ? 0 : t(-20), term: null, ...(pro ? { tier: 'plus', until: pro.until, term: pro.plan } : {}), ...more };
 });
 
 export const PREVIEW_SEED = { people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages };
+
+// What happens while the preview is open, each time it is asked for: somebody subscribes, a month is renewed, a renewal
+// is switched off
+const NEXT = [
+  (records, at) => records.push(subscription('u6', 'ios', 'monthly', [['bought', at]])),
+  (records, at) => happen(records.find((r) => r.uid === 'u1' && r.log), 'renewed', at),
+  (records, at) => happen(records.find((r) => r.uid === 'u2' && r.log), 'cancelled', at),
+];
+let turn = 0;
+export const PREVIEW_PLAY = { payments, pay: (db) => { NEXT[turn++ % NEXT.length](db.purchases, Date.now()); } };
