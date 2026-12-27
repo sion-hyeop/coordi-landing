@@ -247,6 +247,32 @@ export function loadEngine() {
   }).catch((e) => { engine = null; throw e; });
   return engine;
 }
+/** The engine's open() in a worker, for one trial: reading a page is half a second of computing, and a script can add seconds.
+ *  [end] stops it at once, whatever it is doing. */
+export function engineAside() {
+  const worker = new Worker(here('app/recognition-worker.js'), { name: DETECT_DOC }), waiting = new Map();
+  let last = 0, ready = false, over = '';
+  const finish = (why) => { over = why; worker.terminate(); waiting.forEach(({ reject }) => reject(new Error(why))); waiting.clear(); };
+  const ask = (call, doc, args, give = []) => new Promise((resolve, reject) => {
+    if (over) { reject(new Error(over)); return; }
+    waiting.set(++last, { resolve, reject });
+    worker.postMessage({ id: last, doc, call, args }, give);
+  });
+  worker.onmessage = ({ data: { id, value, error } }) => {
+    if (!id) { ready = true; return; }
+    const asked = waiting.get(id);
+    waiting.delete(id);
+    if (error) asked?.reject(new Error(error)); else asked?.resolve(value);
+  };
+  worker.onerror = () => { if (!ready) finish('pdfium'); }; // a file did not come
+  return {
+    async open(bytes, assets) {
+      const { doc, pages } = await ask('open', 0, [bytes, assets], [bytes.buffer]);
+      return { pages, read: (...args) => ask('read', doc, args), picture: (...args) => ask('picture', doc, args), close: () => ask('close', doc, []) };
+    },
+    end: () => finish('closed'),
+  };
+}
 /** The web app's PDFium, on the same site: the console is at /admin/. */
 export const pdfiumAt = () => here('../assets/packages/pdfrx/assets/');
 /** The patterns that come with the app, by the lists the app itself reads them from. */
@@ -257,34 +283,33 @@ export async function samples() {
 }
 
 // ---------- a trial ----------
-/** The documents that are in use, and the last [spare] others: patterns can be large, and the picture of a page is asked for
- *  long after it was read. */
-function openDocs(engine, assets, spare = 1) {
+/** Opens documents for [work]. Those in use stay open and the last one of the others: patterns can be large, and the picture
+ *  of a page is asked for long after it was read. */
+function openDocs(engine, assets) {
   const docs = new Map(); // file → {doc: a promise, busy}, the last used at the end
-  const tidy = (keep) => [...docs].filter(([, d]) => !d.busy).slice(0, keep ? -keep : undefined).forEach(([file, d]) => { docs.delete(file); d.doc.then((doc) => doc.close()).catch(() => {}); });
-  return {
-    async use(file, work) {
-      const d = docs.get(file) || { doc: file.bytes().then((b) => engine.open(new Uint8Array(b), assets)), busy: 0 };
-      docs.delete(file);
-      docs.set(file, d);
-      d.busy++;
-      try { return await work(await d.doc); } finally { d.busy--; tidy(spare); }
-    },
-    close() { spare = 0; tidy(0); },
+  return async (file, work) => {
+    const d = docs.get(file) || { doc: file.bytes().then((b) => engine.open(new Uint8Array(b), assets)), busy: 0 };
+    docs.delete(file);
+    docs.set(file, d);
+    d.busy++;
+    try { return await work(await d.doc); } finally {
+      d.busy--;
+      [...docs].filter(([, x]) => !x.busy).slice(0, -1).forEach(([f, x]) => { docs.delete(f); x.doc.then((doc) => doc.close()).catch(() => {}); });
+    }
   };
 }
 
 /** Reads every page of the [files] ({name, bytes()}) twice, by the rules of the apps [now] and by the [draft], one page after
- *  the other. [tell] is called after every page and at the end. */
+ *  the other. [tell] is called after every page and at the end. The [engine] is the trial's own and ends with it. */
 export function startTrial({ engine, assets, files, now, draft, tell }) {
-  const docs = openDocs(engine, assets);
+  const withDoc = openDocs(engine, assets);
   const t = {
     now, draft, pages: [], // {file, page (from 0), now, draft, charts, changed} or {file, page, error}
     files: files.map(({ name }) => ({ name, pages: 0, read: 0, error: '' })), running: true, stopped: false,
     /** Ends after the page that is being read. */
     stop() { if (t.running) t.stopped = true; },
-    picture: ({ file, page }, width) => docs.use(files[file], (doc) => doc.picture(page, width)),
-    close() { t.stopped = true; docs.close(); },
+    picture: ({ file, page }, width) => withDoc(files[file], (doc) => doc.picture(page, width)),
+    close() { t.stopped = true; engine.end(); },
   };
   async function read(doc, file, page) {
     try {
@@ -299,7 +324,7 @@ export function startTrial({ engine, assets, files, now, draft, tell }) {
       if (t.stopped) break;
       const f = t.files[i];
       try {
-        await docs.use(file, async (doc) => {
+        await withDoc(file, async (doc) => {
           f.pages = doc.pages;
           tell(t);
           while (f.read < doc.pages && !t.stopped) {

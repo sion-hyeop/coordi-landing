@@ -2,7 +2,7 @@
 // beside what the apps use now, and published for all apps at once. What stands in the editor is a draft of this browser:
 // it outlives a reload, and no app sees it. ../recognition.js has everything that works without a page.
 import { html, raw, num, dateTime, ago, loading, empty, errorBox, toast, dialog, $, $$ } from '../ui.js';
-import { GROUPS, TEXT, ASKED, NOTHING, labelOf, problem, rulesOf, keyOf, linesOf, moved, gist, told, measure, ranges, sumUp, result, draftStore, draftOf, loadEngine, pdfiumAt, samples, startTrial, progress } from '../recognition.js';
+import { GROUPS, TEXT, ASKED, NOTHING, labelOf, problem, rulesOf, keyOf, linesOf, moved, gist, told, measure, ranges, sumUp, result, draftStore, draftOf, loadEngine, engineAside, pdfiumAt, samples, startTrial, progress } from '../recognition.js';
 import { guide } from '../recognition-guide.js';
 
 const MAX_SCRIPT = 20000; // DetectRules.maxScript
@@ -11,7 +11,7 @@ const store = draftStore();
 const BROKEN = {
   password: '비밀번호가 걸린 PDF예요. 비밀번호를 푼 파일로 시험해 주세요.',
   unreadable: '열 수 없는 파일이에요. 깨졌거나 PDF가 아니에요.',
-  pdfium: 'PDF를 그리는 파일을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시험해 주세요.',
+  pdfium: 'PDF를 읽는 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시험해 주세요.',
   page: '이 쪽은 깨져서 열리지 않아요.',
 };
 const broken = (e) => BROKEN[e] || `읽지 못했어요. (${e})`;
@@ -358,7 +358,7 @@ export function render(el, params, ctx) {
         <ol class="rec-pages"></ol>
         <details class="rec-more" id="recSame" hidden><summary></summary><ol class="rec-pages"></ol></details>
         <details class="rec-more" id="recLog" hidden><summary></summary><div class="btn-row"><button type="button" class="btn btn-tertiary btn-sm" id="recCopyLog">기록 복사</button></div><pre></pre></details></div>`.s;
-    const t = trial = startTrial({ engine, assets: pdfiumAt(), files, now: now(), draft: rules(), tell: (x) => { if (alive && x === trial) drawTrial(); } });
+    const t = trial = startTrial({ engine: engineAside(), assets: pdfiumAt(), files, now: now(), draft: rules(), tell: (x) => { if (alive && x === trial) drawTrial(); } });
     t.done.then(() => {
       if (!alive || t !== trial || t.pages.every((p) => p.error)) return; // nothing was read: that is no trial
       draft.tried = { key: keyOf(t.draft), against: keyOf(t.now), text: `${t.stopped ? '중간에 멈췄어요. ' : ''}${result(sumUp(t.pages))}` };

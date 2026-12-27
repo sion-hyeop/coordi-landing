@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { runInThisContext } from 'node:vm';
+import { createContext, runInContext, runInThisContext } from 'node:vm';
 import { DETECT_DOC, firestoreApi, memoryApi } from '../app/data.js';
-import { GROUPS, NOTHING, TEXT, compare, draftOf, draftStore, gist, keyOf, linesOf, measure, moved, problem, progress, ranges, result, rulesOf, startTrial, sumUp, told } from '../app/recognition.js';
+import { GROUPS, NOTHING, TEXT, compare, draftOf, draftStore, engineAside, gist, keyOf, linesOf, measure, moved, problem, progress, ranges, result, rulesOf, startTrial, sumUp, told } from '../app/recognition.js';
 import { EXAMPLES, guide } from '../app/recognition-guide.js';
 import { PREVIEW_SEED } from '../app/preview-data.js';
 
@@ -117,7 +117,7 @@ function pretend() {
     w.opened.push(id);
     w.most = Math.max(w.most, w.open.size);
     return doc;
-  } };
+  }, end() { w.open.clear(); } };
   return w;
 }
 const pdf = (id, pages = 1) => ({ name: `${id}.pdf`, bytes: async () => new Uint8Array([id, pages]).buffer });
@@ -136,8 +136,7 @@ test('every page is read by both rules, one document at a time, and one that doe
   assert.deepEqual(await t.picture(t.pages[0], 300), { page: 0, width: 300, id: 1 });
   assert.deepEqual([w.opened, w.open.size], [[1, 3, 1], 1]);
   t.close();
-  await new Promise(setImmediate);
-  assert.equal(w.open.size, 0, 'nothing stays open behind a page that was left');
+  assert.equal(w.open.size, 0, 'the engine ends with the trial');
 });
 
 test('a trial ends after the page it is reading, keeps what it has, and a broken page is told', async () => {
@@ -147,6 +146,42 @@ test('a trial ends after the page it is reading, keeps what it has, and a broken
   assert.deepEqual(t.pages.map((p) => p.error), [undefined, 'page', undefined]);
   assert.equal(result(sumUp(t.pages)), '2쪽 중 2쪽이 달라졌어요. 차트 2개 → 4개, 단 20개 → 40개. 읽지 못한 쪽이 1개 있어요.');
   t.close();
+});
+
+/** A Worker for Node: the real file in a context of its own, and what is said is copied, as between threads. */
+const pretendWorker = (engine, w) => class {
+  constructor(url, { name }) {
+    const say = (data) => setImmediate(() => this.over || this.onmessage({ data: structuredClone(data) }));
+    this.scope = createContext({ name, postMessage: say, importScripts: (path) => { w.file = new URL(path, url).href; if (!engine) throw new Error('404'); this.scope.coordiDetect = engine; } });
+    this.scope.self = this.scope;
+    w.worker = this;
+    setImmediate(() => { try { runInContext(readFileSync(new URL('../app/recognition-worker.js', import.meta.url), 'utf8'), this.scope); } catch (e) { this.onerror(e); } });
+  }
+  postMessage(data, transfer) { const copy = structuredClone(data, { transfer }); setImmediate(() => this.over || this.scope.onmessage({ data: copy })); }
+  terminate() { this.over = true; }
+};
+
+test('the engine of a trial works in a worker, says there what went wrong, and ends at once', async (t) => {
+  t.after(() => { delete globalThis.Worker; delete globalThis.document; });
+  globalThis.document = { baseURI: 'https://site.test/admin/' };
+  const w = pretend(), at = {};
+  globalThis.Worker = pretendWorker(w.engine, at);
+  const engine = engineAside(), bytes = new Uint8Array([4, 3]);
+  const doc = await engine.open(bytes, '/pdfium/'), other = await engine.open(new Uint8Array([5, 1]), '/pdfium/');
+  assert.deepEqual([doc.pages, other.pages, bytes.length, at.file], [3, 1, 0, `https://site.test/admin/engine/${DETECT_DOC}.js`]);
+  const [a, b, picture] = await Promise.all([doc.read(2, rules({ charts: 2 }, 'x')), other.read(0, NOTHING), doc.picture(1, 300)]);
+  assert.deepEqual([a.charts.length, a.log, b.charts.length, picture], [2, ['4:2'], 1, { page: 1, width: 300, id: 4 }]);
+  await assert.rejects(engine.open(new Uint8Array([0, 1]), '/pdfium/'), { message: 'password' });
+  at.worker.onerror(); // something in the engine, long after it has loaded: not a missing file
+  await doc.close();
+  assert.equal(w.open.size, 1);
+  const waits = other.read(0, NOTHING);
+  engine.end();
+  await assert.rejects(waits, { message: 'closed' });
+  await assert.rejects(other.read(0, NOTHING), { message: 'closed' });
+  // its file did not come
+  globalThis.Worker = pretendWorker(null, at);
+  await assert.rejects(engineAside().open(new Uint8Array([4, 3]), '/pdfium/'), { message: 'pdfium' });
 });
 
 // ---------- the draft ----------
