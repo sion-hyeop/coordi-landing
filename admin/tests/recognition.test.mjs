@@ -125,10 +125,11 @@ const trial = (w, files, more) => startTrial({ engine: w.engine, assets: '/pdfiu
 
 test('every page is read by both rules, one document at a time, and one that does not open stops nothing', async () => {
   const w = pretend(), steps = [];
-  const t = trial(w, [pdf(1, 2), pdf(0), pdf(3)], { tell: (x) => steps.push(progress(x)) });
+  const changed = { name: '7.pdf', bytes: () => Promise.reject(Object.assign(new Error('The requested file could not be read'), { name: 'NotReadableError' })) };
+  const t = trial(w, [pdf(1, 2), pdf(0), pdf(3), changed], { tell: (x) => steps.push(progress(x)) });
   await t.done;
   assert.deepEqual(w.read.map(([id, page, r]) => [id, page, r.values.charts || 1]), [[1, 0, 1], [1, 0, 2], [1, 1, 1], [1, 1, 2], [3, 0, 1], [3, 0, 2]]);
-  assert.deepEqual(t.files, [{ name: '1.pdf', pages: 2, read: 2, error: '' }, { name: '0.pdf', pages: 0, read: 0, error: 'password' }, { name: '3.pdf', pages: 1, read: 1, error: '' }]);
+  assert.deepEqual(t.files, [{ name: '1.pdf', pages: 2, read: 2, error: '' }, { name: '0.pdf', pages: 0, read: 0, error: 'password' }, { name: '3.pdf', pages: 1, read: 1, error: '' }, { name: '7.pdf', pages: 0, read: 0, error: 'moved' }]);
   assert.deepEqual(t.pages.map((p) => [p.file, p.page, p.changed, p.charts.map((c) => c.state).join()]), [[0, 0, true, 'same,new'], [0, 1, true, 'same,new'], [2, 0, true, 'same,new']]);
   assert.deepEqual([t.running, t.stopped, steps.at(-1), [...steps].sort((a, b) => a - b)], [false, false, 1, steps]);
   assert.ok(w.most <= 2, 'patterns can be large: the one that is read and the one before');

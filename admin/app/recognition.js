@@ -333,7 +333,7 @@ export function startTrial({ engine, assets, files, now, draft, tell }) {
             tell(t);
           }
         });
-      } catch (e) { f.error = e.message || String(e); }
+      } catch (e) { f.error = /^Not(Readable|Found)Error$/.test(e.name) ? 'moved' : e.message || String(e); } // moved: on the disk, since it was chosen
     }
     t.running = false;
     tell(t);
