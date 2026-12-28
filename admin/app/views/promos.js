@@ -17,6 +17,9 @@ function genCode() {
 }
 
 const retired = c => c.kind === 'lifetime' || c.plan === 'lifetime';
+// The web app reads the code from this address and opens 쿠폰 등록 with it filled in
+// (core-d mobile/lib/features/pro/coupon_link.dart). The iPhone app takes no codes itself.
+export const couponLink = (code) => `https://coordi.dev/?coupon=${encodeURIComponent(code)}`;
 function summary(c) {
   if (c.kind === 'free') return `5 GB · ${num(c.days)}일 무료`;
   if (retired(c)) return '기존 1 GB 이용권';
@@ -76,9 +79,9 @@ export function render(el, params, ctx) {
 
         <section class="box"><div class="box-head"><h2>쿠폰 목록</h2><span class="desc">${num(coupons.length)}개</span></div>
           <div class="tbl-wrap">${coupons.length ? html`<table class="tbl" style="min-width:820px"><caption class="sr-only">쿠폰 목록</caption>
-            <thead><tr><th class="l">코드</th><th class="l">내용</th><th>사용</th><th>만료</th><th>상태</th><th class="l">메모</th><th style="width:210px"></th></tr></thead>
+            <thead><tr><th class="l">코드</th><th class="l">내용</th><th>사용</th><th>만료</th><th>상태</th><th class="l">메모</th><th style="width:290px"></th></tr></thead>
             <tbody>${coupons.map((c) => html`<tr>
-              <td class="l"><b style="font-family:ui-monospace,monospace;letter-spacing:.5px">${c.id}</b></td>
+              <td class="l"><b style="font-family:ui-monospace,monospace;letter-spacing:.5px;white-space:nowrap">${c.id}</b></td>
               <td class="l">${badge(retired(c) ? '이전 상품' : KIND[c.kind] || c.kind, c.kind === 'discount' ? 'info' : 'success')} ${summary(c)}</td>
               <td class="num">${num(c.used)} / ${c.maxUses ? num(c.maxUses) : '∞'}</td>
               <td class="num">${ms(c.expiresAt) ? date(ms(c.expiresAt)) : '—'}</td>
@@ -86,6 +89,7 @@ export function render(el, params, ctx) {
               <td class="l">${c.note || ''}</td>
               <td><div class="btn-row end">
                 ${retired(c) ? '' : html`<button class="btn btn-tertiary btn-sm" data-act="copy" data-code="${c.id}" type="button">복사</button>
+                <button class="btn btn-tertiary btn-sm" data-act="link" data-code="${c.id}" type="button" title="열면 웹에서 이 코드가 채워진 쿠폰 등록 창이 떠요. 앱에서 코드를 받지 않는 iPhone 사용자에게 보내요.">링크 복사</button>
                 <button class="btn btn-tertiary btn-sm" data-act="toggle" data-code="${c.id}" type="button">${c.active ? '중지' : '다시 켜기'}</button>`}
                 <button class="btn btn-danger-line btn-sm" data-act="del" data-code="${c.id}" type="button">삭제</button></div></td></tr>`)}</tbody></table>`
             : empty('아직 쿠폰이 없어요', '위에서 만들어 보세요', 'inbox')}</div></section>
@@ -124,6 +128,7 @@ export function render(el, params, ctx) {
         const code = b.dataset.code; const c = coupons.find((x) => x.id === code);
         try {
           if (b.dataset.act === 'copy') { await navigator.clipboard.writeText(code); toast('코드를 복사했어요'); }
+          if (b.dataset.act === 'link') { await navigator.clipboard.writeText(couponLink(code)); toast('링크를 복사했어요'); }
           if (b.dataset.act === 'toggle') { await ctx.api.setCouponActive(code, !c.active); c.active = !c.active; draw(); }
           if (b.dataset.act === 'del') {
             if (!(await dialog({ title: '쿠폰을 삭제할까요?', body: html`<b>${code}</b> 코드와 사용 기록이 지워져요. 이미 받은 혜택은 그대로예요.`, ok: '삭제', danger: true }))) return;
