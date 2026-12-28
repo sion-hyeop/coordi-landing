@@ -55,7 +55,7 @@ export function render(el, params, ctx) {
             <div class="btn-row"><button class="btn btn-primary" type="submit">저장</button><span class="muted small">출시 기념 300 MB 체험은 ‘공지 · 이벤트’에서 게시해 주세요.</span></div>
           </form></section>
 
-        <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">웹에서 5 GB 기간권을 계정당 한 번 등록할 수 있어요. 할인 쿠폰은 테스트용이에요.</span></div>
+        <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">웹과 Android 앱(1.4.5부터)의 프로필 › 쿠폰 등록에서 계정당 한 번 쓸 수 있어요. 5 GB 기간권이고, iPhone에서는 웹에서 등록한 뒤 같은 계정으로 써요. 할인 쿠폰은 테스트용이에요.</span></div>
           <form class="box-body" id="cf" style="display:grid;gap:16px">
             <div class="form-row">
               <label class="field"><span class="field-label">종류</span><select class="select" name="kind">
