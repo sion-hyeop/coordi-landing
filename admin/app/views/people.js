@@ -201,6 +201,13 @@ export const COLUMNS = [
   { k: 'uid', label: 'UID', p: ({ p, uid }) => html`<span title="${uid}">${shortId(uid)}</span>${sub(p.nickname && `닉네임 ${p.nickname}`)}` },
 ];
 
+/** The columns in their order. While the time of the accounts is still to come ([starts]), what is known by name of how much
+ *  somebody knits stands right beside the latest use: rows, patterns and the last knitting. From that day on the time does. */
+export function columnsFor(starts) {
+  if (!starts) return COLUMNS;
+  const now = ['last', 'done', 'patterns', 'knitted'];
+  return [...now.map((k) => COLUMNS.find((c) => c.k === k)), ...COLUMNS.filter((c) => !now.includes(c.k))];
+}
 /** What stands in a cell. [starts]: from when on the server records the accounts, while that is still to come. Then the time of
  *  somebody with a name says so by itself. */
 export const cellOf = (c, x, starts) => (starts && c.k === 'seconds' && x.p && x.seconds === null ? html`<span class="none">${kstMonthDay(starts)}부터 기록</span>` : (x.p ? c.p : c.g)?.(x) ?? NONE);
@@ -236,7 +243,7 @@ async function list(page) {
   el.innerHTML = loading().s;
   const { d, ga, lines, hidden, failed } = await readUsers(ctx, force);
   if (!on()) return;
-  const everyone = ctx.includeTest(), now = Date.now(), from = d.seenFrom, users = lines.filter(WHO.all[1]), spent = timeSpent(lines); // from: since when the server records what the accounts are used on, if it does
+  const everyone = ctx.includeTest(), now = Date.now(), from = d.seenFrom, users = lines.filter(WHO.all[1]), spent = timeSpent(lines), columns = columnsFor(from ? 0 : d.seenStarts); // from: since when the server records what the accounts are used on, if it does
   const heads = (rows, who = f.who) => rows.reduce((s, x) => s + WHO[who][1](x), 0), sum = (rows, k) => rows.reduce((s, x) => s + (x[k] || 0), 0);
   const people = (rows) => num(crowd(rows).all), joined = (days) => num(users.filter((x) => x.joined && now - x.joined < days * DAY).length);
 
@@ -264,7 +271,7 @@ async function list(page) {
     </form>
     <section>
       <fieldset class="picks" id="picks"><legend>표에 보일 항목</legend>
-        ${COLUMNS.map((c) => html`<label class="check"><input type="checkbox" name="${c.k}">${c.label}</label>`)}
+        ${columns.map((c) => html`<label class="check"><input type="checkbox" name="${c.k}">${c.label}</label>`)}
         <button class="btn btn-tertiary btn-sm" type="button" id="every">모두 보기</button></fieldset>
       <div class="tbl-top" id="top"></div>
       <p class="tbl-why" id="why"></p>
@@ -300,7 +307,7 @@ async function list(page) {
     const rows = sortLines(lines.filter((x) => (counts(x) || (view.signed && beside?.(x))) && chosen(f.app, x.on, x.app) && (f.seen === 'all' || (f.seen === 'gone' ? x.last && age(x) >= 28 : age(x) < +f.seen))
       && (!q || about(x).toLowerCase().includes(q) || x.p?.email.toLowerCase().startsWith(q))), f.sort);
     f.page = Math.min(f.page, Math.max(1, Math.ceil(rows.length / PAGE)));
-    const n = num(heads(rows)), deviceView = DEVICES.includes(f.who), cols = COLUMNS.filter((c) => !view.off.includes(c.k)), also = num(rows.reduce((s, x) => s + (counts(x) ? 0 : x.g.n), 0));
+    const n = num(heads(rows)), deviceView = DEVICES.includes(f.who), cols = columns.filter((c) => !view.off.includes(c.k)), also = num(rows.reduce((s, x) => s + (counts(x) ? 0 : x.g.n), 0));
     $$('input', picks).forEach((c) => { c.checked = !view.off.includes(c.name); });
     $('#every', el).disabled = !view.off.length;
     $('#top', el).innerHTML = html`<span>${deviceView ? html`기기 <b>${n}</b>대` : html`사용자 <b>${n}</b>명${f.who === 'all' ? html` <span class="muted small">· ${crowd(rows).text}</span>` : ''}`}${ga.sample ? html` ${badge('예시 데이터', 'sample')}` : ''}

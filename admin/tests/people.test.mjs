@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellOf, COLUMNS, crowd, emptyCells, isNew, lately, lineFor, lineOf, readUsers, sortLines, summed, timeSpent, useOf, WHO } from '../app/views/people.js';
+import { cellOf, COLUMNS, columnsFor, crowd, emptyCells, isNew, lately, lineFor, lineOf, readUsers, sortLines, summed, timeSpent, useOf, WHO } from '../app/views/people.js';
 import { duration, nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
 import { soldAs } from '../app/devices.js';
@@ -219,4 +219,12 @@ test('the time of all real devices is told at the top, of signed-in users and of
   assert.equal(t.signed, sum(devices.filter(WHO.signed[1])), 'the same as the sum of 로그인한 기기 in the list');
   assert.equal(t.signed + t.guest, t.all);
   assert.ok(t.signed > 0 && t.guest > 0);
+});
+
+test('until accounts have a time, what is known by name of their knitting stands beside the latest use', () => {
+  const at = Date.parse('2027-01-06T00:00:00+09:00');
+  assert.deepEqual(columnsFor(at).slice(0, 5).map((c) => c.label), ['최근 접속', '뜬 단', '도안', '마지막 뜨개', '누적 사용 시간']);
+  assert.deepEqual(new Set(columnsFor(at)), new Set(COLUMNS), 'the same columns');
+  assert.equal(columnsFor(at).length, COLUMNS.length);
+  assert.equal(columnsFor(0), COLUMNS, 'then the time comes first by itself');
 });
