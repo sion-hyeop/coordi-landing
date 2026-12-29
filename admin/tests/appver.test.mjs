@@ -4,7 +4,7 @@ import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, dailyVersions, older, stan
 import { appChoices, lineFor } from '../app/views/people.js';
 import { sampleGa } from '../app/ga.js';
 import { MARKED, buildDevices, byClass, lastDays, withMarks } from '../app/devices.js';
-import { memoryApi } from '../app/data.js';
+import { markOf, memoryApi, withTestAccounts } from '../app/data.js';
 import { marked, readUsers, WHO } from '../app/views/people.js';
 import { PREVIEW_SEED } from '../app/preview-data.js';
 
@@ -170,4 +170,33 @@ test('the mark is kept by its key, taken away again, and the list of users leave
   // an api that cannot read the marks stops nothing
   const broken = { ...ctx, api: { ...api, getTestDevices: async () => { throw new Error('denied'); } } };
   assert.equal((await marked(broken, { devices: before.ga.devices }, true)).devices, before.ga.devices);
+});
+
+test('an account an admin has marked is a test account, with or without a profile; the mark keeps no uid', async () => {
+  const mark = await markOf('kakao:123');
+  assert.match(mark, /^[0-9a-f]{64}$/);
+  assert.equal(mark, await markOf('kakao:123'));
+  assert.notEqual(mark, await markOf('kakao:124'));
+  const list = [{ uid: 'kakao:123', test: false }, { uid: 'a', test: true }, { uid: 'b', test: false }];
+  await withTestAccounts(list, [mark, await markOf('gone')]);
+  assert.deepEqual(list, [{ uid: 'kakao:123', test: true, marked: true }, { uid: 'a', test: true }, { uid: 'b', test: false }]);
+  const byUid = { 'kakao:123': { nickname: '' }, b: { test: false } };
+  await withTestAccounts(byUid, [mark]);
+  assert.deepEqual(byUid, { 'kakao:123': { nickname: '', test: true, marked: true }, b: { test: false } }, 'the people of the payments are by uid');
+  assert.deepEqual(await withTestAccounts([{ uid: 'b' }], []), [{ uid: 'b' }]);
+
+  const api = memoryApi(PREVIEW_SEED), ctx = { api, preview: true, includeTest: () => false };
+  const before = await readUsers(ctx, true), who = before.d.people.find((p) => !p.test && !p.admin && !p.nickname) || before.d.people.find((p) => !p.test && !p.admin);
+  await api.markTestAccount(who.uid, true);
+  assert.deepEqual(await api.getTestAccounts(), [await markOf(who.uid)]);
+  assert.ok(!JSON.stringify(await api.getTestAccounts()).includes(who.uid));
+  const after = await readUsers(ctx, true);
+  assert.equal(after.hidden, before.hidden + 1);
+  assert.equal(after.lines.filter((x) => x.p).length, before.lines.filter((x) => x.p).length - 1, 'out of the list');
+  assert.ok(!after.lines.some((x) => x.p?.uid === who.uid));
+  const shown = await readUsers({ ...ctx, includeTest: () => true }, true), there = shown.lines.find((x) => x.p?.uid === who.uid);
+  assert.deepEqual([there.p.test, there.p.marked], [true, true], 'and in it again with 테스트 계정 수치');
+  await api.markTestAccount(who.uid, false);
+  assert.deepEqual(await api.getTestAccounts(), []);
+  assert.equal((await readUsers(ctx, true)).hidden, before.hidden);
 });

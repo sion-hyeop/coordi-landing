@@ -18,6 +18,25 @@ export function ms(v) {
 export const MEDIA_BASE = 'https://media.coordi.dev';
 const r2KeyOfUrl = (u) => (typeof u === 'string' && u.startsWith(`${MEDIA_BASE}/v/`) ? u.slice(MEDIA_BASE.length + 3) : null);
 
+/** What config/testAccounts keeps of an account an admin has marked as a test account: its uid as a SHA-256, since
+ *  anybody can read config/ and a uid (kakao:…) tells whose it is. */
+export async function markOf(uid) {
+  const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(uid)));
+  return [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+/** The accounts (a list of them, or an object by uid) with the marked ones as test accounts: test like a profile flagged
+ *  `test`, and marked, which says that the mark can be taken away again. A profile needs the account to have opened the
+ *  market once, and only its owner can make one; the mark needs neither. */
+export async function withTestAccounts(people, marks) {
+  const set = new Set(marks);
+  if (set.size) {
+    await Promise.all((Array.isArray(people) ? people.map((p) => [p.uid, p]) : Object.entries(people || {})).map(async ([uid, p]) => {
+      if (set.has(await markOf(uid))) Object.assign(p, { test: true, marked: true });
+    }));
+  }
+  return people;
+}
+
 // Test accounts: profiles flagged `test` by an admin, plus the sample workshop. Their numbers are
 // left out of the lists unless the header checkbox is on.
 export const isTestProfile = (p) => !!p && (p.test === true || String(p.id || '').startsWith('sample'));
@@ -61,6 +80,8 @@ export function firestoreApi({ F, db, auth }) {
   const { collection, doc, getDocs, getDoc, query, where, limit, orderBy, documentId, updateDoc,
     deleteDoc, onSnapshot, serverTimestamp, writeBatch, setDoc, arrayUnion, arrayRemove } = F;
   const all = async (path) => (await getDocs(collection(db, ...path))).docs.map(withId);
+  // when the marks cannot be read, the lists come as the server has them
+  const testAccounts = async () => { try { const s = await getDoc(doc(db, 'config', 'testAccounts')); return s.exists() ? s.data().marks || [] : []; } catch (e) { return []; } };
   const whereEq = async (col, field, value) =>
     (await getDocs(query(collection(db, col), where(field, '==', value)))).docs.map(withId);
 
@@ -118,9 +139,23 @@ export function firestoreApi({ F, db, auth }) {
       return { profiles, likes, views, purchases, posts };
     },
     /** 사용자별 현황 (개요): one entry per account; the media Worker masks names and addresses. */
-    async listPeople() { return (await media('GET', '/admin/people')).json(); },
+    async listPeople() {
+      const [d, marks] = await Promise.all([media('GET', '/admin/people').then((r) => r.json()), testAccounts()]);
+      await withTestAccounts(d.people, marks);
+      return d;
+    },
+    // config/testAccounts: the accounts an admin has marked as test accounts, each as markOf(uid)
+    getTestAccounts: () => testAccounts(),
+    async markTestAccount(uid, on) {
+      const mark = await markOf(uid);
+      return setDoc(doc(db, 'config', 'testAccounts'), { marks: on ? arrayUnion(mark) : arrayRemove(mark), updatedAt: serverTimestamp() }, { merge: true });
+    },
     /** 결제 현황: everything that was paid, by whom and how it stands, as the media Worker puts it together. */
-    async listPayments() { return (await media('GET', '/admin/payments')).json(); },
+    async listPayments() {
+      const [d, marks] = await Promise.all([media('GET', '/admin/payments').then((r) => r.json()), testAccounts()]);
+      await withTestAccounts(d.people, marks);
+      return d;
+    },
     /** What one account bought and asked. */
     async recordsOf(uid) {
       const [purchases, inquiries] = await Promise.all([whereEq('purchases', 'uid', uid), whereEq('inquiries', 'uid', uid)]);
@@ -270,8 +305,10 @@ export function memoryApi(seed, play) {
       purchases: db.purchases.filter((x) => x.postId === postId).sort(byTimeDesc('at')),
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
-    listPeople: () => later({ ok: true, at: now(), accounts: 'ok', partial: false, seenFrom: db.seenFrom, seenStarts: db.seenStarts, people: structuredClone(db.people) }),
-    listPayments: () => later(structuredClone(play.payments(db))),
+    listPeople: async () => { const people = structuredClone(db.people); await withTestAccounts(people, db.testAccounts || []); return later({ ok: true, at: now(), accounts: 'ok', partial: false, seenFrom: db.seenFrom, seenStarts: db.seenStarts, people }); },
+    listPayments: async () => { const d = structuredClone(play.payments(db)); await withTestAccounts(d.people, db.testAccounts || []); return later(d); },
+    getTestAccounts: () => later([...(db.testAccounts || [])]),
+    markTestAccount: async (uid, on) => { const mark = await markOf(uid); db.testAccounts = [...(db.testAccounts || []).filter((m) => m !== mark), ...(on ? [mark] : [])]; return later(); },
     pretendPayment: () => { play.pay(db); emit(); },
     recordsOf: (uid) => later({ purchases: db.purchases.filter((x) => x.uid === uid).sort(byTimeDesc('at')), inquiries: db.inquiries.filter((x) => x.uid === uid).sort(byTimeDesc('updatedAt')) }),
     listChangelog: () => later([...(db.changelog || [])].sort(byTimeDesc('at'))),

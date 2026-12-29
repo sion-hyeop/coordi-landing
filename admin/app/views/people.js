@@ -307,7 +307,7 @@ async function list(page) {
 const nameCell = (x) => html`<td class="l"><a class="title-cell" href="${hrefOf(x)}">${x.title}</a>${x.p ? marks(x.p) : html`${many(x.g)}${reinstalled(x.g)}`}${sub(x.device || '기기 알 수 없음')}</td>`;
 const marks = (p) => html`${p.admin ? html` ${badge('관리자', 'info')}` : ''}${p.test ? html` ${badge('테스트', 'gray')}` : ''}${p.closed ? html` ${badge('정지', 'danger')}` : ''}`;
 
-async function account({ el, ctx, on, off }, uid) {
+async function account({ el, ctx, on, off, again }, uid) {
   const crumbs = [['사용자별 현황', '#/people']];
   ctx.setHead({ title: '사용자 상세', crumbs: [...crumbs, ['사용자 상세']] });
   el.innerHTML = loading().s;
@@ -326,6 +326,13 @@ async function account({ el, ctx, on, off }, uid) {
   const list = p.list.slice().sort((a, b) => b.knitted - a.knitted || b.done - a.done);
 
   el.innerHTML = html`${back}<div class="stack">
+    ${p.admin ? '' : p.marked ? html`<div class="notice notice-gray"><div class="notice-row"><div><strong>${icon('info')} 테스트 계정으로 표시한 계정이에요</strong>
+        <p>사용자 수와 목록, 결제 합계에서 빠져 있어요. 맨 위 '테스트 계정 수치'를 켜면 다시 들어가요.</p></div>
+        <button class="btn btn-tertiary" type="button" id="mark-account" data-on="0">표시 해제</button></div></div>`
+    : p.test ? html`<div class="notice notice-gray"><p><b>${icon('info')} 테스트 계정이에요.</b> 마켓 활동 화면에서 표시한 계정이라, 거기서 풀 수 있어요.</p></div>`
+    : html`<div class="notice notice-gray"><div class="notice-row"><div><strong>${icon('info')} 운영자나 테스터의 계정인가요?</strong>
+        <p>테스트 계정으로 표시하면 사용자 수와 목록, 결제 합계에서 빠져요. 이용권과 앱에서 보이는 것은 그대로예요.</p></div>
+        <button class="btn btn-tertiary" type="button" id="mark-account" data-on="1">테스트 계정으로 표시</button></div></div>`}
     ${d.accounts === 'ok' ? '' : html`<div class="notice notice-warn"><p>서버에 Firebase 계정 목록을 읽는 권한이 없어서 가입일, 이메일, 이름, 마지막 로그인을 아직 알 수 없어요. 최근 접속은 도안을 동기화한 시각이에요.</p></div>`}
     <dl class="stats box" style="margin:0;border-radius:var(--radius);overflow:hidden">
       <div><dt>가입일</dt><dd>${date(p.joined)}</dd></div><div><dt>최근 접속</dt><dd>${ago(p.last)}</dd></div>
@@ -358,6 +365,16 @@ async function account({ el, ctx, on, off }, uid) {
           <td>${x.finished ? badge('완성', 'success') : x.done ? badge('뜨는 중', 'info') : badge(x.rows ? '시작 전' : '차트 없음', 'gray')}</td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>
     <section class="box"><div class="box-head"><h2>구매 · 문의</h2></div><div class="box-body">${failed ? errorBox(failed) : recordsOf(records)}</div></section>
   </div>`.s;
+  $('#mark-account', el)?.addEventListener('click', async (e) => {
+    const yes = e.currentTarget.dataset.on === '1';
+    e.currentTarget.disabled = true;
+    try {
+      await ctx.api.markTestAccount(uid, yes);
+      forgetPeople(); ctx.payments?.forget(); // both lists are read again with the mark
+      toast(yes ? '테스트 계정으로 표시했어요' : '표시를 해제했어요');
+      if (on()) again();
+    } catch (err) { e.currentTarget.disabled = false; toast(`저장하지 못했어요: ${err.message}`, 'err', 6000); }
+  });
   if (!d.seenFrom) return;
   const use = (names) => {
     $('#use', el).innerHTML = useOf(p, d.seenFrom, names).s;
