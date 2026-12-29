@@ -628,13 +628,15 @@ img { max-width: 100%; }
 
 /* sidebar groups that fold */
 .side-group { margin-bottom: 8px; }
-.side-group > summary.side-title { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; border-radius: var(--radius-sm); user-select: none; }
+.side-group > summary.side-title { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: var(--radius-sm); user-select: none; }
+.side-group > summary.side-title { font-size: 14px; color: var(--g70); }
+.side-group > summary > span:last-child { flex: 1; }
 .side-group > summary::-webkit-details-marker { display: none; }
 .side-group > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--g50); border-bottom: 1.5px solid var(--g50); transform: rotate(45deg); margin-top: -4px; transition: transform .15s; }
 .side-group:not([open]) > summary::after { transform: rotate(-45deg); margin-top: 0; }
 .side-group > summary:hover { background: var(--g5); }
 .side-group > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.side-group > ul { margin: 2px 0 10px; }
+.side-group > ul { margin: 2px 0 10px; padding-left: 14px; }
 
 /* 버전 기록 */
 .seg { display: inline-flex; border: 1px solid var(--g30, #c9ccd3); border-radius: var(--radius-sm); overflow: hidden; height: 44px; }

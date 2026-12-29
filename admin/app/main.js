@@ -21,34 +21,34 @@ import * as recognition from './views/recognition.js';
 import * as resources from './views/resources.js';
 import * as plans from './views/plans.js';
 
-// Sidebar groups (each folds open/closed; the state is remembered per browser). count: the entry carries a number of what
+// Sidebar groups, each with an icon of its own that no entry has (each folds open/closed; the state is remembered per browser). count: the entry carries a number of what
 // is new.
 const MENU = [
-  { group: '개요', id: 'overview', items: [
+  { group: '개요', id: 'overview', icon: 'home', items: [
     { key: 'dashboard', label: '대시보드 · GA 인사이트', icon: 'chart', view: dashboard, desc: 'Google 애널리틱스로 본 앱 사용 흐름과 인사이트예요.' },
     { key: 'people', label: '사용자별 현황', icon: 'users', view: people, desc: '앱을 쓰는 사람을 한 명씩 봐요. 로그인한 사람은 계정으로, 로그인하지 않은 사람은 쓰는 기기로 나와요.' },
   ] },
-  { group: '마켓', id: 'market', items: [
+  { group: '마켓', id: 'market', icon: 'store', items: [
     { key: 'content', label: '마켓플레이스 콘텐츠', icon: 'grid', view: content, desc: '마켓에 올라온 게시물을 고치거나 숨겨요.' },
     { key: 'users', label: '사용자별 현황', icon: 'users', view: users, desc: '사용자마다 조회·좋아요·구매 현황을 봐요.' },
   ] },
-  { group: '결제 · 정산', id: 'money', items: [
+  { group: '결제 · 정산', id: 'money', icon: 'wallet', items: [
     { key: 'payments', label: '결제 현황', icon: 'card', view: payments, count: true, desc: '누가 무엇을 얼마에 결제했고 지금 어떤 상태인지 봐요. 새 결제는 들어오는 대로 나와요.' },
     { key: 'promos', label: '프로모션 · 쿠폰', icon: 'tag', view: promos, desc: '도안 보관함의 이용권 쿠폰과 테스트 프로모션을 관리해요.' },
     { key: 'gifts', label: '이용권 지급', icon: 'gift', view: gifts, desc: '언제까지 가입한 사람 모두에게 이용권을 바로 넣어 줘요.' },
     { key: 'settlements', label: '정산', icon: 'won', view: settlements, desc: '판매자별 매출을 수수료·세금으로 나눠 월별로 정산하고, 지급 완료를 기록해요.' },
   ] },
-  { group: '고객 지원', id: 'support', items: [
+  { group: '고객 지원', id: 'support', icon: 'headset', items: [
     { key: 'notices', label: '공지 · 이벤트', icon: 'info', view: notices, desc: '앱과 웹의 새 소식에 공지와 참여형 이벤트를 게시해요.' },
     { key: 'inquiries', label: '문의 관리', icon: 'chat', view: inquiries, count: true, desc: '앱의 문의하기로 들어온 메시지에 답해요. 답변은 앱에 바로 보여요.' },
   ] },
-  { group: '개발 · 기록', id: 'records', items: [
+  { group: '개발 · 기록', id: 'records', icon: 'code', items: [
     { key: 'recognition', label: '도안 인식', icon: 'scan', view: recognition, desc: '도안에서 차트를 찾는 방법을 앱 업데이트 없이 바꿔요. 올리기 전에 PDF로 시험해 볼 수 있어요.' },
     { key: 'resources', label: '리소스 사용량', icon: 'gauge', view: resources, desc: 'Firebase·Cloudflare·GA 무료 한도를 오늘 얼마나 썼는지 개발자용으로 모아 봐요.' },
     { key: 'designs', label: '디자인 시안', icon: 'phone', view: designs, desc: '앱 화면 디자인 시안을 비교해요.' },
     { key: 'versions', label: '버전 기록', icon: 'clock', view: versions, desc: '앱과 웹이 언제, 무엇이, 누구에 의해 바뀌었는지 모아 봐요.' },
   ] },
-  { group: '기획', id: 'planning', items: [
+  { group: '기획', id: 'planning', icon: 'bulb', items: [
     { key: 'plans', label: '기획 문서', icon: 'slides', view: plans, desc: '날짜별로 쌓인 기획 슬라이드를 웹에서 바로 봐요.' },
   ] },
 ];
@@ -243,7 +243,7 @@ function startApp(ctx) {
     <div class="layout">
       <nav class="side" id="side" aria-label="관리 메뉴">
         ${MENU.map((g) => html`<details class="side-group" data-group="${g.id}" ${foldClosed.has(g.id) ? '' : raw('open')}>
-          <summary class="side-title">${g.group}</summary><ul>${g.items.map((r) => html`
+          <summary class="side-title">${icon(g.icon)}<span>${g.group}</span></summary><ul>${g.items.map((r) => html`
           <li><a href="#/${r.key}" data-key="${r.key}">${icon(r.icon)}<span>${r.label}</span>${r.count ? raw('<span class="count" hidden></span>') : ''}</a></li>`)}</ul></details>`)}
         <div class="side-foot"><a href="${FIREBASE_URL}" target="_blank" rel="noopener">Firebase 콘솔 ↗</a><br><a href="${GA_URL}" target="_blank" rel="noopener">Google 애널리틱스 ↗</a><br>Firebase 프로젝트 <b>core-d-7ef1e</b><br>GA4 속성 <b>${GA_PROPERTY}</b>${ctx.preview ? html`<br><b style="color:var(--warn)">미리보기 · 예시 데이터</b>` : ''}</div>
       </nav>

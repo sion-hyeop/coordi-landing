@@ -171,6 +171,14 @@ export function bindSort(table, state, onChange) {
 }
 
 export const ICONS = {
+  // of the groups in the side menu
+  home: '<svg viewBox="0 0 24 24"><path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M5.5 10v10h13V10M10 20v-5.5h4V20"/></svg>',
+  store: '<svg viewBox="0 0 24 24"><path d="M3.5 9L5.5 4h13l2 5zM5 12.5V20h14v-7.5M10 20v-4.5h4V20"/><path d="M3.5 9a2.83 2.83 0 0 0 5.67 0 2.83 2.83 0 0 0 5.66 0 2.83 2.83 0 0 0 5.67 0"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24"><path d="M17.5 7.5V5a1 1 0 0 0-1-1H5.75a1.75 1.75 0 0 0 0 3.5H19a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5.75"/><path d="M20 11.5h-3.5a2.25 2.25 0 0 0 0 4.5H20"/></svg>',
+  headset: '<svg viewBox="0 0 24 24"><path d="M4.5 14v-2.5a7.5 7.5 0 0 1 15 0V14"/><rect x="3.5" y="13" width="4" height="6" rx="1.5"/><rect x="16.5" y="13" width="4" height="6" rx="1.5"/><path d="M18.5 19c0 1.5-1.5 2-3.5 2h-2"/></svg>',
+  code: '<svg viewBox="0 0 24 24"><path d="M8 7.5L3.5 12 8 16.5M16 7.5l4.5 4.5-4.5 4.5M13.5 5l-3 14"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24"><path d="M9.5 17c0-2.5-3.5-3.5-3.5-7.5a6 6 0 0 1 12 0c0 4-3.5 5-3.5 7.5zM10 20.5h4"/></svg>',
+  // of its entries, and elsewhere
   gauge: '<svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg>',
   won: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 9l1.7 6L12 10l2.3 5L16 9M7.5 11.5h9M7.5 13.5h9"/></svg>',
   card: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>',
