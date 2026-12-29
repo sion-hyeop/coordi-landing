@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLUMNS, crowd, emptyCells, lately, lineFor, lineOf, readUsers, sortLines, summed, useOf, WHO } from '../app/views/people.js';
-import { nextSort } from '../app/ui.js';
+import { cellOf, COLUMNS, crowd, emptyCells, lately, lineFor, lineOf, readUsers, sortLines, summed, useOf, WHO } from '../app/views/people.js';
+import { duration, nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
 import { soldAs } from '../app/devices.js';
 import { PREVIEW_SEED, PREVIEW_SEEN } from '../app/preview-data.js';
@@ -105,12 +105,12 @@ test('who counts is told when the accounts or GA can not be read', async () => {
 });
 
 // ---------- while the server records what the accounts are used on ----------
-const HELD = ['place', 'seconds', 'sessions', 'system', 'app', 'language'], text = (h) => String(h).replace(/<[^>]+>/g, '');
+const HELD = ['place', 'seconds', 'daily', 'sessions', 'system', 'app', 'language'], text = (h) => String(h).replace(/<[^>]+>/g, '');
 const seen = PREVIEW_SEEN.people.map(named), who = (uid) => seen.find((x) => x.uid === uid);
 
 test('an account has its town, time, opens and versions, and its device under the name', () => {
   const x = who('u1');
-  assert.deepEqual(HELD.map((k) => cell(x, k).replace(/\s+/g, ' ')), ['서울', '7시간 30분', '31회 9일 동안', 'iOS 27.2', '1.4.4', '한국어']);
+  assert.deepEqual(HELD.map((k) => cell(x, k).replace(/\s+/g, ' ')), ['서울', '7시간 30분', '50분', '31회 9일 동안', 'iOS 27.2', '1.4.4', '한국어']);
   assert.equal(x.device, 'iPhone 17 Pro · iOS 27.2 외 1대');
   assert.equal(who('u3').device, 'Galaxy S24 · Android 16');
   assert.equal(who('u6').device, 'Whale (Windows) · 웹');
@@ -132,7 +132,7 @@ test('what is not known of an account stays empty: it has not come back, has swi
   for (const uid of ['kakao:1000000001', 'u8']) assert.deepEqual(HELD.map((k) => cell(who(uid), k)), HELD.map(() => '—'), uid);
   assert.ok(who('u8').last > PREVIEW_SEEN.seenFrom, 'was here');
   assert.equal(who('kakao:1000000001').device, 'iPhone·iPad', 'as its login tells');
-  assert.deepEqual(HELD.map((k) => cell(who('u4'), k) !== '—'), [true, false, true, false, false, false], 'version 1.4.3 of the app');
+  assert.deepEqual(HELD.map((k) => cell(who('u4'), k) !== '—'), [true, false, false, true, false, false, false], 'version 1.4.3 of the app');
   assert.equal(who('u4').device, '휴대폰·태블릿');
   assert.equal(named({ ...PREVIEW_SEEN.people[3], logins: ['apple'] }).device, 'iPhone·iPad');
   assert.equal(cell(named({ ...PREVIEW_SEEN.people[0], seconds: 0 }), 'seconds'), '—', 'how long the first visit was is told with the next one');
@@ -184,4 +184,21 @@ test('the time of an account is not added up with that of its devices', () => {
   assert.equal(summed(rows, time, 'google', undefined), rows, 'as long as no account has any');
   const all = summed(devices, time, 'devices', PREVIEW_SEEN.seenFrom);
   assert.ok(all.some(WHO.signed[1]) && all.some(WHO.guest[1]), 'the notice sends there for the sum of everybody');
+});
+
+test('the whole time stands right beside the latest use, and what it comes to a day has its own column', () => {
+  assert.deepEqual(COLUMNS.slice(0, 3).map((c) => c.label), ['최근 접속', '누적 사용 시간', '하루 평균']);
+  const g = devices.find((x) => Object.keys(x.g.days).length > 1), days = Object.keys(g.g.days).length;
+  assert.equal(cell(g, 'seconds'), duration(g.seconds));
+  assert.equal(cell(g, 'daily'), duration(g.seconds / days));
+  const p = named({ ...PREVIEW_SEEN.people[0], seconds: 7200, days: 4 });
+  assert.deepEqual([cell(p, 'seconds'), cell(p, 'daily')], [duration(7200), duration(1800)]);
+});
+
+test('until the server records the accounts, the time of somebody with a name says from when on', () => {
+  const at = Date.parse('2027-01-28T00:00:00+09:00'), text = (k, x, starts) => String(cellOf(COLUMNS.find((c) => c.k === k), x, starts)).replace(/<[^>]+>/g, '');
+  assert.equal(text('seconds', accounts[0], at), '1월 28일부터 기록');
+  assert.equal(text('seconds', accounts[0], 0), '—');
+  assert.equal(text('daily', accounts[0], at), '—');
+  assert.equal(text('seconds', devices[0], at), duration(devices[0].seconds));
 });
