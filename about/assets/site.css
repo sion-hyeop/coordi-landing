@@ -61,6 +61,8 @@ main, .foot { margin-inline: auto; max-width: var(--max); width: calc(100% - 2 *
 .nav-links a { text-decoration: none; color: var(--muted); font-size: 15px; font-weight: 600; }
 .nav-links a:hover { color: var(--ink); }
 .nav-right { display: flex; gap: 12px; align-items: center; }
+.in-english { display: block; padding: 10px 16px; background: #111; color: #fff; text-align: center; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.in-english[hidden] { display: none; }
 .lang { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .nav-cta { text-decoration: none; background: var(--ink); color: #fff; border-radius: 99px; padding: 9px 18px; font-size: 14px; font-weight: 700; }
 

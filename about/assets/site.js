@@ -12,7 +12,7 @@
   const T = {
     ko: {},
     en: {
-      pageTitle: 'Coordi · Knitting PDFs & row tracking', brand: 'Coordi', navWeb: 'Web app',
+      pageTitle: 'Coordi · Knitting chart reader & row tracker for PDF patterns', brand: 'Coordi', navWeb: 'Web app',
       navLibrary: 'Library', navRecognize: 'Charts', navProgress: 'Rows', navCount: 'Counting', navInk: 'Notes',
       eyebrow: 'Knitting PDF reader',
       heroTitle: 'Pick up where<br><em>you left off</em>',
@@ -23,7 +23,7 @@
       shelfLead: 'A photo of the finished knit becomes the cover. If no photo is found, you’ll see the title page or chart.',
       all: 'All', garment: 'Clothing', accessory: 'Accessories',
       ivory: 'Cable Sweater', sky: 'Mohair Cardigan', hobo: 'Market Bag', mocha: 'Zip Cardigan',
-      shelfSync: 'Sign in with the same Google account to sync backed-up PDFs, folders and progress across the app and web.',
+      shelfSync: 'Sign in with the same account to sync backed-up PDFs, folders and progress across the app and web.',
       recTitle: 'Find charts in your PDF',
       recBody: 'The reader looks for grids on each page and lists the stitches in every row, even when the width changes as you shape a sleeve.',
       recStep1: 'Open your PDF', recStep1s: 'Share it from Files or Mail, or add it to the library.',
@@ -44,7 +44,7 @@
       localQ: 'Can I knit without signing in?',
       localA: 'Yes. Without a subscription you can add up to 2 patterns. When signed out, your patterns and notes stay on this device. You can open files larger than 50 MB if you have enough space. Keep a separate copy before deleting the app or clearing browser data.',
       syncQ: 'How do I switch between devices?',
-      syncA: 'Sign in with the same Google account on iPhone, iPad, Android and the web. Your backed-up PDFs, folders, progress and annotations sync across devices. Check backup status in the library on your profile.',
+      syncA: 'Sign in with the same account on iPhone, iPad, Android and the web. Your backed-up PDFs, folders, progress and annotations sync across devices. Check backup status in the library on your profile.',
       spaceQ: 'How much storage is free?',
       spaceA: 'Without a subscription you can add up to 2 patterns, and 50 MB in total is backed up when you sign in. A subscription has no pattern limit and 5 GB of space. When your storage is full, new files stay on your device. You can still open and download earlier backups. With a subscription, each PDF you back up can be up to 60 MB.',
       paidQ: 'How do I back up more patterns?',
@@ -76,13 +76,20 @@
     patternCount: (n) => n === 1 ? '1 pattern' : n + ' patterns',
     inkNote: 'inc every 6th row', inkPrint: 'Rows 12–18: dec 1 st each side',
   });
-  let lang = '';
-  try { lang = localStorage.getItem('lang') || ''; } catch (e) { /* storage blocked */ }
-  if (lang !== 'ko' && lang !== 'en') lang = (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+  // The address says the language (?lang=en), then what was chosen here before. A browser in another language gets a
+  // link to the English page and not another text at the same address: a search engine reads the page in English, and
+  // would never see the Korean one.
+  let lang = new URLSearchParams(location.search).get('lang') || '';
+  try { lang = lang || localStorage.getItem('lang') || ''; } catch (e) { /* storage blocked */ }
+  if (lang !== 'ko' && lang !== 'en') {
+    lang = 'ko';
+    $('#in-english').hidden = (navigator.language || 'ko').toLowerCase().startsWith('ko');
+  }
   const t = (k, ...a) => { const v = T[lang][k] ?? T.ko[k]; return typeof v === 'function' ? v(...a) : v; };
   const listeners = [];
   function applyLang() {
     document.documentElement.lang = lang;
+    $('link[rel=canonical]').href = 'https://coordi.dev/about/' + (lang === 'en' ? '?lang=en' : '');
     document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = t(e.dataset.i18n); });
     document.querySelectorAll('[data-i18n-html]').forEach((e) => { e.innerHTML = t(e.dataset.i18nHtml); });
     $('#lang').textContent = lang === 'ko' ? 'EN' : '한국어';
@@ -92,6 +99,8 @@
   $('#lang').addEventListener('click', () => {
     lang = lang === 'ko' ? 'en' : 'ko';
     try { localStorage.setItem('lang', lang); } catch (e) { /* storage blocked */ }
+    history.replaceState(null, '', location.pathname + (lang === 'en' ? '?lang=en' : '') + location.hash);
+    $('#in-english').hidden = true;
     applyLang();
   });
 

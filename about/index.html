@@ -3,16 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-i18n="pageTitle">코어디 · 뜨개 도안 PDF와 단 체크</title>
-<meta name="description" content="완성 사진과 폴더로 뜨개 도안 PDF를 정리하고, 단마다 코 수와 진행률을 확인하세요. 같은 Google 계정으로 iPhone, iPad, Android, 웹에서 이어 떠요.">
+<title data-i18n="pageTitle">코어디 소개 · 뜨개 도안 인식과 단 체크 앱 (Coordi)</title>
+<meta name="description" content="코어디(Coordi)는 뜨개 도안 PDF의 차트를 인식해 단마다 체크하고 코 수를 세어 주는 앱이에요. 완성 사진과 폴더로 도안을 정리하고, 같은 계정으로 iPhone, iPad, Android, 웹에서 이어 떠요.">
+<!-- coordi.dev/about/ and about.coordi.dev are the same files: search engines count them as the first. English: ?lang=en -->
+<link rel="canonical" href="https://coordi.dev/about/">
+<link rel="alternate" hreflang="ko" href="https://coordi.dev/about/">
+<link rel="alternate" hreflang="en" href="https://coordi.dev/about/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://coordi.dev/about/">
+<meta property="og:site_name" content="코어디">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://about.coordi.dev/">
-<meta property="og:title" content="코어디 · 뜨개 도안 PDF와 단 체크">
+<meta property="og:url" content="https://coordi.dev/about/">
+<meta property="og:title" content="코어디 소개 · 뜨개 도안 인식과 단 체크 앱 (Coordi)">
 <meta property="og:description" content="완성 사진으로 도안을 찾고, 마지막으로 뜬 단부터 이어 떠요. iPhone · iPad · Android · 웹">
-<meta property="og:image" content="https://about.coordi.dev/assets/og.png?v=144">
+<meta property="og:image" content="https://coordi.dev/about/assets/og.png">
 <meta property="og:image:width" content="1024">
 <meta property="og:image:height" content="500">
 <meta property="og:image:alt" content="미색과 하늘색, 짙은 회갈색 스웨터를 포갠 사진. 내 뜨개 도안, 한눈에.">
@@ -23,10 +29,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
-<link rel="stylesheet" href="assets/site.css?v=144">
+<link rel="stylesheet" href="assets/site.css?v=147">
 </head>
 <body>
 
+<a class="in-english" id="in-english" href="?lang=en" lang="en" hidden>View this page in English</a>
 <header class="nav">
   <a class="brand" href="./"><img src="assets/icon.png" alt="" width="32" height="32"><span data-i18n="brand">코어디</span></a>
   <nav class="nav-links">
@@ -126,7 +133,7 @@
       </figure>
     </div>
     <p class="sr-only" role="status" id="folder-count"></p>
-    <p class="sync-note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a5 5 0 0 1-.4-10 7 7 0 0 1 13 2A4.1 4.1 0 0 1 18 18H6Z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="shelfSync">같은 Google 계정으로 로그인하면 앱과 웹에서 백업된 PDF와 폴더, 뜨던 단을 이어 볼 수 있어요.</span></p>
+    <p class="sync-note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18a5 5 0 0 1-.4-10 7 7 0 0 1 13 2A4.1 4.1 0 0 1 18 18H6Z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="shelfSync">같은 계정으로 로그인하면 앱과 웹에서 백업된 PDF와 폴더, 뜨던 단을 이어 볼 수 있어요.</span></p>
   </section>
 
   <!-- 1. recognition -->
@@ -220,7 +227,7 @@
       </details>
       <details>
         <summary data-i18n="syncQ">휴대폰과 태블릿, 웹에서 어떻게 이어 뜨나요?</summary>
-        <p data-i18n="syncA">iPhone, iPad, Android, 웹에서 같은 Google 계정으로 로그인하세요. 계정에 자동으로 백업된 PDF와 폴더, 진행률, 필기를 다른 기기에서도 볼 수 있어요. 프로필의 도안 보관함에서 백업 상태를 확인할 수 있어요.</p>
+        <p data-i18n="syncA">iPhone, iPad, Android, 웹에서 같은 계정으로 로그인하세요. 계정에 자동으로 백업된 PDF와 폴더, 진행률, 필기를 다른 기기에서도 볼 수 있어요. 프로필의 도안 보관함에서 백업 상태를 확인할 수 있어요.</p>
       </details>
       <details>
         <summary data-i18n="spaceQ">무료로 얼마나 보관할 수 있나요?</summary>
@@ -264,6 +271,6 @@
   </a>
 </template>
 
-<script src="assets/site.js?v=144"></script>
+<script src="assets/site.js?v=147"></script>
 </body>
 </html>

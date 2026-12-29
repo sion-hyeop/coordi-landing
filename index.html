@@ -7,7 +7,109 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="뜨개 도안 PDF를 열면 단을 찾아 주고, 단마다 체크할 수 있어요. 웹에서도 앱처럼 쓸 수 있어요.">
+  <!-- 검색: the same title as in lib/app.dart (Flutter sets it again). The other pages, robots.txt and sitemap.xml are in
+       coordi-landing; what was set up for the search engines is in tool/seo.md -->
+  <meta name="description" content="코어디(Coordi)는 뜨개 도안 PDF에서 차트를 인식해 단마다 체크하고 코 수를 세어 주는 앱이에요. 설치 없이 웹에서 바로 쓰고, iPhone·iPad·Android와 이어서 떠요.">
+  <link rel="canonical" href="https://coordi.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="코어디">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:url" content="https://coordi.dev/">
+  <meta property="og:title" content="코어디 (Coordi) : 뜨개 도안 인식 · 단 체크">
+  <meta property="og:description" content="코어디(Coordi)는 뜨개 도안 PDF에서 차트를 인식해 단마다 체크하고 코 수를 세어 주는 앱이에요. 설치 없이 웹에서 바로 쓰고, iPhone·iPad·Android와 이어서 떠요.">
+  <meta property="og:image" content="https://coordi.dev/about/assets/og.png">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="500">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://coordi.dev/#site",
+   "url": "https://coordi.dev/",
+   "name": "코어디",
+   "alternateName": [
+    "Coordi",
+    "코어디 (Coordi)",
+    "코어디 도안 인식",
+    "coordi.dev"
+   ],
+   "inLanguage": [
+    "ko",
+    "en"
+   ],
+   "publisher": {
+    "@id": "https://coordi.dev/#org"
+   }
+  },
+  {
+   "@type": "Organization",
+   "@id": "https://coordi.dev/#org",
+   "name": "비가시연구소",
+   "brand": {
+    "@type": "Brand",
+    "name": "코어디 (Coordi)"
+   },
+   "url": "https://coordi.dev/",
+   "logo": "https://coordi.dev/icons/Icon-512.png",
+   "sameAs": [
+    "https://apps.apple.com/app/id6832336699",
+    "https://play.google.com/store/apps/details?id=com.sionhyeop.knitcheck"
+   ]
+  },
+  {
+   "@type": [
+    "WebApplication",
+    "MobileApplication"
+   ],
+   "@id": "https://coordi.dev/#app",
+   "name": "코어디 (Coordi)",
+   "alternateName": [
+    "Coordi",
+    "코어디: 뜨개 도안 인식"
+   ],
+   "url": "https://coordi.dev/",
+   "description": "코어디(Coordi)는 뜨개 도안 PDF에서 차트를 인식해 단마다 체크하고 코 수를 세어 주는 앱이에요. 설치 없이 웹에서 바로 쓰고, iPhone·iPad·Android와 이어서 떠요.",
+   "applicationCategory": "LifestyleApplication",
+   "operatingSystem": "Web, iOS, iPadOS, Android",
+   "browserRequirements": "Requires JavaScript",
+   "inLanguage": [
+    "ko",
+    "en",
+    "ja",
+    "zh-Hant",
+    "vi",
+    "de",
+    "fr",
+    "es",
+    "it"
+   ],
+   "image": "https://coordi.dev/about/assets/og.png",
+   "installUrl": [
+    "https://apps.apple.com/app/id6832336699",
+    "https://play.google.com/store/apps/details?id=com.sionhyeop.knitcheck"
+   ],
+   "featureList": [
+    "뜨개 도안 PDF 차트 인식",
+    "단 체크와 진행률",
+    "코 수·단 수 세기",
+    "펜 필기와 메모",
+    "여러 기기에서 이어 뜨기"
+   ],
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "KRW"
+   },
+   "publisher": {
+    "@id": "https://coordi.dev/#org"
+   }
+  }
+ ]
+}
+  </script>
   <meta name="theme-color" content="#FFFFFF">
 
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,7 +118,7 @@
   <link rel="apple-touch-icon" href="icons/Icon-maskable-192.png">
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>코어디</title>
+  <title>코어디 (Coordi) : 뜨개 도안 인식 · 단 체크</title>
   <link rel="manifest" href="manifest.json">
   <style>
     html, body { margin: 0; height: 100%; background: #fff; }
@@ -27,10 +129,38 @@
       animation: progress 1.2s ease-in-out infinite alternate; }
     @keyframes progress { to { background-position: 100% 0; } }
     @media (prefers-reduced-motion: reduce) { #splash::after { animation: none; } }
+    /* the app draws on a canvas: this is what it is, in words, for screen readers, search engines and without JavaScript */
+    #intro { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
   </style>
+  <noscript><style>
+    #splash { display: none; }
+    #intro { position: static; width: auto; height: auto; max-width: 640px; margin: 0 auto; padding: 32px 20px; overflow: visible; clip-path: none;
+      font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #111; }
+  </style></noscript>
 </head>
 <body>
   <div id="splash" role="status"><div><img src="icons/Icon-192.png" alt="">도안을 불러오는 중이에요</div></div>
+  <main id="intro">
+    <h1>코어디 (Coordi) : 뜨개 도안 인식 · 단 체크</h1>
+    <p>코어디는 뜨개 도안 PDF를 열면 차트를 인식해 단 번호와 코 수를 정리해 주는 앱이에요. 한 단을 뜰 때마다 체크하고, 다음에 뜰 단과 진행률을 바로 확인하세요.</p>
+    <ul>
+      <li>도안 인식: 대바늘·코바늘 도안 PDF에서 차트의 격자를 찾아 단과 코를 읽어요.</li>
+      <li>단 체크: 다 뜬 단을 눌러 표시하고 어디까지 떴는지 한눈에 봐요.</li>
+      <li>코·단 세기: 칸을 누른 채 밀면 몇 코, 몇 단인지 세어 드려요.</li>
+      <li>필기와 메모: 도안 위에 펜과 형광펜으로 쓰고 메모를 붙여요.</li>
+      <li>이어 뜨기: 같은 계정으로 로그인하면 웹과 iPhone, iPad, Android에서 이어서 떠요.</li>
+    </ul>
+    <p>설치하지 않고 이 웹에서 바로 쓸 수 있고, 무료로 도안 2개까지 담을 수 있어요.</p>
+    <p lang="en">Coordi reads the charts in your knitting and crochet pattern PDFs, so you can check off rows, count stitches and pick up where you left off, in the browser and on iPhone, iPad and Android.</p>
+    <nav>
+      <a href="/about/">코어디 소개</a>
+      <a href="https://apps.apple.com/app/id6832336699">App Store</a>
+      <a href="https://play.google.com/store/apps/details?id=com.sionhyeop.knitcheck">Google Play</a>
+      <a href="/support/">고객 지원</a>
+      <a href="/terms/">이용약관</a>
+      <a href="/privacy/">개인정보 처리방침</a>
+    </nav>
+  </main>
   <script>
     // the splash goes as soon as Flutter draws its first frame
     window.addEventListener('flutter-first-frame', function () { var s = document.getElementById('splash'); if (s) s.remove(); });
