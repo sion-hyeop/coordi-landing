@@ -88,7 +88,8 @@ export function newer(a, b) {
  *    births  yyyymmddhhmm of the first openings (all time)      count
  *    gone    yyyymmddhhmm in which the app was taken off (Android)  count
  *    places  PLACES                                             seconds, events
- *    names   maker, model, name on the market                   events */
+ *    names   maker, model, name on the market                   events
+ *    versions  yyyymmdd, version of the app (apps only)         users */
 export function buildDevices(raw) {
   const all = new Map();
   const id = (fam, d) => [fam, ...d.slice(0, KEYS[fam].length)].join('|');
@@ -99,7 +100,7 @@ export function buildDevices(raw) {
         all.set(key, {
           key, fam, platform: part('platform'), model: part('deviceModel'), host: part('hostName'), browser: part('browser'), os: part('operatingSystem'), country: part('countryId'),
           firstDay: part('firstSessionDate'), born: '', starts: [], gone: [], hour: '', n: 0, week: 0, fresh: 0, sessions: 0, seconds: 0, acted: 0, again: 0,
-          days: {}, events: {}, screens: {}, tools: {}, ways: {}, details: [], signedIn: false, logins: [], places: [], languages: {}, name: '', number: '', app: '', version: '', cls: 'real', why: '',
+          days: {}, apps: {}, events: {}, screens: {}, tools: {}, ways: {}, details: [], signedIn: false, logins: [], places: [], languages: {}, name: '', number: '', app: '', version: '', cls: 'real', why: '',
         });
       }
       const g = all.get(key);
@@ -118,6 +119,7 @@ export function buildDevices(raw) {
   const add = (o, k, v) => { o[k] = (Object.hasOwn(o, k) ? o[k] : 0) + v; }; // anybody can send GA a name like "constructor"
   each('acted', (g, _, [users]) => { g.acted = users; });
   each('days', (g, [day], [users, sessions, seconds]) => { if (users) g.days[day] = { users, sessions, seconds }; }); // days of use, no others
+  each('versions', (g, [day, app], [users]) => { if (clean(app) && users && /^\d{8}$/.test(day)) add(g.apps[day] ||= {}, app, users); });
   each('hours', (g, [hour]) => { if (hour > g.hour && g.days[hour.slice(0, 8)]) g.hour = hour; });
   each('births', (g, [minute], [count]) => { g.starts.push(...Array(count).fill(minute)); });
   each('gone', (g, [minute], [count]) => { g.gone.push(...Array(count).fill(minute)); });

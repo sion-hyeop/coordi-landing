@@ -47,6 +47,38 @@ export function versionsOf(devices, now = Date.now()) {
     || (older(a.version, b.version) ? 1 : older(b.version, a.version) ? -1 : 0));
 }
 
+const newestFirst = (a, b) => (older(a, b) ? 1 : older(b, a) ? -1 : 0);
+
+/** On which version the apps people use were opened on each of `days` (yyyymmdd): per platform, the one with the most
+ *  devices first, {platform, n: its devices, versions: those of these days, the newest first, rows: [{day, all, by:
+ *  {version: devices}}] in the order of `days`, first: {version: the first day GA saw it at all}}. Only the days tell
+ *  whether the phones follow a new version: the last version of a phone (versionsOf) stays what it was for as long as
+ *  the app is not opened again. A phone that was updated on a day counts with the newer version on that day. */
+export function dailyVersions(devices, days) {
+  const of = new Map();
+  for (const g of devices) {
+    if (g.fam !== 'app' || g.cls !== 'real' || !g.n) continue;
+    if (!of.has(g.platform)) of.set(g.platform, { platform: g.platform, n: 0, first: {}, by: {} });
+    const p = of.get(g.platform);
+    p.n += g.n;
+    for (const [day, apps] of Object.entries(g.apps || {})) {
+      let left = g.days[day]?.users ?? g.n;
+      for (const v of Object.keys(apps).sort(newestFirst)) {
+        const n = Math.min(apps[v], left);
+        if (!n) continue;
+        left -= n;
+        if (!Object.hasOwn(p.first, v) || day < p.first[v]) p.first[v] = day;
+        const at = (p.by[day] ||= {});
+        at[v] = (Object.hasOwn(at, v) ? at[v] : 0) + n;
+      }
+    }
+  }
+  return [...of.values()].sort((a, b) => b.n - a.n || a.platform.localeCompare(b.platform)).map(({ platform, n, first, by }) => {
+    const rows = days.map((day) => ({ day, by: by[day] || {}, all: Object.values(by[day] || {}).reduce((s, x) => s + x, 0) }));
+    return { platform, n, first, rows, versions: [...new Set(rows.flatMap((r) => Object.keys(r.by)))].sort(newestFirst) };
+  });
+}
+
 /** How many devices of versionsOf stand where (standing), how many would not keep to 보기 전용 (unlocked), and how many
  *  do not even show a notice (unreached). */
 export function standings(rows, min) {

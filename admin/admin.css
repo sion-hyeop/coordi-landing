@@ -236,6 +236,9 @@ img { max-width: 100%; }
 .tbl tbody tr:last-child td { border-bottom-color: var(--g20); }
 .tbl .l { text-align: left; }
 .tbl .r { text-align: right; font-variant-numeric: tabular-nums; }
+/* a row for each day: closer together, and the first day of a version beside its number */
+.tbl-days th, .tbl-days td { padding: 6px 14px; }
+.tbl.tbl-days .sub { display: inline; margin-left: 6px; }
 .tbl tr.link { cursor: pointer; }
 .tbl tr.link:hover td, .tbl tr.on td { background: #f7f9fe; }
 .tbl tr.on td:first-child { box-shadow: inset 3px 0 0 var(--primary); }

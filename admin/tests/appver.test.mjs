@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older, standing, standings, versionsOf, wanted } from '../app/appver.js';
+import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, dailyVersions, older, standing, standings, versionsOf, wanted } from '../app/appver.js';
 import { appChoices, lineFor } from '../app/views/people.js';
 import { sampleGa } from '../app/ga.js';
+import { buildDevices, lastDays } from '../app/devices.js';
 
 const NOW = Date.parse('2026-12-29T15:00:00+09:00');
 /** A group of GA's as versionsOf reads it: [platform, version, devices, last hour, {signed in, class, kind}]. */
@@ -82,4 +83,51 @@ test('the choices of the list are the three limits and every version a line is o
   for (const x of lines.filter((x) => x.g.fam === 'web')) assert.ok(!chosen(values[4], x.on, x.app), 'a browser has no version');
   assert.ok(appChoices(lines, 'iOS 9.9.9').some(([v]) => v === 'iOS 9.9.9'), 'what was chosen stays in the list');
   assert.equal(appChoices(lines, `<${ASKS_FROM}`).length, choices.length);
+});
+
+/** A group with the days it was opened on: {yyyymmdd: {version: devices}}. */
+const opened = (platform, n, apps, x = {}) => ({
+  ...phone([platform, '', n, '2026122912', x]), apps, days: Object.fromEntries(Object.entries(apps).map(([day, by]) => [day, { users: x.users?.[day] ?? Math.min(n, Object.values(by).reduce((s, v) => s + v, 0)) }])),
+});
+
+test('the days tell on which version the app was opened, and a phone updated on a day counts with the newer one', () => {
+  const days = ['20261227', '20261226', '20261225', '20261224'];
+  const [ios, android] = dailyVersions([
+    opened('iOS', 1, { 20261223: { '1.3.0': 1 }, 20261224: { '1.3.0': 1 }, 20261226: { '1.3.0': 1, '1.4.2': 1 }, 20261227: { '1.4.2': 1 } }),
+    opened('iOS', 2, { 20261224: { '1.3.0': 2 }, 20261225: { '1.4.0': 1, '1.3.0': 1 }, 20261226: { '1.4.10': 1 } }),
+    opened('iOS', 1, { 20261218: { '1.3.0': 1 } }),
+    opened('Android', 1, { 20261225: { '1.4.1': 1 }, 20261227: { '1.4.2': 1 } }),
+    opened('iOS', 1, { 20261227: { '1.4.7': 1 } }, { cls: 'dev' }), opened('iOS', 1, { 20261227: { '1.4.7': 1 } }, { fam: 'virtual' }),
+  ], days);
+  assert.deepEqual([ios.platform, ios.n, android.platform, android.n], ['iOS', 4, 'Android', 1]);
+  assert.deepEqual(ios.versions, ['1.4.10', '1.4.2', '1.4.0', '1.3.0'], 'the newest first, by its numbers');
+  assert.deepEqual(ios.rows.map((r) => [r.day, r.all, r.by]), [
+    ['20261227', 1, { '1.4.2': 1 }],
+    ['20261226', 2, { '1.4.2': 1, '1.4.10': 1 }], // one phone with two versions that day is one phone, on the newer one
+    ['20261225', 2, { '1.4.0': 1, '1.3.0': 1 }],
+    ['20261224', 3, { '1.3.0': 3 }],
+  ]);
+  assert.deepEqual(ios.first, { '1.3.0': '20261218', '1.4.0': '20261225', '1.4.2': '20261226', '1.4.10': '20261226' }, 'the first day of all, also before the days of the table');
+  assert.deepEqual(android.versions, ['1.4.2', '1.4.1']);
+  assert.deepEqual(android.rows.map((r) => r.all), [1, 0, 1, 0], 'a day on which nobody opened the app is a row of nothing');
+  assert.deepEqual(dailyVersions([], days), []);
+});
+
+test("GA's rows of day and version become the days of a device, and the made-up devices have them", async () => {
+  const key = ['20261220', 'iOS', 'iPhone18,1'], row = (d, m) => ({ d: [...key, ...d], m });
+  const [g] = buildDevices({ base: { app: [row(['period'], [1, 1, 3, 600, 9])] }, days: { app: [row(['20261224'], [1, 1, 60]), row(['20261226'], [1, 2, 60])] },
+    versions: { app: [row(['20261224', '1.3.0'], [1]), row(['20261226', '1.3.0'], [1]), row(['20261226', '1.4.2'], [1]), row(['20261226', '(not set)'], [1]), row(['(other)', '1.4.2'], [1])] } });
+  assert.deepEqual(g.apps, { 20261224: { '1.3.0': 1 }, 20261226: { '1.3.0': 1, '1.4.2': 1 } });
+  assert.deepEqual(dailyVersions([g], ['20261226'])[0].rows[0], { day: '20261226', all: 1, by: { '1.4.2': 1 } });
+
+  const devices = (await sampleGa('all')).devices, days = lastDays(14).reverse(), daily = dailyVersions(devices, days);
+  assert.deepEqual(daily.map((p) => p.platform).sort(), ['Android', 'iOS']);
+  for (const p of daily) {
+    assert.ok(p.versions.length > 1, `${p.platform} has more than one version in two weeks`);
+    for (const r of p.rows) {
+      const used = devices.filter((x) => x.fam === 'app' && x.cls === 'real' && x.platform === p.platform).reduce((s, x) => s + (x.days[r.day]?.users || 0), 0);
+      assert.equal(r.all, used, `${p.platform} ${r.day}: as many as were there that day`);
+    }
+    assert.ok(p.rows.some((r) => r.all), 'somebody opened it');
+  }
 });

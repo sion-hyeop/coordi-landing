@@ -154,7 +154,7 @@ async function read(range) {
   const detailed = (...fields) => per(every, ['eventName', ...fields.map((f) => `customEvent:${f}`)], ['eventCount'], [period], oneOf('eventName', DETAILED));
   const unknown = (e) => { if (e.status !== 400) throw e; detailError = e; return {}; };
   const withoutPlan = (e) => { unknown(e); return detailed('source').catch(unknown); };
-  const [total, base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, ...places] = await Promise.all([
+  const [total, base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, versions, ...places] = await Promise.all([
     ask([], ['activeUsers'], [], both),
     // GA leaves out a row of nothing but zeros: the events keep a phone in on which the app was only taken off
     per(every, [], ['activeUsers', 'newUsers', 'sessions', 'userEngagementDuration', 'eventCount'], both),
@@ -170,9 +170,11 @@ async function read(range) {
     per(every, ['customEvent:tool', 'customEvent:method'], ['eventCount'], [period], oneOf('eventName', ['tool_open', 'ink_stroke', 'row_done'])).catch(unregistered),
     detailed('source', 'plan', 'reason').catch(withoutPlan),
     per(['app'], ['mobileDeviceBranding', 'mobileDeviceModel', 'mobileDeviceMarketingName'], ['eventCount']),
+    // on which version the app was opened on a day: the last version of a phone says nothing of one that was not opened since
+    per(['app'], ['date', 'appVersion'], ['activeUsers']),
     ...Object.entries(PLACES).map(([f, attributes]) => per([f], attributes, ['userEngagementDuration', 'eventCount'])),
   ]);
-  const devices = buildDevices({ base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, places: Object.assign({}, ...places) });
+  const devices = buildDevices({ base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, versions, places: Object.assign({}, ...places) });
   return {
     sample: false, range, at: Date.now(), devices, cut, customError, detailError,
     total: total.find((r) => r.d[0] === 'period')?.m[0] || 0, until: devices.reduce((h, g) => (g.hour > h ? g.hour : h), ''),

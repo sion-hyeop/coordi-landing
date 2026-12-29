@@ -8,10 +8,10 @@ const SITE = ['web', 'coordi.dev'];
 //   on: days used, one device each · min: minutes a day · add: patterns · rows: rows checked · plan: looked at the plans, wanted one, has one
 //   fail: what did not work out [event, source, reason, times]
 const DEVICES = [
-  ['app', ['iOS', 'iPhone18,1'], 26, 1, { called: ['Apple', 'iPhone 17 Pro'], at: KR('Seoul'), app: '1.4.2', os: '27.1', on: 19, min: 41, add: 6, rows: 512, done: 2, login: 'apple', tools: 34, ink: 60, plan: [3, 1, 1] }],
+  ['app', ['iOS', 'iPhone18,1'], 26, 1, { called: ['Apple', 'iPhone 17 Pro'], at: KR('Seoul'), app: '1.4.2', was: '1.4.1', os: '27.1', on: 19, min: 41, add: 6, rows: 512, done: 2, login: 'apple', tools: 34, ink: 60, plan: [3, 1, 1] }],
   ['app', ['Android', 'SM-A556N'], 24, 1, { called: ['Samsung', 'SM-A556N', 'Galaxy A55'], at: KR('Daejeon'), app: '1.4.0', os: '17', on: 9, stop: 8, min: 18, add: 3, rows: 120, login: 'google', tools: 9, removed: true }],
   ['app', ['Android', 'SM-A556N'], 7, 1, { called: ['Samsung', 'SM-A556N', 'Galaxy A55'], at: KR('Daejeon'), app: '1.4.2', os: '17', on: 6, min: 22, add: 2, rows: 96, login: 'google', tools: 12, ink: 14 }],
-  ['app', ['iOS', 'iPad15,3'], 20, 1, { called: ['Apple', 'iPad Air (11-inch) (7th gen)'], at: KR('Suwon-si'), app: '1.4.2', os: '27.1', on: 14, min: 55, add: 9, rows: 701, done: 3, login: 'google', tools: 51, ink: 130, plan: [2, 2], fail: [['purchase_end', 'pattern_limit', 'cancelled', 1, 'monthly'], ['purchase_end', 'header', 'priceChanged', 1, 'yearly']] }],
+  ['app', ['iOS', 'iPad15,3'], 20, 1, { called: ['Apple', 'iPad Air (11-inch) (7th gen)'], at: KR('Suwon-si'), app: '1.4.2', was: '1.4.0', os: '27.1', on: 14, min: 55, add: 9, rows: 701, done: 3, login: 'google', tools: 51, ink: 130, plan: [2, 2], fail: [['purchase_end', 'pattern_limit', 'cancelled', 1, 'monthly'], ['purchase_end', 'header', 'priceChanged', 1, 'yearly']] }],
   ['app', ['iOS', 'iPhone17,3'], 15, 1, { called: ['Apple', 'iPhone 16'], at: KR('Daegu'), app: '1.4.1', os: '27.0', on: 5, min: 12, add: 2, rows: 44, tools: 3, fail: [['login_fail', 'google', 'cancelled', 2], ['paywall_blocked', 'header', 'signIn', 1]] }],
   ['app', ['Android', 'SM-S921N'], 13, 1, { called: ['Samsung', 'SM-S921N', 'Galaxy S24'], at: KR('Incheon'), app: '1.4.2', os: '16', on: 7, min: 26, add: 4, rows: 208, login: 'kakao', tools: 18, ink: 22, plan: [1] }],
   ['app', ['iOS', 'iPhone14,4'], 11, 1, { called: ['Apple', 'iPhone 13 mini'], at: ['JP', 'Osaka', 'Japanese'], app: '1.4.1', os: '26.4', on: 4, min: 15, add: 1, rows: 37 }],
@@ -45,6 +45,8 @@ export function sampleRows(now = Date.now()) {
       const users = at === 0 ? n : 1, here = users + (x.min > 10 ? Math.round(rnd() * 2) : 0), sec = Math.round(x.min * 60 * users * (0.6 + rnd() * 0.8));
       sessions += here; seconds += sec;
       row('days', [day(i)], [users, here, sec]);
+      // whoever has a version before this one (was) came to this one three days ago
+      if (fam === 'app' && x.app) row('versions', [day(i), x.was && i > 3 ? x.was : x.app], [users]);
       row('hours', [day(i) + String(i ? 9 + Math.floor(rnd() * 13) : 0).padStart(2, '0')], [here * 9]);
     });
     row('base', ['period'], [n, n, sessions, seconds]);
