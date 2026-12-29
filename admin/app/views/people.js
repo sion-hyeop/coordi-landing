@@ -86,6 +86,13 @@ export function crowd(lines) {
   const [all, account, guest] = ['all', 'account', 'guest'].map((who) => lines.reduce((s, x) => s + WHO[who][1](x), 0));
   return { all, account, guest, text: `로그인 ${num(account)}명 · 비로그인 ${num(guest)}대` };
 }
+/** How long the app was used in all (seconds), as GA has measured it on every real device: also of those who have signed in,
+ *  whose names GA does not know. A line of devices of both kinds is one of signed-in users, as in the list. */
+export function timeSpent(lines) {
+  const of = (which) => lines.filter((x) => real(x) && which(x)).reduce((s, x) => s + x.seconds, 0);
+  return { all: of(() => true), signed: of(signed), guest: of((x) => !signed(x)) };
+}
+const hours = (s) => num(Math.round(s / 3600));
 /** The lines used in the last [days] days. */
 export const lately = (lines, days, now = Date.now()) => lines.filter((x) => x.last && now - x.last < days * DAY);
 
@@ -229,7 +236,7 @@ async function list(page) {
   el.innerHTML = loading().s;
   const { d, ga, lines, hidden, failed } = await readUsers(ctx, force);
   if (!on()) return;
-  const everyone = ctx.includeTest(), now = Date.now(), from = d.seenFrom, users = lines.filter(WHO.all[1]); // from: since when the server records what the accounts are used on, if it does
+  const everyone = ctx.includeTest(), now = Date.now(), from = d.seenFrom, users = lines.filter(WHO.all[1]), spent = timeSpent(lines); // from: since when the server records what the accounts are used on, if it does
   const heads = (rows, who = f.who) => rows.reduce((s, x) => s + WHO[who][1](x), 0), sum = (rows, k) => rows.reduce((s, x) => s + (x[k] || 0), 0);
   const people = (rows) => num(crowd(rows).all), joined = (days) => num(users.filter((x) => x.joined && now - x.joined < days * DAY).length);
 
@@ -238,8 +245,9 @@ async function list(page) {
     ${d.accounts === 'ok' ? '' : html`<div class="notice notice-warn"><strong>${icon('info')} 가입일과 최근 로그인을 아직 읽을 수 없어요</strong>
       <p>서버 계정(coordi-billing)에 Firebase 계정 목록을 읽는 권한이 없어요. Google Cloud 콘솔 → IAM에서 이 계정에 <b>Firebase 인증 뷰어</b>(roles/firebaseauth.viewer) 역할을 더하면 채워져요. 그전까지 로그인한 사용자는 도안이나 프로필을 서버에 둔 사람만 나와요.</p></div>`}
     ${d.partial ? html`<div class="notice notice-warn"><strong>${icon('info')} 일부만 불러왔어요</strong><p>한 번에 읽을 수 있는 양을 넘어서 빠진 사용자나 도안이 있어요.</p></div>` : ''}
-    <div class="kpis kpis-5">
+    <div class="kpis kpis-3">
       ${kpi('사용자', people(users), '명', crowd(users).text)}
+      ${kpi('누적 사용 시간', failed.devices ? '—' : hours(spent.all), failed.devices ? '' : '시간', failed.devices ? '' : `로그인 ${hours(spent.signed)}시간 · 비로그인 ${hours(spent.guest)}시간`)}
       ${kpi('최근 7일 접속', people(lately(users, 7, now)), '명', `28일 안에는 ${people(lately(users, 28, now))}명`)}
       ${kpi('최근 7일 가입', joined(7), '명', `28일 안에는 ${joined(28)}명`)}
       ${kpi('도안을 넣은 사용자', people(users.filter((x) => x.patterns)), '명', `완성한 도안 ${num(sum(users, 'finished'))}개`)}

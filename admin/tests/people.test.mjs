@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellOf, COLUMNS, crowd, emptyCells, isNew, lately, lineFor, lineOf, readUsers, sortLines, summed, useOf, WHO } from '../app/views/people.js';
+import { cellOf, COLUMNS, crowd, emptyCells, isNew, lately, lineFor, lineOf, readUsers, sortLines, summed, timeSpent, useOf, WHO } from '../app/views/people.js';
 import { duration, nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
 import { soldAs } from '../app/devices.js';
@@ -211,4 +211,12 @@ test('who came in the last seven days is new: accounts, and devices of nobody wi
   assert.equal(came(signed, 1), false, 'its user is in the list with an account');
   assert.equal(came({ ...guest, g: { ...guest.g, again: 1 } }, 1), false, 'installed again');
   assert.equal(isNew({ ...accounts[0], first: null }, now), false, 'nobody knows since when');
+});
+
+test('the time of all real devices is told at the top, of signed-in users and of the others', () => {
+  const t = timeSpent([...accounts, ...seen, ...devices]), sum = (list) => list.reduce((s, x) => s + x.seconds, 0);
+  assert.equal(t.all, sum(devices.filter(WHO.devices[1])), 'accounts are not added: their devices are in it already');
+  assert.equal(t.signed, sum(devices.filter(WHO.signed[1])), 'the same as the sum of 로그인한 기기 in the list');
+  assert.equal(t.signed + t.guest, t.all);
+  assert.ok(t.signed > 0 && t.guest > 0);
 });
