@@ -202,15 +202,15 @@ export const COLUMNS = [
 ];
 
 /** The columns in their order. While the time of the accounts is still to come ([starts]), what is known by name of how much
- *  somebody knits stands right beside the latest use: rows, patterns and the last knitting. From that day on the time does. */
+ *  somebody knits stands right beside it: rows, patterns and the last knitting. */
 export function columnsFor(starts) {
   if (!starts) return COLUMNS;
-  const now = ['last', 'done', 'patterns', 'knitted'];
+  const now = ['last', 'seconds', 'done', 'patterns', 'knitted'];
   return [...now.map((k) => COLUMNS.find((c) => c.k === k)), ...COLUMNS.filter((c) => !now.includes(c.k))];
 }
 /** What stands in a cell. [starts]: from when on the server records the accounts, while that is still to come. Then the time of
  *  somebody with a name says so by itself. */
-export const cellOf = (c, x, starts) => (starts && c.k === 'seconds' && x.p && x.seconds === null ? html`<span class="none">${kstMonthDay(starts)}부터 기록</span>` : (x.p ? c.p : c.g)?.(x) ?? NONE);
+export const cellOf = (c, x, starts) => (starts && c.k === 'seconds' && x.p && x.seconds === null ? html`${badge('측정 전', 'gray')}${sub(`${kstMonthDay(starts)}부터`)}` : (x.p ? c.p : c.g)?.(x) ?? NONE);
 const kstMonthDay = (t) => { const [, m, d] = new Date(t + 9 * 3600_000).toISOString().slice(0, 10).split('-').map(Number); return `${m}월 ${d}일`; };
 
 /** What is empty in the lines with a name, and why; once the server records it (from), since when and of whom that is, and

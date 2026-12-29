@@ -197,7 +197,7 @@ test('the whole time stands right beside the latest use, and what it comes to a 
 
 test('until the server records the accounts, the time of somebody with a name says from when on', () => {
   const at = Date.parse('2027-01-28T00:00:00+09:00'), text = (k, x, starts) => String(cellOf(COLUMNS.find((c) => c.k === k), x, starts)).replace(/<[^>]+>/g, '');
-  assert.equal(text('seconds', accounts[0], at), '1월 28일부터 기록');
+  assert.equal(text('seconds', accounts[0], at), '측정 전1월 28일부터');
   assert.equal(text('seconds', accounts[0], 0), '—');
   assert.equal(text('daily', accounts[0], at), '—');
   assert.equal(text('seconds', devices[0], at), duration(devices[0].seconds));
@@ -223,8 +223,8 @@ test('the time of all real devices is told at the top, of signed-in users and of
 
 test('until accounts have a time, what is known by name of their knitting stands beside the latest use', () => {
   const at = Date.parse('2027-01-06T00:00:00+09:00');
-  assert.deepEqual(columnsFor(at).slice(0, 5).map((c) => c.label), ['최근 접속', '뜬 단', '도안', '마지막 뜨개', '누적 사용 시간']);
+  assert.deepEqual(columnsFor(at).slice(0, 5).map((c) => c.label), ['최근 접속', '누적 사용 시간', '뜬 단', '도안', '마지막 뜨개']);
   assert.deepEqual(new Set(columnsFor(at)), new Set(COLUMNS), 'the same columns');
   assert.equal(columnsFor(at).length, COLUMNS.length);
-  assert.equal(columnsFor(0), COLUMNS, 'then the time comes first by itself');
+  assert.equal(columnsFor(0), COLUMNS, 'then in their usual order');
 });
