@@ -4,8 +4,8 @@
 // nearly every group down to one device. From there: people or not (classify), the same phone installed
 // again (markAgain), and the sums the screens show (summarize).
 //
-// What the server records of an account's devices (GET /admin/people) is put into the same words (recordedAs), but
-// never with them: which of GA's devices is whose is not known and not guessed.
+// What the server records of an account's devices (GET /admin/people) is put into the same words (recordedAs). The
+// people view can also link a single GA install when its unique login event matches the account's last sign-in.
 //
 // No requests and no page in here: tests/devices.test.mjs runs it as it is.
 

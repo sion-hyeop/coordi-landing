@@ -154,7 +154,7 @@ async function read(range) {
   const detailed = (...fields) => per(every, ['eventName', ...fields.map((f) => `customEvent:${f}`)], ['eventCount'], [period], oneOf('eventName', DETAILED));
   const unknown = (e) => { if (e.status !== 400) throw e; detailError = e; return {}; };
   const withoutPlan = (e) => { unknown(e); return detailed('source').catch(unknown); };
-  const [total, base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, versions, ...places] = await Promise.all([
+  const [total, base, acted, days, hours, events, screens, births, gone, logins, loginRows, custom, details, names, versions, ...places] = await Promise.all([
     ask([], ['activeUsers'], [], both),
     // GA leaves out a row of nothing but zeros: the events keep a phone in on which the app was only taken off
     per(every, [], ['activeUsers', 'newUsers', 'sessions', 'userEngagementDuration', 'eventCount'], both),
@@ -167,6 +167,9 @@ async function read(range) {
     per(out, ['dateHourMinute'], ['eventCount'], [ever], oneOf('eventName', ['first_open', 'first_visit'])),
     per(['app'], ['dateHourMinute'], ['eventCount'], [period], is('eventName', 'app_remove')),
     per(out, ['customEvent:method'], ['eventCount'], [ever], is('eventName', 'login')).catch(unregistered),
+    // A unique login minute and provider can tie one Firebase account's last sign-in to one GA install bucket.
+    // Keep firstSessionDate in the key: multiple installs of the same model are separate buckets only when GA can tell.
+    per(['app'], ['dateHourMinute', 'customEvent:method'], ['eventCount'], [ever], is('eventName', 'login')).catch(unregistered),
     per(every, ['customEvent:tool', 'customEvent:method'], ['eventCount'], [period], oneOf('eventName', ['tool_open', 'ink_stroke', 'row_done'])).catch(unregistered),
     detailed('source', 'plan', 'reason').catch(withoutPlan),
     per(['app'], ['mobileDeviceBranding', 'mobileDeviceModel', 'mobileDeviceMarketingName'], ['eventCount']),
@@ -176,7 +179,7 @@ async function read(range) {
   ]);
   const devices = buildDevices({ base, acted, days, hours, events, screens, births, gone, logins, custom, details, names, versions, places: Object.assign({}, ...places) });
   return {
-    sample: false, range, at: Date.now(), devices, cut, customError, detailError,
+    sample: false, range, at: Date.now(), devices, loginRows: loginRows.app || [], cut, customError, detailError,
     total: total.find((r) => r.d[0] === 'period')?.m[0] || 0, until: devices.reduce((h, g) => (g.hour > h ? g.hour : h), ''),
   };
 }
