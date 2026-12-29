@@ -224,7 +224,19 @@ const { note, at, ...latest } = rules.at(-1);
 const config = { detect12: { ...latest, reread: latest.rev, updatedAt: at }, ...Object.fromEntries(rules.map((r) => [`detect12-r${r.rev}`, r])) };
 
 // seenStarts: in a week the record of town, device and time begins (SEEN_FROM of the media Worker)
-export const PREVIEW_SEED = { people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos, config, seenStarts: t(-7) };
+// 이용권 지급: what was given, and whom the terms would reach. u7 has a plan, so its gift begins later.
+const kstDay = (ms) => new Date(ms + 9 * 3600000).toISOString().slice(0, 10);
+const gifts = [
+  { id: 'preview-gift-2', name: '연말 감사 선물', from: '', to: kstDay(t(3)), amount: 1, unit: 'month', at: t(2), by: 'ma***@example.com', total: 11, count: 6, done: false },
+  { id: 'preview-gift-1', name: '초기 사용자 감사 선물', from: '', to: kstDay(t(20)), amount: 14, unit: 'day', at: t(19), by: 'ma***@example.com', total: 5, count: 5, done: true },
+];
+function gift({ people: all }, { from, to, amount, unit }) {
+  const who = all.filter((p) => p.joined && kstDay(p.joined) >= from && kstDay(p.joined) <= to), later = who.filter((p) => p.tier !== 'free').length;
+  const until = (ms) => { const d = new Date(ms); if (unit === 'month') d.setMonth(d.getMonth() + amount); else d.setDate(d.getDate() + amount); return kstDay(d.getTime()); };
+  const ends = [{ day: until(Date.now()), count: who.length - later }, { day: until(t(-20)), count: later }].filter((e) => e.count);
+  return { ok: true, count: who.length, later, renewing: 0, again: who.filter((p) => kstDay(p.joined) <= kstDay(t(20))).length, ends };
+}
+export const PREVIEW_SEED = { gifts, people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos, config, seenStarts: t(-7) };
 
 // What happens while the preview is open, each time it is asked for: somebody subscribes, a month is renewed, a renewal
 // is switched off
@@ -234,7 +246,7 @@ const NEXT = [
   (records, at) => happen(records.find((r) => r.uid === 'u2' && r.log), 'cancelled', at),
 ];
 let turn = 0;
-export const PREVIEW_PLAY = { payments, pay: (db) => { NEXT[turn++ % NEXT.length](db.purchases, Date.now()); } };
+export const PREVIEW_PLAY = { payments, gift, pay: (db) => { NEXT[turn++ % NEXT.length](db.purchases, Date.now()); } };
 
 // The same ten days after it has begun. Whoever has not come back since has no record, and u8 has switched it off. The
 // apps up to 1.4.3 tell no more than that they are on a phone or tablet.

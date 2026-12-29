@@ -13,6 +13,7 @@ import * as inquiries from './views/inquiries.js';
 import * as designs from './views/designs.js';
 import * as versions from './views/versions.js';
 import * as promos from './views/promos.js';
+import * as gifts from './views/gifts.js';
 import * as notices from './views/notices.js';
 import * as payments from './views/payments.js';
 import * as settlements from './views/settlements.js';
@@ -34,6 +35,7 @@ const MENU = [
   { group: '결제 · 정산', id: 'money', items: [
     { key: 'payments', label: '결제 현황', icon: 'card', view: payments, count: true, desc: '누가 무엇을 얼마에 결제했고 지금 어떤 상태인지 봐요. 새 결제는 들어오는 대로 나와요.' },
     { key: 'promos', label: '프로모션 · 쿠폰', icon: 'tag', view: promos, desc: '도안 보관함의 이용권 쿠폰과 테스트 프로모션을 관리해요.' },
+    { key: 'gifts', label: '이용권 지급', icon: 'gift', view: gifts, desc: '언제까지 가입한 사람 모두에게 이용권을 바로 넣어 줘요.' },
     { key: 'settlements', label: '정산', icon: 'won', view: settlements, desc: '판매자별 매출을 수수료·세금으로 나눠 월별로 정산하고, 지급 완료를 기록해요.' },
   ] },
   { group: '고객 지원', id: 'support', items: [

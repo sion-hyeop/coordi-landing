@@ -174,6 +174,7 @@ export const ICONS = {
   gauge: '<svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.2"/></svg>',
   won: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 9l1.7 6L12 10l2.3 5L16 9M7.5 11.5h9M7.5 13.5h9"/></svg>',
   card: '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>',
+  gift: '<svg viewBox="0 0 24 24"><path d="M4 11.5h16V20H4zM3 7.5h18v4H3zM12 7.5V20"/><path d="M12 7.5C9 7.5 7.5 6.5 7.5 5s2.8-2.3 4.5 2.5C13.7 2.7 16.5 3.5 16.5 5S15 7.5 12 7.5"/></svg>',
   tag: '<svg viewBox="0 0 24 24"><path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   inbox: '<svg viewBox="0 0 24 24"><path d="M4 13h4l1.5 2.5h5L16 13h4M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>',

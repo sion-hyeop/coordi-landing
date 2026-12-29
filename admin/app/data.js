@@ -53,9 +53,9 @@ export function firestoreApi({ F, db, auth }) {
     if (!u) throw new Error('로그인이 필요해요');
     return u.getIdToken();
   };
-  const media = async (method, path) => {
-    const r = await fetch(`${MEDIA_BASE}${path}`, { method, headers: { authorization: `Bearer ${await idToken()}` } });
-    if (!r.ok) throw new Error(`파일 서버 ${r.status}: ${(await r.text()).slice(0, 120)}`);
+  const media = async (method, path, body) => {
+    const r = await fetch(`${MEDIA_BASE}${path}`, { method, headers: { authorization: `Bearer ${await idToken()}`, ...(body && { 'content-type': 'application/json' }) }, body: body && JSON.stringify(body) });
+    if (!r.ok) throw Object.assign(new Error(`파일 서버 ${r.status}: ${(await r.text()).slice(0, 120)}`), { status: r.status });
     return r;
   };
   const { collection, doc, getDocs, getDoc, query, where, limit, orderBy, documentId, updateDoc,
@@ -159,6 +159,10 @@ export function firestoreApi({ F, db, auth }) {
       await deleteDoc(doc(db, 'coupons', code));
     },
     async listRedemptions(code) { return (await all(['coupons', code, 'redemptions'])).sort(byTimeDesc('at')); },
+    // 이용권 지급: the media Worker finds the accounts and writes to them
+    async listGifts() { return (await (await media('GET', '/admin/gifts')).json()).gifts; },
+    async previewGift(terms) { return (await media('POST', '/admin/gifts/preview', terms)).json(); },
+    async giveGift(gift) { return (await media('POST', '/admin/gifts', gift)).json(); },
     // 정산 (settlements/{creatorUid}_{yyyy-mm} = one paid month; config/settlement = the rules)
     async listSettlements() { return (await all(['settlements'])).sort(byTimeDesc('paidAt')); },
     async getSettlementPolicy() { const s = await getDoc(doc(db, 'config', 'settlement')); return s.exists() ? s.data() : {}; },
@@ -292,6 +296,17 @@ export function memoryApi(seed, play) {
     setCouponActive: (code, active) => { Object.assign(db.coupons.find((c) => c.id === code), { active }); return later(); },
     deleteCoupon: (code) => { db.coupons = db.coupons.filter((c) => c.id !== code); return later(); },
     listRedemptions: () => later([]),
+    listGifts: () => later([...(db.gifts ||= [])].sort(byTimeDesc('at')).map((g) => ({ ...g }))),
+    previewGift: (t) => later(play.gift(db, t)),
+    async giveGift({ id, expect, ...t }) {
+      const on = (db.gifts ||= []).find((g) => g.id === id);
+      if (on) Object.assign(on, { count: on.total, done: true });
+      else {
+        if (play.gift(db, t).count !== expect) throw Object.assign(new Error('changed'), { status: 409 });
+        db.gifts.push({ ...t, id, at: now(), by: 'ma***@example.com', total: expect, count: expect, done: true });
+      }
+      return later({ ok: true, count: db.gifts.find((g) => g.id === id).count });
+    },
     getAnnouncement: () => later(db.announcement ? { ...db.announcement } : null),
     async publishAnnouncement(next, expectedId) {
       if ((db.announcement?.id || null) !== expectedId) throw new Error('다른 관리자가 변경했어요. 새로고침 후 다시 확인해 주세요.');
