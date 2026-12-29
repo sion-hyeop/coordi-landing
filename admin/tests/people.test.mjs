@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellOf, COLUMNS, crowd, emptyCells, lately, lineFor, lineOf, readUsers, sortLines, summed, useOf, WHO } from '../app/views/people.js';
+import { cellOf, COLUMNS, crowd, emptyCells, isNew, lately, lineFor, lineOf, readUsers, sortLines, summed, useOf, WHO } from '../app/views/people.js';
 import { duration, nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
 import { soldAs } from '../app/devices.js';
@@ -201,4 +201,14 @@ test('until the server records the accounts, the time of somebody with a name sa
   assert.equal(text('seconds', accounts[0], 0), '—');
   assert.equal(text('daily', accounts[0], at), '—');
   assert.equal(text('seconds', devices[0], at), duration(devices[0].seconds));
+});
+
+test('who came in the last seven days is new: accounts, and devices of nobody with an account', () => {
+  const now = Date.now(), day = 86400_000, guest = devices.find((x) => WHO.guest[1](x) && !x.g.again), signed = devices.find((x) => WHO.signed[1](x) && !x.guests);
+  const came = (x, days) => isNew({ ...x, first: now - days * day }, now);
+  assert.deepEqual([came(accounts[0], 0), came(accounts[0], 6.9), came(accounts[0], 7)], [true, true, false]);
+  assert.deepEqual([came(guest, 1), came(guest, 8)], [true, false]);
+  assert.equal(came(signed, 1), false, 'its user is in the list with an account');
+  assert.equal(came({ ...guest, g: { ...guest.g, again: 1 } }, 1), false, 'installed again');
+  assert.equal(isNew({ ...accounts[0], first: null }, now), false, 'nobody knows since when');
 });

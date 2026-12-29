@@ -265,6 +265,7 @@ async function list(page) {
       <p>로그인한 사람은 계정마다 한 줄, 로그인하지 않은 사람은 쓰는 휴대폰이나 브라우저마다 한 줄이에요. <b>로그인한 기기</b>는 계정으로 이미 센 사람의 기기라서 사용자 수와 ${from ? '' : '도안·단 '}합계에는 더하지 않았어요.${from ? html` 그래서 누적 사용 시간과 접속 횟수의 합계에는 로그인한 사람의 것이 ${date(from)}부터만 들어 있어요(접속 기록이 꺼진 사람은 빼고). 모든 기기의 합계는 구분에서 <b>실사용 기기 모두</b>를 고르면 나와요.` : ''} GA에는 계정을 보내지 않아서 어느 계정의 기기인지는 알 수 없어요.</p>
       ${from ? html`<p><b>누적 사용 시간</b>, 하루 평균, 접속 횟수, 지역, 운영체제, 앱 버전, 언어는 이름이 있는 줄이면 서버가 ${date(from)}부터 남기는 <b>접속 기록</b>, 기기 줄이면 GA가 기록한 값이에요. 이름이 있는 줄에는 마지막으로 접속한 지역과 마지막으로 쓴 기기가 나오고, 그 기기로 모르는 값은 그 전에 쓴 기기의 것이에요. 접속 기록이 꺼진 사람과 ${date(from)} 뒤로 들어오지 않은 사람은 '—'이고, 이 항목으로 정렬하면 맨 뒤에 나와요. 접속 기록은 앱 1.4.4부터와 웹앱의 프로필에서 끌 수 있고, 끄면 그때까지의 기록도 지워져요. 한국·일본·대만·홍콩이 아닌 곳에서 접속하면 꺼져 있고, 직접 켠 사람만 기록해요. 앱 1.4.3까지는 지역과 접속 횟수만 나와요. 지역은 인터넷 주소로 짐작한 도시예요. 가입일, 마지막 뜨개, 이용권, PDF 백업, 이메일은 계정에만 있어요.</p>`
       : html`<p><b>누적 사용 시간</b>, 하루 평균, 접속 횟수, 지역, 운영체제, 앱 버전, 언어는 아직 기기에만 기록돼서 이름이 있는 줄에는 비어 있어요. 이 항목으로 정렬하면 값이 있는 기기가 먼저, 이름이 있는 줄은 맨 뒤에 나와요. 지역은 GA가 인터넷 주소로 짐작한 도시예요. 가입일, 마지막 뜨개, 이용권, PDF 백업, 이메일은 계정에만 있어요.</p>`}
+      <p>이름 앞의 <b>신규</b>는 가입한 지 7일이 안 된 계정이에요. 비로그인이면 처음 쓴 지 7일이 안 된 기기예요(재설치는 빼고).</p>
       <p>이름 아래의 <b>기기</b>는 계정이면 ${from ? '마지막으로 쓴 기기예요. 기종을 모르면 ' : ''}로그인 방법으로 아는 만큼만 나와요. Apple 로그인은 iPhone과 iPad에만 있고, 카카오 로그인은 2026년 12월 23일부터 Android에도 있어요. 제목 칸을 누를 때마다 내림차순, 오름차순, 선택 해제로 바뀌고, 해제하면 최근 접속순이에요. 다른 메뉴에 갔다 오면 늘 최근 접속순으로 돌아와요.</p>
       <p><b>비로그인</b>은 로그인한 기록이 없는 기기예요. GA가 들어간 버전으로 업데이트하기 전에 로그인해 둔 사람은 비로그인으로 한 번 더 나올 수 있어요. 앱을 지웠다 다시 깔거나 웹 방문 기록을 지우면 새 기기로 잡혀요. Android에서 그렇게 보이는 기기에는 <b>재설치</b> 표시가 붙고, 같은 날 처음 쓴 같은 기종은 GA가 나눠 주지 않아서 '2대'처럼 묶여 나와요.</p>
       <p><b>도안</b>과 <b>뜬 단</b>은 계정이면 서버에 동기화된 도안과 완료한 단, 기기면 도안을 추가하고 단을 완료한 횟수예요(여러 단을 한꺼번에 완료하면 한 번). <b>누적 사용 시간</b>은 앱이 화면 맨 앞에 떠 있던 시간을 지금까지 모두 더한 것이고, <b>하루 평균</b>은 그것을 쓴 날 수로 나눈 거예요.${from ? html` 계정의 사용 시간은 다음에 앱을 열 때 더해져서, 마지막으로 쓴 시간은 아직 빠져 있어요. 계정의 <b>접속 횟수</b>는 앱을 열거나 앱으로 돌아온 횟수예요. 앞서 열었거나 돌아온 지 30분이 안 됐으면 같은 접속으로 세요.` : ''}</p>
@@ -311,7 +312,10 @@ async function list(page) {
   }
   draw();
 }
-const nameCell = (x) => html`<td class="l"><a class="title-cell" href="${hrefOf(x)}">${x.title}</a>${x.p ? marks(x.p) : html`${many(x.g)}${reinstalled(x.g)}`}${sub(x.device || '기기 알 수 없음')}</td>`;
+/** Somebody who came in the last seven days: an account made then, or a device of somebody without one first used then. Not the
+ *  devices of who has an account (that one tells), nor one on which the app was only installed again. */
+export const isNew = (x, now = Date.now()) => !!x.first && now - x.first < 7 * DAY && (x.p ? true : !!WHO.guest[1](x) && !x.g.again);
+const nameCell = (x) => html`<td class="l">${isNew(x) ? html`<span class="new-mark" title="${x.p ? '가입한' : '처음 쓴'} 지 7일이 안 됐어요">신규</span>` : ''}<a class="title-cell" href="${hrefOf(x)}">${x.title}</a>${x.p ? marks(x.p) : html`${many(x.g)}${reinstalled(x.g)}`}${sub(x.device || '기기 알 수 없음')}</td>`;
 const marks = (p) => html`${p.admin ? html` ${badge('관리자', 'info')}` : ''}${p.test ? html` ${badge('테스트', 'gray')}` : ''}${p.closed ? html` ${badge('정지', 'danger')}` : ''}`;
 
 async function account({ el, ctx, on, off, again }, uid) {
