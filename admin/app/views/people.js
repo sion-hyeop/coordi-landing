@@ -10,10 +10,10 @@
 // Every column can be taken out at the top of the list; what doesn't fit is reached by scrolling sideways.
 //
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
-import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, shortId, $, $$ } from '../ui.js';
+import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, shortId, toast, $, $$ } from '../ui.js';
 import { lineChart } from '../charts.js';
 import { ms } from '../data.js';
-import { CLASSES, DAY, deviceName, fromKst, kstDay, languageName, languageNames, placeName, recordedAs, soldAs, unsigned } from '../devices.js';
+import { CLASSES, DAY, deviceName, fromKst, kstDay, languageName, languageNames, placeName, recordedAs, soldAs, unsigned, withMarks } from '../devices.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
 import { GA_SINCE, loadGa, sampleGa, explain, EVENT_LABEL, LOGIN_LABEL, PLATFORM_LABEL, SCREEN_LABEL } from '../ga.js';
 
@@ -60,7 +60,17 @@ async function getPeople(api, force) {
   kept = { at: now, data: { ...d, people } };
   return kept.data;
 }
-const getDevices = async (ctx, force) => (ctx.preview ? sampleGa('all') : loadGa('all', force));
+let keptMarks = null; // the keys of the devices marked as test devices: {at, keys}
+/** Which devices the admins have marked as their own. Asked for again after five minutes; when it cannot be read nothing
+ *  is marked, and the next time asks again. */
+async function testDevices(api, force) {
+  if (!force && keptMarks && Date.now() - keptMarks.at < 300_000) return keptMarks.keys;
+  try { keptMarks = { at: Date.now(), keys: await api.getTestDevices() }; } catch (e) { return []; }
+  return keptMarks.keys;
+}
+/** GA's answer with the marked devices among 개발·테스트 (devices.js withMarks): the dashboard and the list count the same. */
+export async function marked(ctx, ga, force) { return { ...ga, devices: withMarks(ga.devices, await testDevices(ctx.api, force)) }; }
+const getDevices = async (ctx, force) => marked(ctx, await (ctx.preview ? sampleGa('all') : loadGa('all', force)), force);
 
 /** Who uses the app, for this list and for the dashboard, so that both say the same number: a line for every account
  *  and for every device of GA's. What can't be read is left out and told (failed). */
@@ -379,7 +389,7 @@ function recordsOf({ purchases, inquiries }) {
 
 // ---------- a device ----------
 const systemOf = (g) => (g.fam === 'web' || g.fam === 'local' ? PLATFORM_LABEL.web : `${g.platform}${g.version ? ` ${g.version}` : ''}`);
-const many = (g) => (g.n > 1 ? html` ${badge(`${num(g.n)}대`, 'gray')}` : '');
+const many = (g) => html`${g.n > 1 ? html` ${badge(`${num(g.n)}대`, 'gray')}` : ''}${g.marked ? html` ${badge('테스트 표시', 'gray')}` : ''}`;
 const reinstalled = (g) => (g.again ? html` ${badge(g.n > 1 ? `재설치 ${num(g.again)}대` : '재설치', 'warn')}` : '');
 const signedIn = (g) => (g.logins.length ? logins(g.logins) : g.signedIn ? badge('로그인', 'gray') : muted('비로그인'));
 /** 어제 21시대 · 12월 25일 17시대: GA's rows are asked for by the hour. Of a mere visit only the day is known. */
@@ -395,7 +405,7 @@ function gaError(e) {
     <p class="small muted">오류 내용 (HTTP ${e.status || '—'}): ${e.message}</p></div>`;
 }
 
-async function device({ el, ctx, on, off }, key) {
+async function device({ el, ctx, on, off, again }, key) {
   const crumbs = [['사용자별 현황', '#/people']];
   ctx.setHead({ title: '기기 상세', crumbs: [...crumbs, ['기기 상세']] });
   el.innerHTML = loading('GA에서 기기별 기록을 불러오는 중이에요').s;
@@ -419,6 +429,12 @@ async function device({ el, ctx, on, off }, key) {
   const small = (heads, list, cells, none) => (list.length ? html`<table class="tbl"><thead><tr>${heads.map((h, i) => html`<th scope="col" class="${i ? '' : 'l'}">${h}</th>`)}</tr></thead><tbody>${list.map((x) => html`<tr>${cells(x)}</tr>`)}</tbody></table>` : empty(none));
 
   el.innerHTML = html`${back}<div class="stack">
+    ${g.marked ? html`<div class="notice notice-gray"><div class="notice-row"><div><strong>${icon('info')} 테스트 기기로 표시한 기기예요</strong>
+        <p>대시보드와 사용자 수의 실사용 숫자에서 빠져 있어요. 맨 위 '테스트 계정 수치'를 켜면 다시 들어가요.</p></div>
+        <button class="btn btn-tertiary" type="button" id="mark" data-on="0">표시 해제</button></div></div>`
+    : g.cls === 'real' ? html`<div class="notice notice-gray"><div class="notice-row"><div><strong>${icon('info')} 운영자나 테스터의 기기인가요?</strong>
+        <p>테스트 기기로 표시하면 대시보드와 사용자 수의 실사용 숫자에서 빠져요. GA는 누구의 기기인지 몰라서 직접 표시해야 해요.${g.n > 1 ? ` 같은 날 처음 쓴 같은 기종 ${num(g.n)}대가 함께 표시돼요.` : ''}</p></div>
+        <button class="btn btn-tertiary" type="button" id="mark" data-on="1">테스트 기기로 표시</button></div></div>` : ''}
     ${g.n > 1 ? html`<div class="notice notice-gray"><p>${g.fam === 'local' ? 'localhost를 연 브라우저' : '같은 날 처음 쓴 같은 기종'} <b>${num(g.n)}대</b>예요. GA가 한 대씩 나눠 주지 않아 함께 보여요. 아래 숫자는 ${num(g.n)}대를 더한 값이에요.</p></div>` : ''}
     <dl class="stats box" style="margin:0;border-radius:var(--radius);overflow:hidden">
       <div><dt>사용 시간</dt><dd>${duration(g.seconds)}</dd></div><div><dt>접속 횟수</dt><dd>${num(g.sessions)}회</dd></div>
@@ -444,4 +460,14 @@ async function device({ el, ctx, on, off }, key) {
       ${small(['화면', '조회수', '머문 시간'], screens, (s) => html`<td class="l">${SCREEN_LABEL[s.name] || s.name}</td><td class="r">${num(s.views)}</td><td class="r nowrap">${duration(s.seconds)}</td>`, '화면 조회 기록이 없어요')}</div></section>
   </div>`.s;
   if (days.length) off(lineChart($('#use', el), days, { unit: '분', label: '날짜별 사용 시간' }));
+  $('#mark', el)?.addEventListener('click', async (e) => {
+    const yes = e.currentTarget.dataset.on === '1';
+    e.currentTarget.disabled = true;
+    try {
+      await ctx.api.markTestDevice(g.key, yes);
+      keptMarks = null; // read again: another admin may have marked one meanwhile
+      toast(yes ? '테스트 기기로 표시했어요' : '표시를 해제했어요');
+      if (on()) again();
+    } catch (err) { e.currentTarget.disabled = false; toast(`저장하지 못했어요: ${err.message}`, 'err', 6000); }
+  });
 }

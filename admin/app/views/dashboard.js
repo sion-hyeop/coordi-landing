@@ -11,7 +11,7 @@ import { CLASSES, byClass, hourText, kstDay, lastDays, summarize } from '../devi
 import { GA_PROPERTY, FIREBASE_URL, GA_URL } from '../config.js';
 import { clearGaToken } from '../fb.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, dailyVersions, older, standing, standings, versionsOf, wanted } from '../appver.js';
-import { crowd, lately, readUsers } from './people.js';
+import { crowd, lately, marked, readUsers } from './people.js';
 
 const VIEWER_MODES = ['viewer', 'viewer_count', 'viewer_ink', 'viewer_pages', 'viewer_rescan', 'pattern_menu', 'knit_notes', 'ink_color', 'color_picker'];
 const PLATFORM_COLOR = { android: 'var(--series-a)', ios: 'var(--series-b)', web: 'var(--g40)' };
@@ -40,7 +40,7 @@ export function render(el, _params, ctx) {
     el.innerHTML = loading('GA 데이터를 불러오는 중이에요').s;
     let next = { ga: null, error: null, why: ctx.preview ? 'preview' : ctx.gaToken() ? '' : 'no-token' };
     if (!next.why) {
-      try { next.ga = await loadGa('28', force); }
+      try { next.ga = await marked(ctx, await loadGa('28', force), force); }
       catch (e) { next = { ga: null, error: e, why: 'error' }; }
     }
     if (mine !== turn) return; // an older load that ends late, or another page

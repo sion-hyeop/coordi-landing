@@ -59,7 +59,7 @@ export function firestoreApi({ F, db, auth }) {
     return r;
   };
   const { collection, doc, getDocs, getDoc, query, where, limit, orderBy, documentId, updateDoc,
-    deleteDoc, onSnapshot, serverTimestamp, writeBatch, setDoc } = F;
+    deleteDoc, onSnapshot, serverTimestamp, writeBatch, setDoc, arrayUnion, arrayRemove } = F;
   const all = async (path) => (await getDocs(collection(db, ...path))).docs.map(withId);
   const whereEq = async (col, field, value) =>
     (await getDocs(query(collection(db, col), where(field, '==', value)))).docs.map(withId);
@@ -204,6 +204,10 @@ export function firestoreApi({ F, db, auth }) {
     async getPromo() { const s = await getDoc(doc(db, 'config', 'promo')); return s.exists() ? s.data() : {}; },
     // config/app: switches the app follows live (marketOn: false closes the 마켓 for everyone)
     async getAppConfig() { const s = await getDoc(doc(db, 'config', 'app')); return s.exists() ? s.data() : {}; },
+    // config/testDevices: the keys of GA's devices that an admin has marked as their own or a tester's (devices.js withMarks).
+    // Anybody can read config/, so nothing but the key is in it: first day, platform and model, no account
+    async getTestDevices() { const s = await getDoc(doc(db, 'config', 'testDevices')); return s.exists() ? s.data().keys || [] : []; },
+    markTestDevice(key, on) { return setDoc(doc(db, 'config', 'testDevices'), { keys: on ? arrayUnion(key) : arrayRemove(key), updatedAt: serverTimestamp() }, { merge: true }); },
     saveAppConfig(p) { return setDoc(doc(db, 'config', 'app'), { ...p, updatedAt: serverTimestamp() }, { merge: true }); },
     savePromo(p) { return setDoc(doc(db, 'config', 'promo'), { ...p, updatedAt: serverTimestamp() }); },
     async getProfile(uid) { const s = await getDoc(doc(db, 'profiles', uid)); return s.exists() ? withId(s) : null; },
@@ -324,6 +328,8 @@ export function memoryApi(seed, play) {
     },
     getPromo: () => later({ ...(db.promo || {}) }),
     getAppConfig: () => later({ ...(db.appConfig || {}) }),
+    getTestDevices: () => later([...(db.testDevices || [])]),
+    markTestDevice: (key, on) => { db.testDevices = [...(db.testDevices || []).filter((k) => k !== key), ...(on ? [key] : [])]; return later(); },
     saveAppConfig: (p) => { db.appConfig = { ...(db.appConfig || {}), ...p }; return later(); },
     listSettlements: () => later([...(db.settlements ||= [])]),
     getSettlementPolicy: () => later({ ...(db.settlementPolicy || {}) }),

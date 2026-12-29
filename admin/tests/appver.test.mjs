@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, dailyVersions, older, standing, standings, versionsOf, wanted } from '../app/appver.js';
 import { appChoices, lineFor } from '../app/views/people.js';
 import { sampleGa } from '../app/ga.js';
-import { buildDevices, lastDays } from '../app/devices.js';
+import { MARKED, buildDevices, byClass, lastDays, withMarks } from '../app/devices.js';
+import { memoryApi } from '../app/data.js';
+import { marked, readUsers, WHO } from '../app/views/people.js';
+import { PREVIEW_SEED } from '../app/preview-data.js';
 
 const NOW = Date.parse('2026-12-29T15:00:00+09:00');
 /** A group of GA's as versionsOf reads it: [platform, version, devices, last hour, {signed in, class, kind}]. */
@@ -130,4 +133,41 @@ test("GA's rows of day and version become the days of a device, and the made-up 
     }
     assert.ok(p.rows.some((r) => r.all), 'somebody opened it');
   }
+});
+
+test('a device an admin has marked is a test device: out of the real ones, wherever they are counted', async () => {
+  const devices = (await sampleGa('all')).devices, real = devices.filter((g) => g.cls === 'real' && g.fam === 'app' && g.n);
+  const [mine, other] = real, sim = devices.find((g) => g.cls === 'dev');
+  assert.equal(withMarks(devices, []), devices, 'nothing is marked: the same list');
+  const after = withMarks(devices, [mine.key, sim.key, 'app|19990101|iOS|gone']);
+  const now = (g) => after.find((x) => x.key === g.key);
+  assert.deepEqual([now(mine).cls, now(mine).why, now(mine).marked], ['dev', MARKED, true]);
+  assert.deepEqual([now(sim).cls, now(sim).why, now(sim).marked], ['dev', sim.why, true], 'what was no real device keeps its reason');
+  assert.equal(now(other), other, 'the others are untouched');
+  assert.equal(mine.cls, 'real', 'and so is what GA said');
+  const count = (list, cls) => byClass(list).find((c) => c.cls === cls).n;
+  assert.equal(count(after, 'real'), count(devices, 'real') - mine.n);
+  assert.equal(count(after, 'dev'), count(devices, 'dev') + mine.n);
+  const sum = (list) => versionsOf(list, Date.now()).reduce((s, r) => s + r.n, 0);
+  assert.equal(sum(after), sum(devices) - mine.n, 'not among the versions people are on');
+});
+
+test('the mark is kept by its key, taken away again, and the list of users leaves the device out', async () => {
+  const api = memoryApi(PREVIEW_SEED), ctx = { api, preview: true, includeTest: () => false };
+  const before = await readUsers(ctx, true), phone = before.lines.find((x) => x.g?.fam === 'app' && WHO.all[1](x)).g; // one that counts as a user: nobody signed in on it
+  assert.deepEqual(await api.getTestDevices(), []);
+  await api.markTestDevice(phone.key, true);
+  await api.markTestDevice(phone.key, true);
+  assert.deepEqual(await api.getTestDevices(), [phone.key], 'once, however often it is marked');
+  const after = await readUsers(ctx, true), there = after.ga.devices.find((g) => g.key === phone.key);
+  assert.deepEqual([there.cls, there.marked], ['dev', true]);
+  const people = (r) => r.lines.reduce((s, x) => s + WHO.all[1](x), 0);
+  assert.ok(people(after) < people(before), 'a phone of ours is no user');
+  assert.equal((await marked(ctx, { devices: before.ga.devices.map((g) => ({ ...g, marked: undefined, cls: g.key === phone.key ? 'real' : g.cls })) }, true)).devices.find((g) => g.key === phone.key).cls, 'dev', 'the dashboard asks the same marks');
+  await api.markTestDevice(phone.key, false);
+  assert.deepEqual(await api.getTestDevices(), []);
+  assert.equal((await readUsers(ctx, true)).ga.devices.find((g) => g.key === phone.key).cls, 'real');
+  // an api that cannot read the marks stops nothing
+  const broken = { ...ctx, api: { ...api, getTestDevices: async () => { throw new Error('denied'); } } };
+  assert.equal((await marked(broken, { devices: before.ga.devices }, true)).devices, before.ga.devices);
 });

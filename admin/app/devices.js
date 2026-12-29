@@ -33,10 +33,20 @@ export const LOCAL_HOST = '^(localhost|127\\.|10\\.|192\\.168\\.|0\\.0\\.0\\.0)'
 
 export const CLASSES = {
   real: { label: '실사용 기기', rule: '앱을 열어 본 휴대폰·태블릿과, 웹에서 기능을 하나라도 쓴 브라우저' },
-  dev: { label: '개발·테스트', rule: '시뮬레이터, 에뮬레이터, 개발용 주소(localhost)' },
+  dev: { label: '개발·테스트', rule: '시뮬레이터, 에뮬레이터, 개발용 주소(localhost), 관리자가 테스트 기기로 표시한 기기' },
   review: { label: '스토어 심사·점검', rule: 'Apple과 Google이 앱을 심사하거나 자동으로 훑은 기기, 설치만 되고 앱을 연 적이 없는 기기' },
   glance: { label: '웹 방문만', rule: '웹을 열기만 하고 아무 기능도 쓰지 않은 방문. 대부분 검색 로봇' },
 };
+
+/** Why a device that an admin has marked is no user's. */
+export const MARKED = '관리자가 테스트 기기로 표시했어요';
+/** The devices, with those an admin has marked as their own or a tester's (keys, config/testDevices) among 개발·테스트:
+ *  GA cannot know whose a phone is, and a few phones that try everything are most of what a small count tells. A marked
+ *  one says so (marked), whatever it was before. Without marks the same list comes back. */
+export function withMarks(devices, keys) {
+  const marks = new Set(keys);
+  return marks.size ? devices.map((g) => (marks.has(g.key) ? { ...g, marked: true, ...(g.cls === 'real' ? { cls: 'dev', why: MARKED } : {}) } : g)) : devices;
+}
 
 /** What somebody does in the app, as opposed to what GA notes by itself when a page is opened. */
 export const ACTIONS = ['login', 'pattern_add', 'pattern_open', 'row_done', 'pattern_complete', 'tool_open', 'ink_stroke', 'knit_notes_save',
