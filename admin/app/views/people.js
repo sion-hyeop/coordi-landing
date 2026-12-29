@@ -14,6 +14,7 @@ import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statu
 import { lineChart } from '../charts.js';
 import { ms } from '../data.js';
 import { CLASSES, DAY, deviceName, fromKst, kstDay, languageName, languageNames, placeName, recordedAs, soldAs, unsigned } from '../devices.js';
+import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
 import { GA_SINCE, loadGa, sampleGa, explain, EVENT_LABEL, LOGIN_LABEL, PLATFORM_LABEL, SCREEN_LABEL } from '../ga.js';
 
 const PAGE = 20;
@@ -36,7 +37,7 @@ export const WHO = {
 };
 const DEVICES = Object.keys(WHO).slice(6);
 
-const f = { q: '', who: 'all', seen: 'all', page: 1, sort: { key: null, dir: -1 } }; // as the list was left; no key: the latest use first
+const f = { q: '', who: 'all', seen: 'all', app: '', page: 1, sort: { key: null, dir: -1 } }; // as the list was left; no key: the latest use first
 // What was taken out of the list with the checks at its top: columns, and the devices whose user is in it with an
 // account. This browser remembers it.
 const VIEW_KEY = 'coordi-admin-people-view', view = { off: [], signed: true };
@@ -90,7 +91,10 @@ export function render(el, params, ctx) {
     else if (what === 'd' && id) device(page, id);
     else {
       if (what === 'devices') { // from the dashboard, which counts devices; coming back finds the list as it was left
-        Object.assign(f, { q: '', who: 'devices', seen: 'all', page: 1 });
+        Object.assign(f, { q: '', who: 'devices', seen: 'all', app: '', page: 1 });
+        history.replaceState(null, '', '#/people');
+      } else if (what === 'app') { // from the dashboard's versions: the devices on that version, or older than it
+        Object.assign(f, { q: '', who: 'devices', seen: 'all', app: id || '', page: 1 });
         history.replaceState(null, '', '#/people');
       }
       list(page);
@@ -131,13 +135,13 @@ export function lineOf(p, names) {
   return {
     p, used, title: p.title, device: deviceOf(p, used), uid: p.uid, joined: p.joined || null, first: p.joined || null, last: p.last || null, patterns: p.patterns, finished: p.finished, done: p.done, knitted: p.knitted || null,
     tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: p.place ? placeName(p.place) : null, seconds: p.seconds || null, sessions: p.opens ?? null,
-    system: told(used, (g) => g && systemOf(g)), app: told(devices, (d) => d.app), language: told(devices, (d) => d.lang && languageName(d.lang)),
+    system: told(used, (g) => g && systemOf(g)), app: told(devices, (d) => d.app), on: used[devices.findIndex((d) => d.app)]?.platform || null, language: told(devices, (d) => d.lang && languageName(d.lang)),
   };
 }
 export const lineFor = (g) => ({
   g, guests: unsigned(g), title: userOf(g), device: deviceLine(g), uid: null, place: g.places.some((x) => x.country || x.city) ? placeName(g.places[0]) : null, first: fromKst(g.born || g.firstDay) || null, last: fromKst(g.hour) || null,
   seconds: g.seconds, sessions: g.sessions, patterns: g.events.pattern_add?.count || 0, finished: g.events.pattern_complete?.count || 0, done: g.events.row_done?.count || 0,
-  system: systemOf(g), app: g.app || null, language: languageNames(g).join(', ') || null, joined: null, knitted: null, tier: null, bytes: null, email: null,
+  system: systemOf(g), app: g.app || null, on: g.platform, language: languageNames(g).join(', ') || null, joined: null, knitted: null, tier: null, bytes: null, email: null,
 });
 const hrefOf = (x) => (x.p ? `#/people/a/${encodeURIComponent(x.p.uid)}` : `#/people/d/${encodeURIComponent(x.g.key)}`);
 const WORDS = new Intl.Collator('ko', { numeric: true }); // 1.4.10 comes after 1.4.9
@@ -188,6 +192,15 @@ export function emptyCells(rows, cols, from, key, starts) {
   return html`${named(of)} 칸은 <b>${date(from)}</b>부터 기록해요.${blank.length ? ' 비어 있으면 접속 기록이 꺼졌거나, 그 뒤로 안 들어왔거나, 앱이 1.4.3까지인 사람이에요.' : ''}${by ? html` <b>${by.label}</b> 칸이 빈 ${num(without(by))}명은 맨 뒤에 나와요.` : ''}`;
 }
 
+/** What the list can be narrowed to by the app: older than the version that first shows notices, than the one that first
+ *  asks for an update, than the one that first keeps to 보기 전용, and every version somebody is on, the newest first. `now` stays in it when nobody is. */
+export function appChoices(lines, now = '') {
+  const apps = [...new Map(lines.filter((x) => x.app && x.on && x.on !== 'web').map((x) => [`${x.on} ${x.app}`, x])).values()]
+    .sort((a, b) => a.on.localeCompare(b.on) || (older(a.app, b.app) ? 1 : older(b.app, a.app) ? -1 : 0)).map((x) => `${x.on} ${x.app}`);
+  const fixed = [['', '전체'], [`<${NOTICES_FROM}`, `${NOTICES_FROM}보다 오래된 버전 (인앱 공지 없음)`], [`<${ASKS_FROM}`, `${ASKS_FROM}보다 오래된 버전 (업데이트 안내 없음)`], [`<${LOCKS_FROM}`, `${LOCKS_FROM}보다 오래된 버전 (보기 전용 없음)`]];
+  return [...fixed, ...[...new Set([...apps, ...(now && !fixed.some(([v]) => v === now) ? [now] : [])])].map((v) => [v, v])];
+}
+
 /** The lines a sum under the table is made of (COLUMNS). */
 export const summed = (rows, c, who, from) => (c.all && !from ? rows : rows.filter(WHO[who][1]));
 
@@ -221,6 +234,7 @@ async function list(page) {
       <label class="field"><span class="field-label">구분</span><select class="select" name="who">
         ${[['사용자', Object.keys(WHO).slice(0, 6)], ['기기 (GA)', DEVICES]].map(([label, keys]) => html`<optgroup label="${label}">${keys.map((k) => html`<option value="${k}" ${k === f.who ? raw('selected') : ''}>${WHO[k][0]} (${num(heads(lines, k))})</option>`)}</optgroup>`)}</select></label>
       ${select('seen', '최근 접속', f.seen, [['all', '전체'], ['7', '7일 안'], ['28', '28일 안'], ['gone', '28일 넘게 없음']])}
+      ${select('app', '앱 버전', f.app, appChoices(lines, f.app))}
       <button class="btn btn-primary" style="height:44px">검색</button>
     </form>
     <section>
@@ -257,7 +271,7 @@ async function list(page) {
   const about = (x) => (x.p ? `${x.p.nickname} ${x.p.name} ${x.p.uid} ${x.used.map((g) => g && `${deviceLine(g)} ${g.model}`).join(' ')}` : `${x.title} ${x.device} ${x.g.model}`) + ` ${x.place || ''}`;
   function draw() {
     const q = f.q.toLowerCase(), age = (x) => (now - x.last) / DAY, [, counts, beside] = WHO[f.who];
-    const rows = sortLines(lines.filter((x) => (counts(x) || (view.signed && beside?.(x))) && (f.seen === 'all' || (f.seen === 'gone' ? x.last && age(x) >= 28 : age(x) < +f.seen))
+    const rows = sortLines(lines.filter((x) => (counts(x) || (view.signed && beside?.(x))) && chosen(f.app, x.on, x.app) && (f.seen === 'all' || (f.seen === 'gone' ? x.last && age(x) >= 28 : age(x) < +f.seen))
       && (!q || about(x).toLowerCase().includes(q) || x.p?.email.toLowerCase().startsWith(q))), f.sort);
     f.page = Math.min(f.page, Math.max(1, Math.ceil(rows.length / PAGE)));
     const n = num(heads(rows)), deviceView = DEVICES.includes(f.who), cols = COLUMNS.filter((c) => !view.off.includes(c.k)), also = num(rows.reduce((s, x) => s + (counts(x) ? 0 : x.g.n), 0));

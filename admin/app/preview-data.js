@@ -236,7 +236,9 @@ function gift({ people: all }, { from, to, amount, unit }) {
   const ends = [{ day: until(Date.now()), count: who.length - later }, { day: until(t(-20)), count: later }].filter((e) => e.count);
   return { ok: true, count: who.length, later, renewing: 0, again: who.filter((p) => kstDay(p.joined) <= kstDay(t(20))).length, ends };
 }
-export const PREVIEW_SEED = { gifts, people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos, config, seenStarts: t(-7) };
+// what the server wants of the apps (config/app): the dashboard marks the versions below it
+const appConfig = { minIos: '1.4.5', minAndroid: '1.4.6', marketOn: true };
+export const PREVIEW_SEED = { appConfig, gifts, people, reports, coupons, changelog, profiles, posts, media, likes, views, purchases, privateInfo, inquiries, messages, photos, config, seenStarts: t(-7) };
 
 // What happens while the preview is open, each time it is asked for: somebody subscribes, a month is renewed, a renewal
 // is switched off

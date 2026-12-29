@@ -3,25 +3,31 @@
 // platforms, the knitting, subscription and market flows, where they stop and why, screens, events, viewer tools, and
 // plain-language insights.
 // Falls back to labelled sample data.
-import { html, num, duration, badge, loading, icon, toast, $ } from '../ui.js';
+import { html, num, date, duration, badge, loading, icon, toast, $ } from '../ui.js';
 import { lineChart, barList, splitBar, funnel } from '../charts.js';
 import { GA_SINCE, loadGa, sampleGa, explain, insights, funnelSteps, countOf, toolsOf, sourcesOf, reasonsOf, KNIT_FUNNEL, PLAN_FUNNEL, MARKET_FUNNEL, SCREEN_LABEL,
   EVENT_LABEL, METHOD_LABEL, PLATFORM_LABEL, SOURCE_LABEL, CUSTOM_DIMENSIONS, word } from '../ga.js';
 import { CLASSES, byClass, hourText, kstDay, summarize } from '../devices.js';
 import { GA_PROPERTY, FIREBASE_URL, GA_URL } from '../config.js';
 import { clearGaToken } from '../fb.js';
+import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, older, standing, standings, versionsOf, wanted } from '../appver.js';
 import { crowd, lately, readUsers } from './people.js';
 
 const VIEWER_MODES = ['viewer', 'viewer_count', 'viewer_ink', 'viewer_pages', 'viewer_rescan', 'pattern_menu', 'knit_notes', 'ink_color', 'color_picker'];
 const PLATFORM_COLOR = { android: 'var(--series-a)', ios: 'var(--series-b)', web: 'var(--g40)' };
 const FAILURES = ['login_fail', 'pattern_add_fail', 'pattern_no_chart', 'pattern_open_fail', 'sync_fail', 'purchase_restore', 'account_delete'];
 // one colour for the people, greys for what is left out
+// where a version stands to the server (appver.js): what cannot be asked to update stands out
+const STANDING = {
+  silent: ['업데이트 안내 없음', 'danger', 'var(--danger)'], asked: ['업데이트 안내 중', 'warn', 'var(--warn)'],
+  current: ['최신', 'success', 'var(--success)'], unknown: ['버전 모름', 'gray', 'var(--g20)'],
+};
 const CLASS_COLOR = { real: 'var(--primary)', dev: 'var(--g60)', review: 'var(--g40)', glance: 'var(--g20)' };
 
 export function render(el, _params, ctx) {
   let offs = [];
   let showAllEvents = false, turn = 0;
-  let state = { ga: null, error: null, why: '', users: null };
+  let state = { ga: null, error: null, why: '', users: null, config: null };
 
   ctx.setHead({
     title: '대시보드 · GA 인사이트', desc: ctx.route.desc, crumbs: [['대시보드 · GA 인사이트']],
@@ -41,12 +47,14 @@ export function render(el, _params, ctx) {
     }
     if (mine !== turn) return; // an older load that ends late, or another page
     if (next.error?.status === 401) clearGaToken();
-    state = { ...next, ga: next.ga || sampleGa(), users: null };
+    state = { ...next, ga: next.ga || sampleGa(), users: null, config: null };
     draw();
-    const users = await readUsers(ctx, force);
+    // what the server wants of the apps; without it the versions are still counted
+    const [users, config] = await Promise.all([readUsers(ctx, force), ctx.api.getAppConfig().catch(() => null)]);
     if (mine !== turn) return;
-    state.users = users;
+    Object.assign(state, { users, config });
     $('#users', el).innerHTML = usersBox().s;
+    $('#apps', el).innerHTML = appsBox().s;
   }
 
   /** How many use the app. GA alone would say too few: it knows no accounts, and nobody with an old version. */
@@ -59,6 +67,43 @@ export function render(el, _params, ctx) {
       <div class="kpis">${card('전체 사용자', lines)}${card('28일 활성 사용자', lately(lines, 28))}${card('7일 활성 사용자', lately(lines, 7))}
         ${card('오늘 활성 사용자', lines.filter((x) => x.last && kstDay(x.last) === today))}</div>
       <p class="small muted" style="margin-top:10px">${ga.sample ? html`${badge('예시 데이터', 'sample')} ` : ''}로그인한 사람은 계정마다 한 명, 로그인하지 않은 사람은 기기마다 한 명이에요. 스토어의 설치 수에는 앱을 받기만 한 사람도 들어가서 이보다 많아요.</p>`;
+  }
+
+  /** On which version the apps are, and which of them the server can ask to update. Of all time, like the users above:
+   *  a device is on the highest version it was ever seen with. */
+  function appsBox() {
+    if (!state.users) return loading('앱 버전을 세는 중이에요');
+    const { ga, failed, d } = state.users;
+    if (failed.devices) return html`<div class="notice notice-warn"><p>GA를 읽지 못해서 앱 버전을 세지 못했어요.</p></div>`;
+    const min = wanted(state.config || {}), rows = versionsOf(ga.devices), sum = standings(rows, min);
+    const tag = ga.sample ? badge('예시 데이터', 'sample') : '', mark = (k) => badge(STANDING[k][0], STANDING[k][1]);
+    const want = ['iOS', 'Android'].filter((p) => min[p]).map((p) => `${PLATFORM_LABEL[p]} ${min[p]}`).join(' · ');
+    const head = sum.silent ? html`<div class="notice notice-warn" style="margin-bottom:16px"><strong>${icon('info')} ${num(sum.all)}대 가운데 ${num(sum.silent)}대는 업데이트 안내가 뜨지 않는 버전이에요</strong>
+        <p>'새 버전으로 업데이트하기' 화면은 ${ASKS_FROM}부터 들어 있어요. 그보다 오래된 앱은 서버가 최소 버전을 올려도 그대로 열려서, 스토어의 자동 업데이트나 본인이 직접 하는 업데이트로만 올라와요.</p>
+        <p>인앱 공지는 ${NOTICES_FROM}부터 보여요. ${sum.unreached ? html`이 가운데 <b>${num(sum.unreached)}대</b>는 그보다 오래돼서 공지로도 알릴 수 없어요.` : '이 기기들에는 공지로 업데이트를 알릴 수 있어요.'}</p></div>` : '';
+    return html`<section class="box" aria-labelledby="appT">
+      <div class="box-head"><h2 id="appT">앱 버전</h2><span class="desc">실사용 앱 기기 ${num(sum.all)}대가 마지막으로 쓴 버전</span>
+        <div class="right">${tag}<a class="btn btn-tertiary btn-sm" href="#/people/app/${encodeURIComponent(`<${ASKS_FROM}`)}">기기별로 보기</a></div></div>
+      <div class="box-body">
+        ${head}
+        ${splitBar(['silent', 'asked', 'current', 'unknown'].map((k) => ({ label: STANDING[k][0], value: sum[k], color: STANDING[k][2] })).filter((x) => x.value))}
+        <div class="tbl-wrap" style="margin-top:16px"><table class="tbl"><caption class="sr-only">플랫폼과 앱 버전별 기기 수, 최근 사용, 로그인, 업데이트 안내, 보기 전용</caption>
+          <thead><tr><th scope="col" class="l">버전</th><th scope="col">기기</th><th scope="col">최근 7일 사용</th><th scope="col">로그인 · 비로그인</th><th scope="col" class="l">업데이트 안내</th><th scope="col" class="l">보기 전용</th></tr></thead>
+          <tbody>${rows.length ? rows.map((r) => html`<tr>
+            <td class="l nowrap">${r.version ? html`<a class="title-cell" href="#/people/app/${encodeURIComponent(r.key)}">${PLATFORM_LABEL[r.platform] || r.platform} ${r.version}</a>` : `${PLATFORM_LABEL[r.platform] || r.platform} · 버전 모름`}</td>
+            <td class="r nowrap">${num(r.n)}대</td><td class="r nowrap">${num(r.week)}대</td><td class="r nowrap">${num(r.signed)} · ${num(r.guests)}</td>
+            <td class="l nowrap">${mark(standing(r.platform, r.version, min))}</td>
+            <td class="l nowrap">${!r.version ? html`<span class="muted">—</span>` : older(r.version, LOCKS_FROM) ? badge('적용 안 됨', 'gray') : badge('적용', 'info')}</td></tr>`)
+            : html`<tr><td colspan="6" class="muted">GA에 잡힌 실사용 앱 기기가 아직 없어요</td></tr>`}</tbody>
+          ${rows.length ? html`<tfoot><tr><td class="l">합계</td><td class="r nowrap">${num(sum.all)}대</td><td class="r nowrap">${num(rows.reduce((s, r) => s + r.week, 0))}대</td>
+            <td class="r nowrap">${num(rows.reduce((s, r) => s + r.signed, 0))} · ${num(rows.reduce((s, r) => s + r.guests, 0))}</td><td class="l" colspan="2">보기 전용이 적용 안 되는 기기 ${num(sum.unlocked)}대</td></tr></tfoot>` : ''}</table></div>
+      </div>
+      <div class="box-foot"><ul class="sg-list">
+        <li>${want ? html`서버가 지금 요구하는 최소 버전은 <b>${want}</b>이에요. ` : state.config ? '서버에 최소 버전이 아직 없어요. ' : '서버의 최소 버전을 읽지 못했어요. '}스토어에 새 버전이 공개되면 3시간쯤 뒤에 저절로 올라가요.${state.config?.forceUpdate === false ? html` <b>지금은 업데이트 안내가 꺼져 있어요(forceUpdate).</b>` : ''}</li>
+        <li><b>업데이트 안내 중</b>은 앱을 열면 업데이트 화면만 보이는 버전, <b>업데이트 안내 없음</b>은 그 화면이 없는 ${ASKS_FROM} 미만이에요. <b>보기 전용</b>(이용권이 없으면 최근 도안 2개만 고칠 수 있음)은 ${LOCKS_FROM}부터 지켜요${state.config?.lockFrom ? '' : '. 아직 켜지 않았어요'}.</li>
+        <li>GA가 기기마다 기록한 가장 높은 버전이고, 반영에 몇 시간에서 하루쯤 걸려요. GA는 계정을 몰라서 사람이 아니라 기기로 세요. 웹은 늘 최신이라 뺐어요. GA에 잡히지 않는 더 오래된 버전의 기기는 이 표에 없어요.</li>
+        <li>계정별 버전은 ${d.seenFrom ? html`<a href="#/people">사용자별 현황</a>의 '앱 버전' 칸에 나와요(접속 기록을 끈 사람은 빼고).` : d.seenStarts ? `서버가 접속 기록을 남기기 시작하는 ${date(d.seenStarts)}부터 사용자별 현황의 '앱 버전' 칸에 나와요.` : '서버가 접속 기록을 남기기 시작하면 사용자별 현황의 \'앱 버전\' 칸에 나와요.'}</li>
+      </ul></div></section>`;
   }
 
   function statusBox() {
@@ -152,6 +197,8 @@ export function render(el, _params, ctx) {
         <div class="tbl-top"><h2 id="usersT" class="h-sub" style="margin:0">사용자</h2><a class="btn btn-tertiary btn-sm" href="#/people">사용자별 현황</a></div>
         <div id="users">${usersBox()}</div>
       </section>
+
+      <div id="apps">${appsBox()}</div>
 
       <section aria-labelledby="kpiT">
         <div class="tbl-top"><h2 id="kpiT" class="h-sub" style="margin:0">GA로 본 기기 <span class="muted small">최근 28일 · ${whose}</span></h2>${tag}</div>
