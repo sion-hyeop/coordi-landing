@@ -1,9 +1,10 @@
 // 대시보드 · GA 인사이트: how many use the app (the same count as in the list of users, people.js), then what Google
-// Analytics saw: devices, never people, so everything of GA's is counted in 대. Which of them are real, daily use,
-// platforms, the knitting, subscription and market flows, where they stop and why, screens, events, viewer tools, and
-// plain-language insights.
+// Analytics saw: devices, never people, so everything of GA's is counted in 대. What is looked at every day stands first:
+// the numbers, daily use and platforms. Then plain-language insights, the knitting, subscription and market flows, where
+// they stop and why, screens, events and viewer tools. What is only looked up is last: which devices are real, and the
+// versions of the app. JUMPS leads to each part.
 // Falls back to labelled sample data.
-import { html, num, date, duration, badge, loading, icon, toast, $ } from '../ui.js';
+import { html, num, pct, date, duration, badge, loading, icon, toast, $ } from '../ui.js';
 import { lineChart, barList, splitBar, funnel } from '../charts.js';
 import { GA_SINCE, loadGa, sampleGa, explain, insights, funnelSteps, countOf, toolsOf, sourcesOf, reasonsOf, KNIT_FUNNEL, PLAN_FUNNEL, MARKET_FUNNEL, SCREEN_LABEL,
   EVENT_LABEL, METHOD_LABEL, PLATFORM_LABEL, SOURCE_LABEL, CUSTOM_DIMENSIONS, word } from '../ga.js';
@@ -20,6 +21,7 @@ const FAILURES = ['login_fail', 'pattern_add_fail', 'pattern_no_chart', 'pattern
 // where a version stands to the server (appver.js)
 const STANDING = { silent: ['업데이트 화면 없음', 'gray'], asked: ['업데이트 안내 중', 'warn'], current: ['최신', 'success'], unknown: ['버전 모름', 'gray'] };
 const VERSION_DAYS = 14, VERSION_COLUMNS = 7; // the days of the table of versions, and how many versions have a column of their own
+const JUMPS = [['ins', '인사이트'], ['flow', '사용 흐름'], ['why', '멈춘 이유'], ['screens', '화면 · 이벤트'], ['tools', '도구'], ['classes', '기기 분류'], ['apps', '앱 버전']];
 const CLASS_COLOR = { real: 'var(--primary)', dev: 'var(--g60)', review: 'var(--g40)', glance: 'var(--g20)' };
 
 export function render(el, _params, ctx) {
@@ -120,10 +122,10 @@ export function render(el, _params, ctx) {
   function statusBox() {
     const ga = state.ga;
     if (!ga.sample) {
-      return html`<div class="notice"><strong>${icon('info')} GA 연결됨</strong>
-        <p>GA4 속성 ${GA_PROPERTY} (Android · iOS · 웹) · 최근 28일(오늘 포함) · ${ga.until ? `${hourText(ga.until)}대 기록까지 들어왔어요. ` : ''}GA는 집계에 몇 시간에서 하루쯤 걸려서 오늘 숫자는 덜 잡혀 있을 수 있어요.</p>
-        <p>스토어 앱은 ${GA_SINCE}부터 GA에 잡혀요. 그보다 앞의 날짜는 실제보다 적게 나오고, 더 오래된 버전을 쓰는 기기는 GA 숫자에 없어요.</p>
-        ${ga.cut ? html`<p>GA가 기록 일부를 생략했어요. 아래 숫자가 실제보다 조금 적을 수 있어요.</p>` : ''}</div>`;
+      return html`${ga.cut ? html`<div class="notice notice-warn"><p>GA가 기록 일부를 생략했어요. 아래 숫자가 실제보다 조금 적을 수 있어요.</p></div>` : ''}
+        <details class="ga-note"><summary><b>GA 연결됨</b> 최근 28일(오늘 포함)${ga.until ? ` · ${hourText(ga.until)}대 기록까지 들어왔어요` : ''}</summary>
+          <p>GA4 속성 ${GA_PROPERTY} (Android · iOS · 웹). GA는 집계에 몇 시간에서 하루쯤 걸려서 오늘 숫자는 덜 잡혀 있을 수 있어요.</p>
+          <p>스토어 앱은 ${GA_SINCE}부터 GA에 잡혀요. 그보다 앞의 날짜는 실제보다 적게 나오고, 더 오래된 버전을 쓰는 기기는 GA 숫자에 없어요.</p></details>`;
     }
     if (state.why === 'preview') {
       return html`<div class="notice notice-warn"><strong>${icon('info')} 미리보기: 아래 숫자는 모두 예시 데이터예요</strong>
@@ -142,7 +144,7 @@ export function render(el, _params, ctx) {
   function classBox(tag) {
     const { devices, total } = state.ga;
     const classes = byClass(devices), sum = classes.reduce((s, c) => s + c.n, 0), again = devices.reduce((s, g) => s + (g.cls === 'real' ? g.again : 0), 0), real = classes[0].n;
-    return html`<section class="box" aria-labelledby="clsT">
+    return html`<section class="box" id="classes" aria-labelledby="clsT">
       <div class="box-head"><h2 id="clsT">기기 분류</h2><span class="desc">GA가 28일 동안 센 ${num(total)}대를 나눴어요</span>
         <div class="right">${tag}<a class="btn btn-tertiary btn-sm" href="#/people/devices">기기별로 보기</a></div></div>
       <div class="box-body">
@@ -176,7 +178,7 @@ export function render(el, _params, ctx) {
           ${part('안내를 열었지만 결제할 수 없던 이유', 'paywall_blocked', reasonsOf(d, ['paywall_blocked']), '28일 안에는 없어요')}
         </div>
         ${part('되지 않은 일', '로그인 · 도안 · 동기화 · 구매 복원 · 계정 삭제', failed, '28일 안에는 없어요')}`;
-    return html`<section class="box" aria-labelledby="whyT">
+    return html`<section class="box" id="why" aria-labelledby="whyT">
       <div class="box-head"><h2 id="whyT">멈춘 곳과 이유</h2><span class="desc">일어난 횟수 (28일)</span><div class="right">${tag}</div></div>
       <div class="box-body stack">
         <div class="cols">
@@ -202,36 +204,32 @@ export function render(el, _params, ctx) {
     const screensByName = Object.fromEntries(d.screens.map((s) => [s.name, s]));
 
     el.innerHTML = html`<div class="stack">
-      ${statusBox()}
+      <div class="dash-bar">${statusBox()}
+        <nav class="jumps" aria-label="대시보드 바로 가기">${JUMPS.map(([to, label]) => html`<button type="button" data-jump="${to}">${label}</button>`)}</nav></div>
 
       <section aria-labelledby="usersT">
         <div class="tbl-top"><h2 id="usersT" class="h-sub" style="margin:0">사용자</h2><a class="btn btn-tertiary btn-sm" href="#/people">사용자별 현황</a></div>
         <div id="users">${usersBox()}</div>
       </section>
 
-      <div id="apps">${appsBox()}</div>
-
       <section aria-labelledby="kpiT">
         <div class="tbl-top"><h2 id="kpiT" class="h-sub" style="margin:0">GA로 본 기기 <span class="muted small">최근 28일 · ${whose}</span></h2>${tag}</div>
-        <div class="kpis">
-          ${kpi('28일 활성 기기', num(k.d28), '대', `7일 ${num(k.d7)}대 · 어제 ${num(k.yesterday)}대 · 오늘 ${num(k.today)}대`)}
-          ${kpi('GA에 처음 잡힌 기기', num(k.fresh), '대', '예전 사용자가 업데이트한 것도 들어가요')}
+        <div class="kpis kpis-5">
+          ${kpi('28일 활성 기기', num(k.d28), '대', `7일 ${num(k.d7)}대`)}
+          ${kpi('다시 쓴 기기', num(k.back), '대', `${pct(k.back, k.d28)} · 28일 안에 이틀 이상`)}
+          ${kpi('GA에 처음 잡힌 기기', num(k.fresh), '대', '업데이트한 예전 사용자도 포함')}
           ${kpi('접속 횟수 (세션)', num(k.sessions), '회', `1대당 ${(k.sessions / Math.max(1, k.d28)).toFixed(1)}회`)}
-          ${kpi('1대당 사용 시간', duration(k.seconds / Math.max(1, k.d28)), '', `28일 합계 · 쓴 날은 하루 ${duration(k.seconds / Math.max(1, k.visits))}`)}
+          ${kpi('1대당 사용 시간', duration(k.seconds / Math.max(1, k.d28)), '', `쓴 날은 하루 ${duration(k.seconds / Math.max(1, k.visits))}`)}
         </div>
       </section>
 
-      ${classBox(tag)}
-
-      <section class="box" aria-labelledby="insT">
-        <div class="box-head"><h2 id="insT">인사이트</h2><span class="desc">숫자에서 읽은 내용을 짧게 정리했어요</span><div class="right">${tag}</div></div>
-        <div class="box-body"><ul class="insights">${insights(d).map((i) => html`<li class="t-${i.tone}"><span class="k">${i.title}</span><span>${i.text}</span></li>`)}</ul></div>
-      </section>
-
-      <div class="cols cols-3-2">
+      <div class="cols cols-3-2 cols-even">
         <section class="box" aria-labelledby="dauT">
           <div class="box-head"><h2 id="dauT">날짜별 활성 기기</h2><span class="desc">최근 28일</span><div class="right">${tag}</div></div>
-          <div class="box-body"><div id="dau"></div></div>
+          <div class="box-body">
+            <dl class="figures"><div><dt>오늘 <span class="muted">집계 중</span></dt><dd>${num(k.today)}<small>대</small></dd></div><div><dt>어제</dt><dd>${num(k.yesterday)}<small>대</small></dd></div>
+              <div><dt>어제까지 7일 하루 평균</dt><dd>${(d.daily.slice(-8, -1).reduce((s, x) => s + x.value, 0) / 7).toFixed(1)}<small>대</small></dd></div></dl>
+            <div id="dau"></div></div>
         </section>
         <section class="box" aria-labelledby="pfT">
           <div class="box-head"><h2 id="pfT">플랫폼</h2><span class="desc">활성 기기 기준</span><div class="right">${tag}</div></div>
@@ -241,7 +239,12 @@ export function render(el, _params, ctx) {
         </section>
       </div>
 
-      <section class="box" aria-labelledby="flowT">
+      <section class="box" id="ins" aria-labelledby="insT">
+        <div class="box-head"><h2 id="insT">인사이트</h2><span class="desc">숫자에서 읽은 내용을 짧게 정리했어요</span><div class="right">${tag}</div></div>
+        <div class="box-body"><ul class="insights insights-2">${insights(d).map((i) => html`<li class="t-${i.tone}"><span class="k">${i.title}</span><span>${i.text}</span></li>`)}</ul></div>
+      </section>
+
+      <section class="box" id="flow" aria-labelledby="flowT">
         <div class="box-head"><h2 id="flowT">앱 사용 흐름</h2><span class="desc">단계별로 이벤트를 보낸 기기 수 (28일)</span><div class="right">${tag}</div></div>
         <div class="box-body stack">
           <div><h3 class="h-sub">뜨개 흐름 · 앱 열기에서 도안 완성까지</h3>${funnel(knit)}</div>
@@ -253,7 +256,7 @@ export function render(el, _params, ctx) {
 
       ${whyBox(d, tag)}
 
-      <div class="cols">
+      <div class="cols" id="screens">
         <section class="box" aria-labelledby="scT">
           <div class="box-head"><h2 id="scT">많이 본 화면</h2><div class="right">${tag}</div></div>
           <div class="box-body flush tbl-wrap"><table class="tbl">
@@ -277,7 +280,7 @@ export function render(el, _params, ctx) {
         </section>
       </div>
 
-      <section class="box" aria-labelledby="toolT">
+      <section class="box" id="tools" aria-labelledby="toolT">
         <div class="box-head"><h2 id="toolT">도안 보기 도구 사용</h2><span class="desc">뷰어 안의 모드와 도구</span><div class="right">${tag}</div></div>
         <div class="box-body stack">
           <div class="cols">
@@ -298,11 +301,16 @@ export function render(el, _params, ctx) {
             </div>`}
         </div>
       </section>
+
+      ${classBox(tag)}
+
+      <div id="apps">${appsBox()}</div>
     </div>`.s;
 
     offs.push(lineChart($('#dau', el), d.daily));
     const c = el.querySelector('[data-connect]');
     if (c) c.addEventListener('click', async () => { if (await ctx.connectGa()) { toast('GA를 연결했어요'); load(true); } });
+    el.querySelectorAll('[data-jump]').forEach((x) => x.addEventListener('click', () => $(`#${x.dataset.jump}`, el).scrollIntoView({ block: 'start' })));
     const more = $('#moreEv', el);
     if (more) more.addEventListener('click', () => { showAllEvents = !showAllEvents; draw(); });
   }
