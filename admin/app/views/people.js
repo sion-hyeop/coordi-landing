@@ -100,8 +100,28 @@ export function connectHistory(people, ga) {
   }
   const uses = new Map();
   for (const pair of pairs) uses.set(pair.device.key, (uses.get(pair.device.key) || 0) + 1);
-  return new Map(pairs.filter((pair) => uses.get(pair.device.key) === 1)
-    .map(({ uid, method, device }) => [uid, { method, device, seconds: device.seconds, days: Object.keys(device.days).length }]));
+  const linked = new Map(pairs.filter((pair) => uses.get(pair.device.key) === 1)
+    .map(({ uid, method, device }) => [uid, { method, device, seconds: device.seconds, days: Object.keys(device.days).length, confidence: 'matched' }]));
+
+  // A weaker estimate is possible when the exact GA login minute is missing: compare the account's last activity
+  // with the last active hour of a single-install bucket, requiring one unique provider/device candidate.
+  const knownDevices = new Set([...linked.values()].map((x) => x.device.key));
+  const candidates = [];
+  for (const p of people) {
+    if (linked.has(p.uid) || !p.last || !p.logins?.length) continue;
+    const found = (ga.devices || []).filter((g) => ['app', 'web'].includes(g.fam) && g.n === 1 && g.hour && g.logins?.length
+      && p.logins.some((method) => g.logins.includes(method)) && Math.abs(fromKst(g.hour) - p.last) < 60 * 60_000);
+    if (found.length === 1 && !knownDevices.has(found[0].key)) candidates.push({ uid: p.uid, device: found[0] });
+  }
+  const candidateUses = new Map();
+  for (const candidate of candidates) candidateUses.set(candidate.device.key, (candidateUses.get(candidate.device.key) || 0) + 1);
+  for (const { uid, device } of candidates) {
+    if (candidateUses.get(device.key) === 1) linked.set(uid, {
+      method: people.find((p) => p.uid === uid).logins.find((method) => device.logins.includes(method)),
+      device, seconds: device.seconds, days: Object.keys(device.days).length, confidence: 'estimated',
+    });
+  }
+  return linked;
 }
 /** How many users are in the lines: who signs in counts by the account, who doesn't by the device. */
 export function crowd(lines) {
@@ -175,7 +195,7 @@ export function lineOf(p, names, history = null) {
   const seconds = history?.seconds ?? p.seconds ?? null;
   return {
     p, used, title: p.title, device: deviceOf(p, used), uid: p.uid, joined: p.joined || null, first: p.joined || null, last: p.last || null, patterns: p.patterns, finished: p.finished, done: p.done, knitted: p.knitted || null,
-    tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: p.place ? placeName(p.place) : null, seconds, historical: !!history, daily: history?.days ? seconds / history.days : p.seconds && p.days ? p.seconds / p.days : null, sessions: p.opens ?? null,
+    tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: p.place ? placeName(p.place) : null, seconds, historical: !!history, historyConfidence: history?.confidence, daily: history?.days ? seconds / history.days : p.seconds && p.days ? p.seconds / p.days : null, sessions: p.opens ?? null,
     system: told(used, (g) => g && systemOf(g)), app: told(devices, (d) => d.app), on: used[devices.findIndex((d) => d.app)]?.platform || null, language: told(devices, (d) => d.lang && languageName(d.lang)),
   };
 }
@@ -204,7 +224,7 @@ const clock = (t) => dateTime(t).slice(11);
 export const COLUMNS = [
   { k: 'last', label: '최근 접속', p: ({ last }) => html`${since(last) || date(last)}${sub(since(last) && dateTime(last))}`,
     g: ({ g, last }) => html`${(g.hour.length > 8 && since(last)) || gaDay(g.hour)}${sub(g.hour.length > 8 && `${gaDay(g.hour)} ${g.hour.slice(8, 10)}시대`)}` },
-  { k: 'seconds', label: '누적 사용 시간', recorded: true, r: true, p: ({ seconds, historical }) => (seconds === null ? NONE : html`${duration(seconds)}${historical ? sub('로그인 기기 연결') : ''}`), g: ({ seconds }) => duration(seconds), all: true, sum: duration },
+  { k: 'seconds', label: '누적 사용 시간', recorded: true, r: true, p: ({ seconds, historical, historyConfidence }) => (seconds === null ? NONE : html`${duration(seconds)}${historical ? sub(historyConfidence === 'estimated' ? 'GA 추정 연결' : '로그인 기기 연결') : ''}`), g: ({ seconds }) => duration(seconds), all: true, sum: duration },
   { k: 'daily', label: '하루 평균', recorded: true, r: true, p: ({ daily }) => (daily === null ? NONE : duration(daily)), g: ({ daily }) => duration(daily) },
   { k: 'sessions', label: '접속 횟수', recorded: true, r: true, p: ({ p, sessions }) => (sessions === null ? NONE : html`${num(sessions)}회${sub(`${num(p.days)}일 동안`)}`), g: ({ g }) => html`${num(g.sessions)}회${sub(`${num(Object.keys(g.days).length)}일 동안`)}`, all: true, sum: (n) => `${num(n)}회` },
   { k: 'logins', label: '로그인', still: true, p: ({ p }) => (p.logins.length ? logins(p.logins) : NONE),
@@ -300,7 +320,7 @@ async function list(page) {
       <p class="tbl-why" id="why"></p>
       <div class="tbl-frame"><div class="tbl-wrap" id="tw" tabindex="0" role="region" aria-label="사용자 표"></div></div><div id="pg"></div></section>
     <div class="notice notice-gray">
-      <p>로그인한 사람은 계정마다 한 줄, 로그인하지 않은 사람은 쓰는 휴대폰이나 브라우저마다 한 줄이에요. <b>로그인한 기기</b>는 계정으로 이미 센 사람의 기기라서 사용자 수와 ${from ? '' : '도안·단 '}합계에는 더하지 않았어요.${from ? html` 그래서 누적 사용 시간과 접속 횟수의 합계에는 로그인한 사람의 것이 ${date(from)}부터만 들어 있어요(접속 기록이 꺼진 사람은 빼고). 모든 기기의 합계는 구분에서 <b>실사용 기기 모두</b>를 고르면 나와요.` : ''} GA에 계정 ID를 보내지는 않아요. 다만 마지막 로그인 시각·방식이 하나의 GA 로그인 이벤트와 맞고 GA 집계에 그 기기가 한 대만 있으면 계정에 연결해 보여요.</p>
+      <p>로그인한 사람은 계정마다 한 줄, 로그인하지 않은 사람은 쓰는 휴대폰이나 브라우저마다 한 줄이에요. <b>로그인한 기기</b>는 계정으로 이미 센 사람의 기기라서 사용자 수와 ${from ? '' : '도안·단 '}합계에는 더하지 않았어요.${from ? html` 그래서 누적 사용 시간과 접속 횟수의 합계에는 로그인한 사람의 것이 ${date(from)}부터만 들어 있어요(접속 기록이 꺼진 사람은 빼고). 모든 기기의 합계는 구분에서 <b>실사용 기기 모두</b>를 고르면 나와요.` : ''} GA에 계정 ID를 보내지는 않아요. 마지막 로그인 이벤트가 한 기기에 유일하게 맞으면 연결하고, 일부는 마지막 활동 시각과 로그인 방식이 유일하게 맞는 GA 단일 기기를 추정 연결로 표시해요.</p>
       ${from ? html`<p><b>누적 사용 시간</b>은 계정별 서버 기록 또는 로그인 시각과 방식으로 계정에 연결한 GA 단일 기기 기록이에요. 하루 평균과 접속 횟수, 지역, 운영체제, 앱 버전, 언어는 계정이면 서버 기록, 기기면 GA 기록이에요. 연결한 계정은 사용 시간 옆에 '로그인 기기 연결'이라고 표시해요. 접속 기록 스위치는 서버의 계정별 기록을 끄고 지워요. GA 통계는 별도 보관 정책을 따라요. 가입일, 마지막 뜨개, 이용권, PDF 백업, 이메일은 계정에만 있어요.</p>`
       : html`<p><b>누적 사용 시간</b>, 하루 평균, 접속 횟수, 지역, 운영체제, 앱 버전, 언어는 아직 기기에만 기록돼서 이름이 있는 줄에는 비어 있어요. 이 항목으로 정렬하면 값이 있는 기기가 먼저, 이름이 있는 줄은 맨 뒤에 나와요. 지역은 GA가 인터넷 주소로 짐작한 도시예요. 가입일, 마지막 뜨개, 이용권, PDF 백업, 이메일은 계정에만 있어요.</p>`}
       <p>이름 앞의 <b>신규</b>는 가입한 지 7일이 안 된 계정이에요. 비로그인이면 처음 쓴 지 7일이 안 된 기기예요(재설치는 빼고).</p>
@@ -405,7 +425,7 @@ async function account({ el, ctx, on, off, again }, uid) {
           <dt>PDF 백업</dt><dd>${p.files ? html`${num(p.files)}개 <span class="muted small">${bytes(p.bytes)}</span>` : muted('없음')}</dd>
           <dt>마지막 뜨개</dt><dd>${time(p.knitted)}</dd><dt>마지막 동기화</dt><dd>${time(p.synced)}</dd></dl></div></section>
     </div>
-    ${d.seenFrom || history ? html`<section class="box"><div class="box-head"><h2>접속 기록</h2><span class="desc">${history ? '로그인 시각과 GA 기기 기록을 연결했어요' : `${date(d.seenFrom)}부터`}</span></div><div class="box-body flush" id="use"></div></section>` : ''}
+    ${d.seenFrom || history ? html`<section class="box"><div class="box-head"><h2>접속 기록</h2><span class="desc">${history ? history.confidence === 'estimated' ? '활동 시각과 로그인 방식으로 GA 기기를 추정했어요' : '로그인 시각과 GA 기기 기록을 연결했어요' : `${date(d.seenFrom)}부터`}</span></div><div class="box-body flush" id="use"></div></section>` : ''}
     <section class="box"><div class="box-head"><h2>도안별 진행</h2><span class="desc">도안 이름은 사용자의 파일 이름이라 가져오지 않아요</span></div>
       <div class="box-body flush tbl-wrap">${list.length ? html`<table class="tbl"><caption class="sr-only">도안별 진행률과 마지막으로 뜬 시각</caption>
         <thead><tr><th scope="col" class="l">도안</th><th scope="col" class="l">진행</th><th scope="col">뜬 단</th><th scope="col">마지막 뜨개</th><th scope="col">상태</th></tr></thead>
@@ -439,9 +459,9 @@ export function useOf(p, from, names, history = null) {
   if (!p.opens && !history) return html`<div class="box-body">${muted(p.last > from ? '그 뒤로 들어왔지만 기록이 없어요. 접속 기록이 꺼졌거나, 1.4.0보다 오래된 앱을 쓰는 계정이에요' : '그 뒤로 아직 들어오지 않았어요')}</div>`;
   const none = muted('—'), devices = p.devices || [];
   const seconds = history?.seconds ?? p.seconds ?? null;
-  return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${p.place ? placeName(p.place) : '알 수 없음'}</dd></div><div><dt>누적 사용 시간</dt><dd>${seconds == null ? '측정 전' : duration(seconds)}${history ? sub('GA 로그인 기기') : ''}</dd></div>
+  return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${p.place ? placeName(p.place) : '알 수 없음'}</dd></div><div><dt>누적 사용 시간</dt><dd>${seconds == null ? '측정 전' : duration(seconds)}${history ? sub(history.confidence === 'estimated' ? 'GA 추정 기기' : 'GA 로그인 기기') : ''}</dd></div>
       <div><dt>접속 횟수</dt><dd>${num(p.opens)}회</dd></div><div><dt>쓴 날</dt><dd>${num(p.days)}일 <span class="muted small" style="font-weight:400">${date(p.first)}부터</span></dd></div></dl>
-    ${history ? html`<div class="notice notice-gray"><p>Firebase 마지막 로그인 시각·방식과 GA 로그인 이벤트 시각·방식을 대조해 연결했어요. 최초 실행일·플랫폼·기종 기준으로 GA에 단일 기기 기록만 있는 경우에만 연결합니다. 사용 시간은 연결된 기기의 GA 누적 기록이에요.</p></div>` : seconds == null ? html`<div class="notice notice-gray"><p>로그인 시각과 GA 기기 기록이 맞는 경우 다음 대조 때 연결돼요.</p></div>` : ''}
+    ${history ? html`<div class="notice notice-gray"><p>${history.confidence === 'estimated' ? '마지막 활동 시각과 GA 기기의 마지막 활동 시간대가 한 시간 안에 있고, 로그인 제공자가 맞는 단일 기기 후보가 하나라 추정 연결했어요. 정확한 로그인 이벤트 연결보다 신뢰도가 낮으니 참고값으로 봐 주세요.' : 'Firebase 마지막 로그인 시각·방식과 GA 로그인 이벤트 시각·방식을 대조해 연결했어요. 최초 실행일·플랫폼·기종 기준으로 GA에 단일 기기 기록만 있는 경우에만 연결합니다.'} 사용 시간은 연결된 기기의 GA 누적 기록이에요.</p></div>` : seconds == null ? html`<div class="notice notice-gray"><p>로그인 시각과 GA 기기 기록이 맞는 경우 다음 대조 때 연결돼요.</p></div>` : ''}
     <div class="tbl-frame"><div class="tbl-wrap"><table class="tbl"><caption class="sr-only">쓴 기기와 마지막으로 쓴 때</caption>
       <thead><tr><th scope="col" class="l">기기</th><th scope="col">운영체제</th><th scope="col">앱 버전</th><th scope="col">언어</th><th scope="col">사용 시간</th><th scope="col">최근 접속</th></tr></thead>
       <tbody>${devices.map((d) => [d, recordedAs(d, names)]).map(([d, g]) => html`<tr><td class="l nowrap">${g ? deviceName(g) : PHONE}${sub(g ? g.model !== deviceName(g) && g.model : '1.4.3까지는 기종을 알 수 없어요')}</td>
