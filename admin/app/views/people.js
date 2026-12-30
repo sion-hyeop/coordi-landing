@@ -78,13 +78,13 @@ export async function readUsers(ctx, force) {
   const [accounts, devices] = await Promise.allSettled([getPeople(ctx.api, force), getDevices(ctx, force)]);
   const d = accounts.value || { people: [], accounts: 'ok' }, ga = devices.value || { devices: [] };
   const own = (p) => p.admin || p.test, everyone = ctx.includeTest(), names = soldAs(ga.devices);
-  const history = connectHistory(d.people, ga);
+  const history = connectHistory(d.people, ga, d.seenFrom || null);
   return { d, ga, failed: { accounts: accounts.reason, devices: devices.reason }, hidden: d.people.filter(own).length,
     history, lines: [...d.people.filter((p) => everyone || !own(p)).map((p) => lineOf(p, names, history.get(p.uid))), ...ga.devices.filter((g) => g.n).map(lineFor)] };
 }
 /** Link only an unambiguous GA install whose single login event matches this account's last Firebase sign-in minute
  *  and provider. GA does not receive the account ID; this joins the two existing records in the admin view. */
-export function connectHistory(people, ga) {
+export function connectHistory(people, ga, serverStarts = null) {
   const devices = new Map((ga.devices || []).filter((g) => g.fam === 'app' && g.n === 1)
     .map((g) => [`${g.firstDay}|${g.platform}|${g.model}`, g]));
   const events = (ga.loginRows || []).flatMap((r) => {
@@ -100,8 +100,13 @@ export function connectHistory(people, ga) {
   }
   const uses = new Map();
   for (const pair of pairs) uses.set(pair.device.key, (uses.get(pair.device.key) || 0) + 1);
+  const usageOf = (device) => {
+    const cutoff = serverStarts ? kstDay(serverStarts) : null;
+    const days = Object.entries(device.days || {}).filter(([day]) => !cutoff || day < cutoff);
+    return { preStartSeconds: days.reduce((sum, [, day]) => sum + (day.seconds || 0), 0), preStartDays: days.length };
+  };
   const linked = new Map(pairs.filter((pair) => uses.get(pair.device.key) === 1)
-    .map(({ uid, method, device }) => [uid, { method, device, seconds: device.seconds, days: Object.keys(device.days).length, confidence: 'matched' }]));
+    .map(({ uid, method, device }) => [uid, { method, device, seconds: device.seconds, days: Object.keys(device.days).length, ...usageOf(device), confidence: 'matched' }]));
 
   // A weaker estimate is possible when the exact GA login minute is missing: compare the account's last activity
   // with the last active hour of a single-install bucket, requiring one unique provider/device candidate.
@@ -118,7 +123,7 @@ export function connectHistory(people, ga) {
   for (const { uid, device } of candidates) {
     if (candidateUses.get(device.key) === 1) linked.set(uid, {
       method: people.find((p) => p.uid === uid).logins.find((method) => device.logins.includes(method)),
-      device, seconds: device.seconds, days: Object.keys(device.days).length, confidence: 'estimated',
+      device, seconds: device.seconds, days: Object.keys(device.days).length, ...usageOf(device), confidence: 'estimated',
     });
   }
   return linked;
@@ -192,10 +197,11 @@ const userOf = (g) => (g.cls !== 'real' ? CLASSES[g.cls].label : unsigned(g) ===
  *  How long somebody was there is told with the next visit: after the first one the time is not nothing but not known. */
 export function lineOf(p, names, history = null) {
   const devices = p.devices || [], used = devices.map((d) => recordedAs(d, names)), told = (list, f) => list.map(f).find(Boolean) || null;
-  const seconds = history?.seconds ?? p.seconds ?? null;
+  const seconds = p.seconds != null && history ? p.seconds + history.preStartSeconds : history?.seconds ?? p.seconds ?? null;
+  const days = p.days != null && history ? p.days + history.preStartDays : history?.days ?? p.days ?? null;
   return {
     p, used, title: p.title, device: deviceOf(p, used), uid: p.uid, joined: p.joined || null, first: p.joined || null, last: p.last || null, patterns: p.patterns, finished: p.finished, done: p.done, knitted: p.knitted || null,
-    tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: p.place ? placeName(p.place) : null, seconds, historical: !!history, historyConfidence: history?.confidence, daily: history?.days ? seconds / history.days : p.seconds && p.days ? p.seconds / p.days : null, sessions: p.opens ?? null,
+    tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: p.place ? placeName(p.place) : null, seconds, historical: !!history, historyConfidence: history?.confidence, historyCombined: p.seconds != null && !!history, days, daily: days ? seconds / days : null, sessions: p.opens ?? null,
     system: told(used, (g) => g && systemOf(g)), app: told(devices, (d) => d.app), on: used[devices.findIndex((d) => d.app)]?.platform || null, language: told(devices, (d) => d.lang && languageName(d.lang)),
   };
 }
@@ -224,7 +230,7 @@ const clock = (t) => dateTime(t).slice(11);
 export const COLUMNS = [
   { k: 'last', label: '최근 접속', p: ({ last }) => html`${since(last) || date(last)}${sub(since(last) && dateTime(last))}`,
     g: ({ g, last }) => html`${(g.hour.length > 8 && since(last)) || gaDay(g.hour)}${sub(g.hour.length > 8 && `${gaDay(g.hour)} ${g.hour.slice(8, 10)}시대`)}` },
-  { k: 'seconds', label: '누적 사용 시간', recorded: true, r: true, p: ({ seconds, historical, historyConfidence }) => (seconds === null ? NONE : html`${duration(seconds)}${historical ? sub(historyConfidence === 'estimated' ? 'GA 추정 연결' : '로그인 기기 연결') : ''}`), g: ({ seconds }) => duration(seconds), all: true, sum: duration },
+  { k: 'seconds', label: '누적 사용 시간', recorded: true, r: true, p: ({ seconds, historical, historyConfidence, historyCombined }) => (seconds === null ? NONE : html`${duration(seconds)}${historical ? sub(historyCombined ? '과거 GA + 서버' : historyConfidence === 'estimated' ? 'GA 추정 연결' : '로그인 기기 연결') : ''}`), g: ({ seconds }) => duration(seconds), all: true, sum: duration },
   { k: 'daily', label: '하루 평균', recorded: true, r: true, p: ({ daily }) => (daily === null ? NONE : duration(daily)), g: ({ daily }) => duration(daily) },
   { k: 'sessions', label: '접속 횟수', recorded: true, r: true, p: ({ p, sessions }) => (sessions === null ? NONE : html`${num(sessions)}회${sub(`${num(p.days)}일 동안`)}`), g: ({ g }) => html`${num(g.sessions)}회${sub(`${num(Object.keys(g.days).length)}일 동안`)}`, all: true, sum: (n) => `${num(n)}회` },
   { k: 'logins', label: '로그인', still: true, p: ({ p }) => (p.logins.length ? logins(p.logins) : NONE),
@@ -458,10 +464,11 @@ async function account({ el, ctx, on, off, again }, uid) {
 export function useOf(p, from, names, history = null) {
   if (!p.opens && !history) return html`<div class="box-body">${muted(p.last > from ? '그 뒤로 들어왔지만 기록이 없어요. 접속 기록이 꺼졌거나, 1.4.0보다 오래된 앱을 쓰는 계정이에요' : '그 뒤로 아직 들어오지 않았어요')}</div>`;
   const none = muted('—'), devices = p.devices || [];
-  const seconds = history?.seconds ?? p.seconds ?? null;
-  return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${p.place ? placeName(p.place) : '알 수 없음'}</dd></div><div><dt>누적 사용 시간</dt><dd>${seconds == null ? '측정 전' : duration(seconds)}${history ? sub(history.confidence === 'estimated' ? 'GA 추정 기기' : 'GA 로그인 기기') : ''}</dd></div>
-      <div><dt>접속 횟수</dt><dd>${num(p.opens)}회</dd></div><div><dt>쓴 날</dt><dd>${num(p.days)}일 <span class="muted small" style="font-weight:400">${date(p.first)}부터</span></dd></div></dl>
-    ${history ? html`<div class="notice notice-gray"><p>${history.confidence === 'estimated' ? '마지막 활동 시각과 GA 기기의 마지막 활동 시간대가 한 시간 안에 있고, 로그인 제공자가 맞는 단일 기기 후보가 하나라 추정 연결했어요. 정확한 로그인 이벤트 연결보다 신뢰도가 낮으니 참고값으로 봐 주세요.' : 'Firebase 마지막 로그인 시각·방식과 GA 로그인 이벤트 시각·방식을 대조해 연결했어요. 최초 실행일·플랫폼·기종 기준으로 GA에 단일 기기 기록만 있는 경우에만 연결합니다.'} 사용 시간은 연결된 기기의 GA 누적 기록이에요.</p></div>` : seconds == null ? html`<div class="notice notice-gray"><p>로그인 시각과 GA 기기 기록이 맞는 경우 다음 대조 때 연결돼요.</p></div>` : ''}
+  const seconds = p.seconds != null && history ? p.seconds + history.preStartSeconds : history?.seconds ?? p.seconds ?? null;
+  const days = p.days != null && history ? p.days + history.preStartDays : history?.days ?? p.days ?? null;
+  return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${p.place ? placeName(p.place) : '알 수 없음'}</dd></div><div><dt>누적 사용 시간</dt><dd>${seconds == null ? '측정 전' : duration(seconds)}${history ? sub(p.seconds != null ? '과거 GA + 서버' : history.confidence === 'estimated' ? 'GA 추정 기기' : 'GA 로그인 기기') : ''}</dd></div>
+      <div><dt>접속 횟수</dt><dd>${num(p.opens)}회</dd></div><div><dt>쓴 날</dt><dd>${num(days)}일 <span class="muted small" style="font-weight:400">${date(p.first)}부터</span></dd></div></dl>
+    ${history ? html`<div class="notice notice-gray"><p>${p.seconds != null ? '계정별 서버 기록이 시작된 뒤의 시간은 서버 측정값을 쓰고, 시작 전 시간은 연결된 GA 기기의 날짜별 기록에서 더해요.' : history.confidence === 'estimated' ? '마지막 활동 시각과 GA 기기의 마지막 활동 시간대가 한 시간 안에 있고, 로그인 제공자가 맞는 단일 기기 후보가 하나라 추정 연결했어요. 정확한 로그인 이벤트 연결보다 신뢰도가 낮으니 참고값으로 봐 주세요.' : 'Firebase 마지막 로그인 시각·방식과 GA 로그인 이벤트 시각·방식을 대조해 연결했어요. 최초 실행일·플랫폼·기종 기준으로 GA에 단일 기기 기록만 있는 경우에만 연결합니다.'} 과거 GA 구간은 추정치예요.</p></div>` : seconds == null ? html`<div class="notice notice-gray"><p>로그인 시각과 GA 기기 기록이 맞는 경우 다음 대조 때 연결돼요.</p></div>` : ''}
     <div class="tbl-frame"><div class="tbl-wrap"><table class="tbl"><caption class="sr-only">쓴 기기와 마지막으로 쓴 때</caption>
       <thead><tr><th scope="col" class="l">기기</th><th scope="col">운영체제</th><th scope="col">앱 버전</th><th scope="col">언어</th><th scope="col">사용 시간</th><th scope="col">최근 접속</th></tr></thead>
       <tbody>${devices.map((d) => [d, recordedAs(d, names)]).map(([d, g]) => html`<tr><td class="l nowrap">${g ? deviceName(g) : PHONE}${sub(g ? g.model !== deviceName(g) && g.model : '1.4.3까지는 기종을 알 수 없어요')}</td>
