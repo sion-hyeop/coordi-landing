@@ -1,5 +1,5 @@
 // 리소스 사용량 (for developers): how much of each free allowance Coordi uses today and this week —
-// Firestore (Firebase, free Spark plan), Cloudflare (Workers, Workers AI, R2) and the GA Data API quota.
+// Firestore (Firebase, Blaze plan since 30 December 2026: past the daily free allowance it goes on and costs), Cloudflare (Workers, Workers AI, R2) and the GA Data API quota.
 // Numbers come from the media Worker (GET /admin/usage; core-d mobile/server/media-worker/src/usage.js).
 import { html, num, bytes, dateTime, ago, badge, loading, errorBox, icon, $ } from '../ui.js';
 
@@ -110,13 +110,17 @@ export function render(el, params, ctx) {
 
     const warn = [];
     if (!fs.error) {
-      for (const [k, l] of [['reads', '읽기'], ['writes', '쓰기'], ['deletes', '삭제']]) if (pctOf(today[k], L.firestore[k]) >= 70) warn.push(`Firestore ${l}가 오늘 한도의 ${Math.round(pctOf(today[k], L.firestore[k]))}%예요`);
+      for (const [k, l] of [['reads', '읽기'], ['writes', '쓰기'], ['deletes', '삭제']]) {
+        if (today[k] > L.firestore[k]) warn.push(`Firestore ${l}가 오늘 무료 한도를 넘었어요. 넘은 ${num(today[k] - L.firestore[k])}건은 요금으로 계산돼요`);
+        else if (pctOf(today[k], L.firestore[k]) >= 70) warn.push(`Firestore ${l}가 오늘 무료 한도의 ${Math.round(pctOf(today[k], L.firestore[k]))}%예요`);
+      }
     }
     if (live.bytes != null && pctOf(live.bytes, L.r2.storageBytes) >= 70) warn.push(`R2 저장 용량이 무료 10GB의 ${Math.round(pctOf(live.bytes, L.r2.storageBytes))}%예요`);
     el.innerHTML = html`<div class="stack">
-      <div class="notice ${warn.length ? 'notice-danger' : ''}"><strong>${warn.length ? '한도에 가까워요' : '무료 한도 안에서 쓰고 있어요'}</strong>
+      <div class="notice ${warn.length ? 'notice-danger' : ''}"><strong>${warn.length ? '무료 한도를 확인해 주세요' : '무료 한도 안에서 쓰고 있어요'}</strong>
         ${warn.length ? html`<ul>${warn.map((w) => html`<li>${w}</li>`)}</ul>` : ''}
-        <p>Firebase는 <b>무료(Spark) 플랜, 결제 꺼짐</b>이에요. 요금은 나가지 않지만 하루 한도를 넘으면 앱이 데이터를 못 읽고 못 써요. 한도는 <b>태평양 시간 자정</b>(한국 오후 5시, 서머타임 기간엔 오후 4시)에 다시 채워져요.</p>
+        <p>Firebase는 <b>Blaze 요금제(사용한 만큼 지불)</b>예요. 하루 무료 한도를 넘어도 앱은 멈추지 않고, 넘은 만큼만 요금으로 계산돼요. 무료 한도는 <b>태평양 시간 자정</b>(한국 오후 5시, 서머타임 기간엔 오후 4시)에 다시 채워져요.</p>
+        <p>2026년 12월 30일부터 90일은 무료 체험이라 요금이 <b>$300 크레딧</b>에서 빠져요. 체험이 끝나는 <b>2027년 3월 30일쯤</b> 전에 일반 결제 계정으로 바꿀지 정해야 해요.</p>
         <p class="small muted">${dateTime(Date.parse(u.at))} 기준 (${ago(Date.parse(u.at))}) · 숫자는 몇 분 늦게 반영될 수 있어요 · 막대는 70%부터 주황, 90%부터 빨강</p></div>
 
       ${r2Box ? html`<section class="box"><div class="box-head"><h2>R2 파일 저장소</h2><span class="desc">마켓 영상·사진, 판매 도안 PDF, 사용자 도안 PDF 백업이 저장되는 곳(coordi-media). 무료 10GB, 넘으면 1GB당 월 약 $0.015 · 내려받기 트래픽은 무료</span>
@@ -124,7 +128,7 @@ export function render(el, params, ctx) {
         <div class="box-body rbody">${r2Box}</div></section>` : ''}
 
       <div class="rcols">
-      <section class="box"><div class="box-head"><h2>Firestore (Firebase)</h2><span class="desc">사용자·마켓·구매·정산 데이터. 무료 한도: 하루 읽기 ${num(L.firestore.reads)} · 쓰기 ${num(L.firestore.writes)} · 삭제 ${num(L.firestore.deletes)}, 저장 1GB</span>
+      <section class="box"><div class="box-head"><h2>Firestore (Firebase)</h2><span class="desc">사용자·마켓·구매·정산 데이터. 무료 한도: 하루 읽기 ${num(L.firestore.reads)} · 쓰기 ${num(L.firestore.writes)} · 삭제 ${num(L.firestore.deletes)}, 저장 1GB · 넘은 만큼 요금</span>
         <div class="right"><a class="btn btn-tertiary btn-sm" href="${FB_USAGE}" target="_blank" rel="noopener">Firebase 사용량 ${icon('external')}</a></div></div>
         <div class="box-body rbody">${fsBox}</div></section>
 
@@ -140,7 +144,7 @@ export function render(el, params, ctx) {
 
       <section class="box"><div class="box-head"><h2>한도를 넘으면</h2></div><div class="box-body">
         <ul class="sg-list">
-          <li><b>Firestore</b>: 그날 남은 시간 동안 앱의 마켓·동기화·구매 기록이 실패해요. 도안 보기는 기기에 저장돼 있어 계속 돼요. 자주 넘으면 Blaze(종량제)로 바꾸고 예산 알림을 걸어야 해요.</li>
+          <li><b>Firestore</b>: 앱은 그대로 돌아가고, 넘은 만큼 요금으로 계산돼요. 예산 알림은 메일로 알려 주기만 하고 요금을 막지는 않아요. 자주 넘으면 어디에서 많이 읽는지 먼저 확인하세요.</li>
           <li><b>Cloudflare Workers</b>: 결제 검증·파일 내려받기가 그날 막혀요. 같은 계정의 다른 Worker도 한도를 같이 써요. 계속 넘으면 Workers 유료(월 5달러부터)를 검토하세요.</li>
           <li><b>Workers AI</b>: 버전 기록 요약만 다음 날로 미뤄져요. 다른 기능에는 영향 없어요.</li>
           <li><b>GA 할당량</b>: 대시보드 GA 차트만 그날 비어요.</li>

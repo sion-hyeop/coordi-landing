@@ -319,7 +319,7 @@ export function memoryApi(seed, play) {
       return later({
         ok: true, at: new Date().toISOString(),
         limits: { firestore: { reads: 50000, writes: 20000, deletes: 20000, storageBytes: 1024 ** 3 }, workers: { requests: 100000 }, ai: { neurons: 10000 }, r2: { storageBytes: 1e10 } },
-        firestore: { today: pt[6], plan: 'spark', storageBytes: 3.2e6, days: pt.map((d, i) => ({ day: d, reads: [420, 510, 380, 900, 526, 752, 38000][i], writes: [120, 90, 60, 300, 298, 730, 15500][i], deletes: [0, 0, 2, 0, 0, 9, 1][i] })) },
+        firestore: { today: pt[6], plan: 'blaze', storageBytes: 3.2e6, days: pt.map((d, i) => ({ day: d, reads: [420, 510, 380, 900, 526, 752, 38000][i], writes: [120, 90, 60, 300, 298, 730, 15500][i], deletes: [0, 0, 2, 0, 0, 9, 1][i] })) },
         cloudflare: { workers: utc.flatMap((d, i) => [{ date: d, script: 'coordi-media', requests: 300 + i * 120, errors: 0 }, { date: d, script: 'peakpic-app-site', requests: 500, errors: 0 }]),
           ai: utc.map((d, i) => ({ date: d, neurons: i === 6 ? 54 : 0 })), r2: [{ date: utc[6], bucket: 'coordi-media', bytes: 19014157, objects: 6 }] },
         ga: { activeUsersToday: 3, quota: { tokensPerDay: { consumed: 120, remaining: 199880 }, tokensPerHour: { consumed: 40, remaining: 39960 } } },
