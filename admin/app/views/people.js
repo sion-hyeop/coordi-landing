@@ -309,6 +309,7 @@ async function list(page) {
       ${kpi('도안을 넣은 사용자', people(users.filter((x) => x.patterns)), '명', `완성한 도안 ${num(sum(users, 'finished'))}개`)}
       ${kpi('뜬 단', num(sum(users, 'done')), '단', crowd(users.filter((x) => x.done)).text)}
     </div>
+    ${from ? html`<div class="notice notice-gray"><p><b>계정별 서버 사용 시간 측정은 ${date(from)}부터 시작했어요.</b> 이 날짜 이후 사용자가 앱이나 웹에 접속해 기록이 전송된 시간부터 쌓여요. 그 전의 누적 시간은 GA 기기 기록을 계정에 연결할 수 있을 때만 과거 추정치로 더해요.</p></div>` : ''}
     <div class="notice notice-gray"><p><b>스토어의 설치 수와는 다른 숫자예요.</b> 스토어는 앱을 받은 기기를 모두 세고, 여기는 로그인한 계정과 앱을 연 기록이 있는 기기만 세요. 앱을 연 기록은 ${GA_SINCE}부터 남아요. 그전에 로그인하지 않고 쓰다가 그만둔 사람은 기록이 없어서 빠져 있어요.</p></div>
     <form class="filters" id="f" role="search">
       <label class="field grow"><span class="field-label">검색어</span><span class="search">${icon('search')}<input class="input" name="q" value="${f.q}" placeholder="이름, 닉네임, UID, 이메일 앞 두 글자, 기종 또는 지역"></span></label>
