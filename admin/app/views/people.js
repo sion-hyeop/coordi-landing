@@ -269,7 +269,7 @@ export function emptyCells(rows, cols, from, key, starts) {
   const blank = of.filter(without), by = blank.find((c) => c.k === key), named = (list) => html`이름이 있는 줄의 <b>${list.map((c) => c.label).join(' · ')}</b>`;
   if (!from) return blank.length ? html`${named(blank)} 칸은 비어 있어요. 구글 애널리틱스는 기기만 알고 이름은 몰라서, 그 사람의 기기가 '로그인한 사용자'로 따로 나와요.${by ? html` 그래서 지금처럼 <b>${by.label}</b>순으로 보면 이름이 있는 ${num(without(by))}명은 맨 뒤에 나와요.` : ''}${starts ? html` 지역·사용 시간·기기는 <b>${date(starts)}</b>부터 나와요.` : ''}` : '';
   if (!people.length || !of.length) return '';
-  return html`${named(of)} 칸은 <b>${date(from)}</b>부터 기록해요.${blank.length ? ' 비어 있으면 접속 기록이 꺼졌거나, 그 뒤로 안 들어왔거나, 앱이 1.4.3까지인 사람이에요.' : ''}${by ? html` <b>${by.label}</b> 칸이 빈 ${num(without(by))}명은 맨 뒤에 나와요.` : ''}`;
+  return html`계정별 서버 사용 시간은 <b>${date(from)}</b>부터 측정해요. 그날 이후 접속해 서버에 전송된 시간부터 쌓이고, 그 전 시간은 GA 기기가 계정에 연결될 때만 과거 추정치로 보여요.${blank.length ? ' 서버 기록 칸이 비어 있으면 접속 기록이 꺼졌거나, 시작일 뒤로 아직 접속하지 않았거나, 앱이 1.4.3까지인 사람이에요.' : ''}${by ? html` <b>${by.label}</b> 칸이 빈 ${num(without(by))}명은 맨 뒤에 나와요.` : ''}`;
 }
 
 /** What the list can be narrowed to by the app: older than the version that first shows notices, than the one that first
