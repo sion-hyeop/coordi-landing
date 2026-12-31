@@ -141,15 +141,17 @@ img { max-width: 100%; }
 .kpi .value { font-size: 28px; font-weight: 700; letter-spacing: -0.6px; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .kpi .value small { font-size: 15px; font-weight: 500; color: var(--g60); margin-left: 2px; }
 .kpi .hint { font-size: 13px; color: var(--g50); }
-/* all users in a box at the left, and beside it the table of the days (DAU), today first */
-.dau { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: stretch; }
-.dau .kpi { justify-content: center; }
-.tbl-dau th, .tbl-dau td { padding: 7px 12px; font-variant-numeric: tabular-nums; }
-.tbl-dau small { margin-left: 1px; font-size: 12px; font-weight: 400; color: var(--g50); }
-.tbl.tbl-dau th:first-child { min-width: 84px; max-width: none; white-space: nowrap; }
-.tbl-dau tbody th { font-weight: 400; }
-.tbl-dau tbody tr:first-child > * { font-weight: 700; font-size: 17px; }
-.tbl-dau tr > :nth-child(2) { color: var(--primary); }
+/* all users in a box at the left, and beside it the chart of the days (DAU) with its figures, as on the dashboard */
+.dau { display: grid; grid-template: auto 1fr / 200px minmax(0, 1fr); column-gap: 14px; }
+.dau .kpi { grid-row: span 2; justify-content: center; }
+.dau-head, .dau-chart { min-width: 0; background: var(--surface); border: 1px solid var(--g20); }
+.dau-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding: 12px 18px 0; border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+.dau-head h2 { margin: 0; font-size: 17px; }
+.dau-head h2 span { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--g50); }
+.dau-head .figures { margin: 0; gap: 4px 28px; }
+.dau-head .figures > div { display: flex; align-items: baseline; gap: 8px; }
+.dau-head .figures dd { font-size: 20px; }
+.dau-chart { padding: 0 10px 6px; border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .kpis-more > .btn { display: none; }
 .dau .kpi, .kpis-more .kpi { padding: 12px 18px; gap: 2px; }
 .stack:has(> .dau) { gap: 14px; }
@@ -593,8 +595,17 @@ img { max-width: 100%; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi { padding: 14px; }
   .kpi .value { font-size: 22px; }
-  .dau { grid-template-columns: 92px minmax(0, 1fr); gap: 6px; }
-  .dau .kpi { padding: 8px 10px; }
+  .dau { grid-template: auto auto / 92px minmax(0, 1fr); gap: 6px; }
+  .dau .kpi { grid-row: auto; padding: 8px 10px; gap: 0; }
+  .dau-head { padding: 8px 10px; border-bottom: 1px solid var(--g20); border-radius: var(--radius); }
+  .dau-head h2 { font-size: 13px; }
+  .dau-head h2 span { font-size: 12px; }
+  .dau-head .figures { flex-wrap: nowrap; gap: 14px; }
+  .dau-head .figures > div { display: block; }
+  .dau-head .figures dt, .dau-head .figures dd { white-space: nowrap; }
+  .dau-head .figures dt { font-size: 12px; }
+  .dau-head .until { display: none; }
+  .dau-chart { grid-column: 1 / -1; padding: 0 4px; border-top: 1px solid var(--g20); border-radius: var(--radius); }
   .dau .label { font-size: 13px; white-space: nowrap; }
   .dau .value { font-size: 26px; }
   .dau .hint, .crowd { display: none; }
@@ -620,9 +631,6 @@ img { max-width: 100%; }
   .tbl-bar { gap: 8px; }
   .tbl-bar .drops { gap: 4px; }
   .drop > summary { padding: 0 8px; gap: 4px; }
-  .tbl.tbl-dau th, .tbl.tbl-dau td { padding: 5px 7px; font-size: 14px; }
-  .tbl.tbl-dau th:first-child { min-width: 0; }
-  .tbl.tbl-dau tbody tr:first-child > * { font-size: 16px; }
   /* who, when and for how long side by side on a phone */
   .tbl-people th, .tbl-people td { padding: 9px 6px; }
   .tbl-people th:first-child, .tbl-people td:first-child { min-width: 118px; max-width: 124px; padding-left: 8px; }

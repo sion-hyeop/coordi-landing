@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellOf, COLUMNS, columnsFor, connectHistory, crowd, daily, dauTable, emptyCells, isNew, lastDay, lately, lineFor, lineOf, narrowed, readUsers, recentOf, sortLines, summed, timeSpent, todays, useOf, WHO } from '../app/views/people.js';
+import { cellOf, COLUMNS, columnsFor, connectHistory, crowd, emptyCells, isNew, lastDay, lately, lineFor, lineOf, narrowed, readUsers, recentOf, sortLines, summed, timeSpent, todays, useOf, WHO } from '../app/views/people.js';
 import { duration, nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
 import { fromKst, kstDay, soldAs } from '../app/devices.js';
@@ -272,22 +272,4 @@ test('what the list is narrowed to is told in words, as the search is out of sig
   assert.deepEqual(narrowed(all), []);
   assert.deepEqual(narrowed({ q: '김', who: 'kakao', seen: '7', app: 'ios 1.4.8' }), ['로그인 · 카카오', '최근 접속 7일 안', '앱 ios 1.4.8', "'김'"]);
   assert.deepEqual(narrowed({ ...all, seen: 'gone', app: '<1.4.5' }), ['최근 접속 28일 넘게 없음', '앱 1.4.5보다 오래된 버전']);
-});
-
-test('the users of each day: today by who was here, before that by the devices of GA, no further back than GA goes', () => {
-  const now = Date.parse('2027-01-02T00:30:00+09:00'), at = (s) => Date.parse(`${s}+09:00`), used = (days) => Object.fromEntries(days.map((d) => [d, { users: 1, sessions: 1, seconds: 60 }]));
-  const device = (cls, n, guests, days, last = null) => ({ g: { cls, n, days }, guests, last });
-  const lines = [
-    { p: { uid: 'a' }, last: at('2027-01-02T00:05:00') }, { p: { uid: 'b' }, last: at('2027-01-01T20:00:00') },
-    device('real', 1, 1, used(['20261230', '20270101', '20270102']), at('2027-01-02T00:00:00')),
-    device('real', 1, 0, used(['20270101', '20270102']), at('2027-01-02T00:00:00')), // signed in: today its account tells
-    device('dev', 1, 1, used(['20261220', '20270101'])),
-  ];
-  assert.deepEqual(daily(lines, now).map(({ day, all, account, guest, ga }) => [day, all, account, guest, !!ga]), [
-    ['20270102', 2, 1, 1, false], ['20270101', 2, 1, 1, true], ['20261231', 0, 0, 0, true], ['20261230', 1, 0, 1, true]]);
-  assert.equal(daily(lines.slice(0, 2), now).length, 1, 'without GA there is today only');
-  const table = String(dauTable(daily(lines, now)));
-  assert.match(table, /오늘<\/th><th scope="col">어제<\/th><th scope="col">12\.31</);
-  assert.match(table, /DAU<\/th><td>2<small>명<\/small><\/td><td>2<small>대</);
-  assert.match(String(dauTable(daily(lines, now), { accounts: new Error() })), /DAU<\/th><td>—<\/td><td>2<small>대/, 'what could not be read is not nobody');
 });

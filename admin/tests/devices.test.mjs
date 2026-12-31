@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { dayFigures } from '../app/charts.js';
 import { CLASSES, DAY, KEYS, LOCAL_HOST, VIRTUAL, buildDevices, byClass, cameBack, deviceName, fromKst, hourText, kstDay, languageName, lastDays, newer, placeName, recordedAs, soldAs, summarize, unsigned } from '../app/devices.js';
 import { countOf, funnelSteps, insights, KNIT_FUNNEL, loadGa, reasonsOf, sampleGa, setGaAuth, sourcesOf, usersOf } from '../app/ga.js';
 
@@ -372,4 +373,9 @@ test('GA is never asked for more than eight things at once, and half an answer i
   await assert.rejects(loadGa('28', true), { status: 503, message: 'GA is not set up' });
   globalThis.fetch = async () => new Response('{"rows":[');
   await assert.rejects(loadGa('28', true), { reason: 'NETWORK' });
+});
+
+test('the figures over the chart of the days are of the same days: today, yesterday, and the seven days before today', () => {
+  const daily = Array.from({ length: 28 }, (_, i) => ({ value: i })), text = String(dayFigures(daily)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.equal(text, '오늘 집계 중 27 대 어제 26 대 어제까지 7일 하루 평균 23.0 대');
 });

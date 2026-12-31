@@ -5,7 +5,7 @@
 // versions of the app. JUMPS leads to each part.
 // Falls back to labelled sample data.
 import { html, num, pct, date, duration, badge, loading, icon, fold, toast, $ } from '../ui.js';
-import { lineChart, barList, splitBar, funnel } from '../charts.js';
+import { dayFigures, lineChart, barList, splitBar, funnel } from '../charts.js';
 import { GA_SINCE, loadGa, sampleGa, explain, insights, funnelSteps, countOf, toolsOf, sourcesOf, reasonsOf, KNIT_FUNNEL, PLAN_FUNNEL, MARKET_FUNNEL, SCREEN_LABEL,
   EVENT_LABEL, METHOD_LABEL, PLATFORM_LABEL, SOURCE_LABEL, CUSTOM_DIMENSIONS, word } from '../ga.js';
 import { CLASSES, byClass, hourText, kstDay, lastDays, summarize } from '../devices.js';
@@ -226,8 +226,7 @@ export function render(el, _params, ctx) {
         <section class="box" aria-labelledby="dauT">
           <div class="box-head"><h2 id="dauT">날짜별 활성 기기</h2><span class="desc">최근 28일</span><div class="right">${tag}</div></div>
           <div class="box-body">
-            <dl class="figures"><div><dt>오늘 <span class="muted">집계 중</span></dt><dd>${num(k.today)}<small>대</small></dd></div><div><dt>어제</dt><dd>${num(k.yesterday)}<small>대</small></dd></div>
-              <div><dt>어제까지 7일 하루 평균</dt><dd>${(d.daily.slice(-8, -1).reduce((s, x) => s + x.value, 0) / 7).toFixed(1)}<small>대</small></dd></div></dl>
+            ${dayFigures(d.daily)}
             <div id="dau"></div></div>
         </section>
         <section class="box" aria-labelledby="pfT">

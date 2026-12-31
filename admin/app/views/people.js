@@ -11,9 +11,9 @@
 //
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
 import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, fold, drop, bindDrops, shortId, toast, $, $$ } from '../ui.js';
-import { lineChart } from '../charts.js';
+import { dayFigures, lineChart } from '../charts.js';
 import { ms } from '../data.js';
-import { CLASSES, DAY, deviceName, fromKst, kstDay, languageName, lastDays, languageNames, placeName, recordedAs, soldAs, unsigned, withMarks } from '../devices.js';
+import { CLASSES, DAY, deviceName, fromKst, kstDay, languageName, languageNames, placeName, recordedAs, soldAs, summarize, unsigned, withMarks } from '../devices.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
 import { GA_SINCE, loadGa, sampleGa, explain, EVENT_LABEL, LOGIN_LABEL, PLATFORM_LABEL, SCREEN_LABEL } from '../ga.js';
 
@@ -157,24 +157,6 @@ const hours = (s) => num(Math.round(s / 3600));
 export const lately = (lines, days, now = Date.now()) => lines.filter((x) => x.last && now - x.last < days * DAY);
 /** The lines used today, a day in Korea: its crowd are the DAU, here and on the dashboard. */
 export const todays = (lines, now = Date.now()) => lines.filter((x) => x.last && kstDay(x.last) === kstDay(now));
-/** The users of each of the last 28 days, the latest first: {day, all, account, guest}. Today's are todays(). The server keeps
- *  no more of an account than its last visit, so of the days before it is GA's real devices (ga: true), and somebody with two of
- *  them counts twice. It goes no further back than GA does. */
-export function daily(lines, now = Date.now()) {
-  const devices = lines.filter(real), from = devices.flatMap((x) => Object.keys(x.g.days)).sort()[0] || '9', today = kstDay(now);
-  return lastDays(28, now).reverse().filter((day) => day === today || day >= from).map((day) => {
-    if (day === today) return { day, ...crowd(todays(lines, now)) };
-    const on = devices.map((x) => [x.g.days[day]?.users || 0, x.g.n - x.guests]), all = on.reduce((s, [n]) => s + n, 0), account = on.reduce((s, [n, of]) => s + Math.min(n, of), 0);
-    return { day, ga: true, all, account, guest: all - account };
-  });
-}
-/** The table of it, a column for each day. [failed]: what could not be read is not nobody. */
-export function dauTable(days, failed = {}) {
-  const row = (label, k, unit, lost) => html`<tr><th scope="row" class="l">${label}</th>${days.map((d) => html`<td>${!d.ga && lost ? '—' : html`${num(d[k])}<small>${d.ga ? '대' : unit}</small>`}</td>`)}</tr>`;
-  return html`<table class="tbl tbl-wide tbl-dau"><caption class="sr-only">날짜별 사용자(DAU)</caption>
-    <thead><tr><th scope="col" class="l">날짜</th>${days.map(({ day }, i) => html`<th scope="col">${['오늘', '어제'][i] || `${+day.slice(4, 6)}.${+day.slice(6)}`}</th>`)}</tr></thead>
-    <tbody>${row('DAU', 'all', '명', failed.accounts || failed.devices)}${row('로그인', 'account', '명', failed.accounts)}${row('비로그인', 'guest', '대', failed.devices)}</tbody></table>`;
-}
 /** What the list is narrowed to, in words: the search is out of sight in its panel. */
 export const narrowed = ({ q, who, seen, app }) => [who !== 'all' && WHO[who][0], seen !== 'all' && `최근 접속 ${SEEN[seen]}`, app && `앱 ${app.startsWith('<') ? `${app.slice(1)}보다 오래된 버전` : app}`, q && `'${q}'`].filter(Boolean);
 
@@ -331,6 +313,8 @@ async function list(page) {
   const heads = (rows, who = f.who) => rows.reduce((s, x) => s + WHO[who][1](x), 0), sum = (rows, k) => rows.reduce((s, x) => s + (x[k] || 0), 0);
   const people = (rows) => num(crowd(rows).all), joined = (days) => num(users.filter((x) => x.joined && now - x.joined < days * DAY).length);
 
+  const byDay = failed.devices ? null : summarize(everyone ? ga.devices : ga.devices.filter((g) => g.cls === 'real'), now).daily; // the dashboard's chart
+
   el.innerHTML = html`<div class="stack">
     ${failed.accounts ? errorBox(failed.accounts) : ''}${failed.devices ? gaError(failed.devices) : ''}
     ${d.accounts === 'ok' ? '' : html`<div class="notice notice-warn"><strong>${icon('info')} 가입일과 최근 로그인을 아직 읽을 수 없어요</strong>
@@ -338,7 +322,7 @@ async function list(page) {
     ${d.partial ? html`<div class="notice notice-warn"><strong>${icon('info')} 일부만 불러왔어요</strong><p>한 번에 읽을 수 있는 양을 넘어서 빠진 사용자나 도안이 있어요.</p></div>` : ''}
     <div class="dau">
       ${kpi('전체 사용자', people(users), '명', crowd(users).text)}
-      <div class="tbl-frame"><div class="tbl-wrap" id="dau" tabindex="0" role="region" aria-label="날짜별 사용자(DAU)">${dauTable(daily(lines, now), failed)}</div></div>
+      ${byDay ? html`<div class="dau-head"><h2>DAU <span>날짜별 활성 기기 · 최근 28일</span></h2>${dayFigures(byDay)}</div><div class="dau-chart"><div id="dau"></div></div>` : ''}
     </div>
     <div class="kpis kpis-more" id="more">
       ${failed.devices ? kpi('누적 사용 시간', '—', '', '') : kpi('누적 사용 시간', hours(spent.all), '시간', `로그인 ${hours(spent.signed)}시간 · 비로그인 ${hours(spent.guest)}시간`, added(spent.recent))}
@@ -362,7 +346,7 @@ async function list(page) {
           ${columns.map((c) => html`<label class="check"><input type="checkbox" name="${c.k}">${c.label}</label>`)}</fieldset>
           <button class="btn btn-tertiary btn-sm" type="button" id="every">모두 보기</button>`)}
         ${drop('about', '안내', html`<div class="help"><p id="why"></p>
-          <p><b>DAU는 하루 동안 앱이나 웹을 쓴 사용자예요.</b> 오늘은 로그인한 사람을 계정으로, 비로그인은 기기로 세요. 서버에는 계정마다 마지막 접속만 남아서, 어제까지는 GA에 잡힌 실사용 기기 수(대)로 보여요. 한 사람이 기기 두 대를 쓴 날은 2대예요.</p>
+          <p><b>DAU는 하루 동안 앱이나 웹을 쓴 기기예요.</b> 대시보드의 '날짜별 활성 기기'와 같은 GA 숫자라 기기(대)로 세고, 한 사람이 기기 두 대를 쓴 날은 2대예요. 오늘 숫자는 GA에 몇 시간 늦게 들어와서 아래 목록보다 적을 수 있어요.</p>
           ${!everyone && hidden ? html`<p><b>관리자·테스트 계정 ${num(hidden)}개는 뺐어요.</b> 맨 위 '테스트 계정 수치'를 켜면 보여요.</p>` : ''}
           <p><b>스토어의 설치 수와는 다른 숫자예요.</b> 스토어는 앱을 받은 기기를 모두 세고, 여기는 로그인한 계정과 앱을 연 기록이 있는 기기만 세요. 앱을 연 기록은 ${GA_SINCE}부터 남아요. 그전에 로그인하지 않고 쓰다가 그만둔 사람은 기록이 없어서 빠져 있어요.</p></div>`)}
       </div></div>
@@ -381,9 +365,7 @@ async function list(page) {
     </div>`.s;
 
   const form = $('#f', el), picks = $('#picks', el), wide = $('#tw', el);
-  const [dauEdge, dauStop] = sideways($('#dau', el));
-  dauEdge();
-  page.off(dauStop);
+  if (byDay) page.off(lineChart($('#dau', el), byDay, { label: 'DAU, 날짜별 활성 기기', low: true }));
   page.off(bindDrops($('#drops', el)));
   $('#rest', el).addEventListener('click', (e) => { // on a phone only the first two are there before
     const all = $('#more', el).classList.toggle('all');

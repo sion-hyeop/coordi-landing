@@ -11,11 +11,15 @@ function ticksTo(v) {
   return Array.from({ length: Math.ceil(v / step) + 1 }, (_, i) => i * step);
 }
 
+/** The figures over the chart of the days, of the same days (summarize's daily, the last one is today). */
+export const dayFigures = (daily) => html`<dl class="figures"><div><dt>오늘 <span class="muted">집계 중</span></dt><dd>${num(daily.at(-1).value)}<small>대</small></dd></div><div><dt>어제</dt><dd>${num(daily.at(-2).value)}<small>대</small></dd></div>
+  <div><dt><span class="until">어제까지 </span>7일 하루 평균</dt><dd>${(daily.slice(-8, -1).reduce((s, x) => s + x.value, 0) / 7).toFixed(1)}<small>대</small></dd></div></dl>`;
+
 // data: [{label, value}] — redrawn at the container's real width so text stays readable on phones
-export function lineChart(el, data, { unit = '대', label = '날짜별 활성 기기' } = {}) {
+export function lineChart(el, data, { unit = '대', label = '날짜별 활성 기기', low = false } = {}) {
   el.classList.add('chart-line');
   const draw = () => {
-    const W = Math.max(280, el.clientWidth), H = W < 520 ? 200 : 240;
+    const W = Math.max(280, el.clientWidth), H = (W < 520 ? 200 : 240) - (low ? 80 : 0);
     const L = 44, R = 16, T = 16, B = 28, iw = W - L - R, ih = H - T - B;
     const ticks = ticksTo(Math.max(4, ...data.map((d) => d.value))), max = ticks.at(-1);
     const x = (i) => L + (data.length < 2 ? iw / 2 : (i * iw) / (data.length - 1));
