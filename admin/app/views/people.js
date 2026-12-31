@@ -355,6 +355,7 @@ async function list(page) {
       ${kpi('뜬 단', num(sum(users, 'done')), '단', crowd(users.filter((x) => x.done)).text)}
       <button class="btn btn-tertiary btn-sm" type="button" id="rest" aria-expanded="false">더 보기</button>
     </div>
+    ${from ? html`<div class="notice notice-gray"><p>해외 기기의 GA 대략적 지역과 기종은 구분에서 <b>실사용 기기 모두</b>를 선택해 기기 행에서 확인할 수 있어요. 이는 이미 GA에 기록된 기기 정보예요. 계정별 서버 지역·기기 기록은 해외에서 사용자가 접속 기록을 켠 경우에만 들어와요.</p></div>` : ''}
     <section>
       <div class="tbl-bar"><div id="top"></div><div class="drops" id="drops">
         ${drop('find', html`${icon('search')} 검색 <b class="count" id="on" hidden></b>`, html`<form class="filters" id="f" role="search">
