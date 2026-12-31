@@ -285,12 +285,15 @@ test('the DAU: today as our server knows it at once, the days before by the acco
   ];
   const days = dau(lines, now), of = (full) => days.find((d) => d.full === full).value;
   assert.equal(days.length, 28);
-  assert.deepEqual(days.at(-1), { label: '1.2', full: '2027-01-02', value: 3 }, 'three accounts, although GA knows of nobody');
+  assert.deepEqual(days.at(-1), { label: '1.2', full: '2027-01-02', value: 3, also: 0 }, 'three accounts, although GA knows of nobody');
   assert.equal(days.at(-1).value, crowd(todays(lines, now)).all, 'what the dashboard says');
   assert.equal(of('2027-01-01'), 3, 'two accounts that are known of it, more than the one device, and a guest');
   assert.equal(of('2026-12-31'), 2, 'a row and a time of use, each account once');
   assert.equal(of('2026-12-30'), 1, 'only GA knows');
   assert.equal(of('2026-12-29'), 0);
+  // the orange line: the accounts made on each day, and nothing of the devices
+  const made = ['2027-01-02T00:00:00', '2027-01-01T00:00:00', '2027-01-01T23:59:59'].map((joined, i) => ({ p: { uid: `n${i}`, joined: at(joined) }, last: null }));
+  assert.deepEqual(dau(made, now).slice(-3).map((d) => d.also), [0, 2, 1]);
   // what the server has written down of a day takes the place of the estimate, and the guest of GA's is added to it
   const counted = { 20270101: { n: 5, all: 7 }, 20261231: { n: 1, all: 1 }, 20270102: { n: 1, all: 1 } }, on = (full, everyone) => dau(lines, now, counted, everyone).find((d) => d.full === full).value;
   assert.deepEqual([on('2027-01-01'), on('2027-01-01', true)], [6, 8]);

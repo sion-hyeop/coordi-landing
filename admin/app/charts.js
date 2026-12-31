@@ -1,4 +1,4 @@
-// Hand-written charts: a single-series line chart with crosshair tooltip, horizontal bars,
+// Hand-written charts: a line chart of one or two series with crosshair tooltip, horizontal bars,
 // a two/three-part split bar and the step funnel. All read colours from CSS variables.
 import { html, raw, num, pct, esc } from './ui.js';
 
@@ -19,16 +19,17 @@ export function dayFigures(daily, { unit = '대', today = '집계 중' } = {}) {
 }
 
 // data: [{label, value}] — redrawn at the container's real width so text stays readable on phones
-export function lineChart(el, data, { unit = '대', label = '날짜별 활성 기기', low = false } = {}) {
+// names: ['사용자', '신규 가입'] for a second line of the same unit, in orange: each `also` of the data
+export function lineChart(el, data, { unit = '대', label = '날짜별 활성 기기', low = false, names = null } = {}) {
   el.classList.add('chart-line');
   const draw = () => {
     const W = Math.max(280, el.clientWidth), H = (W < 520 ? 200 : 240) - (low ? 80 : 0);
     const L = 44, R = 16, T = 16, B = 28, iw = W - L - R, ih = H - T - B;
-    const ticks = ticksTo(Math.max(4, ...data.map((d) => d.value))), max = ticks.at(-1);
+    const ticks = ticksTo(Math.max(4, ...data.map((d) => Math.max(d.value, names ? d.also : 0)))), max = ticks.at(-1);
     const x = (i) => L + (data.length < 2 ? iw / 2 : (i * iw) / (data.length - 1));
     const y = (v) => T + ih - (v / max) * ih;
     const every = Math.ceil(data.length / (W < 520 ? 4 : 7));
-    const pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.value).toFixed(1)}`).join(' ');
+    const line = (of) => data.map((d, i) => `${x(i).toFixed(1)},${y(of(d)).toFixed(1)}`).join(' '), pts = line((d) => d.value);
     const last = data.length - 1;
     el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} 선 그래프">
       ${ticks.map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>
@@ -37,8 +38,9 @@ export function lineChart(el, data, { unit = '대', label = '날짜별 활성 �
     ? `<text class="tick" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>` : '').join('')}
       <polygon class="area" points="${L},${T + ih} ${pts} ${x(last)},${T + ih}"/>
       <polyline class="line" points="${pts}"/>
+      ${names ? `<polyline class="line also" points="${line((d) => d.also)}"/><circle class="end also" cx="${x(last)}" cy="${y(data[last]?.also || 0)}" r="4"/>` : ''}
       <circle class="end" cx="${x(last)}" cy="${y(data[last]?.value || 0)}" r="4"/>
-      <g class="hover" style="display:none"><line class="cross" y1="${T}" y2="${T + ih}"/><circle class="dot" r="5"/></g>
+      <g class="hover" style="display:none"><line class="cross" y1="${T}" y2="${T + ih}"/>${names ? '<circle class="dot also" r="5"/>' : ''}<circle class="dot" r="5"/></g>
       <rect class="hit" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/>
     </svg><div class="tip" hidden></div>`;
     const svg = el.querySelector('svg'), g = el.querySelector('.hover'), tip = el.querySelector('.tip');
@@ -48,9 +50,12 @@ export function lineChart(el, data, { unit = '대', label = '날짜별 활성 �
       const i = Math.max(0, Math.min(last, Math.round(((px - L) / iw) * last)));
       g.style.display = '';
       g.querySelector('.cross').setAttribute('x1', x(i)); g.querySelector('.cross').setAttribute('x2', x(i));
-      g.querySelector('.dot').setAttribute('cx', x(i)); g.querySelector('.dot').setAttribute('cy', y(data[i].value));
+      for (const dot of g.querySelectorAll('.dot')) {
+        dot.setAttribute('cx', x(i));
+        dot.setAttribute('cy', y(dot.classList.contains('also') ? data[i].also : data[i].value));
+      }
       tip.hidden = false;
-      tip.innerHTML = `<b>${num(data[i].value)}${unit}</b><span>${esc(data[i].full || data[i].label)}</span>`;
+      tip.innerHTML = `${names ? names.map((n, k) => `<b><i class="${k ? 'also' : ''}"></i>${esc(n)} ${num(k ? data[i].also : data[i].value)}${unit}</b>`).join('') : `<b>${num(data[i].value)}${unit}</b>`}<span>${esc(data[i].full || data[i].label)}</span>`;
       const tx = Math.min(W - tip.offsetWidth - 4, Math.max(4, x(i) - tip.offsetWidth / 2));
       tip.style.left = `${tx}px`; tip.style.top = `${Math.max(0, y(data[i].value) - tip.offsetHeight - 12)}px`;
     };

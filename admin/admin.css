@@ -398,10 +398,16 @@ img { max-width: 100%; }
 .chart-line .tick { fill: var(--g50); font-size: 12px; font-family: var(--font); font-variant-numeric: tabular-nums; }
 .chart-line .line { fill: none; stroke: var(--series-a); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart-line .area { fill: var(--series-a); opacity: .08; }
+.chart-line .line.also { stroke: var(--series-b); }
 .chart-line .end, .chart-line .dot { fill: var(--series-a); stroke: #fff; stroke-width: 2; }
+.chart-line .end.also, .chart-line .dot.also { fill: var(--series-b); }
 .chart-line .cross { stroke: var(--g40); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart-line .tip { position: absolute; pointer-events: none; background: var(--g90); color: #fff; border-radius: 6px; padding: 6px 10px; font-size: 13px; white-space: nowrap; display: grid; line-height: 1.4; }
 .chart-line .tip[hidden] { display: none; }
+.chart-line .tip i, .keys li::before { content: ""; display: inline-block; width: 12px; height: 3px; margin-right: 6px; border-radius: 2px; background: var(--series-a); vertical-align: middle; }
+.chart-line .tip i.also, .keys li.also::before { background: var(--series-b); }
+.keys { display: flex; gap: 16px; margin: 0; padding: 8px 8px 0; list-style: none; font-size: 13px; color: var(--g70); }
+.keys span { color: var(--g50); }
 .chart-line .tip span { color: var(--g20); font-size: 12px; }
 .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .bars li { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; gap: 12px; align-items: center; font-size: 14px; }
