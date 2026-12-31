@@ -481,20 +481,33 @@ async function account({ el, ctx, on, off, again }, uid) {
       <div><dt>도안</dt><dd>${num(p.patterns)}개</dd></div><div><dt>뜬 단</dt><dd>${num(p.done)}단</dd></div>
     </dl>
     <div class="cols">
-      <section class="box"><div class="box-head"><h2>계정</h2><span class="desc">이메일은 가려서 보여요</span></div>
+      <section class="box"><div class="box-head"><h2>Firebase 계정</h2><span class="desc">Firebase Authentication에 저장된 계정 정보</span></div>
         <div class="box-body"><dl class="dl">
           <dt>로그인 방법</dt><dd>${p.logins.length ? logins(p.logins) : muted('—')}</dd>
-          <dt>이메일</dt><dd>${p.email || none}</dd><dt>이름</dt><dd>${p.name || none}</dd>
+          <dt>이메일</dt><dd>${p.email || none}</dd><dt>이메일 확인</dt><dd>${p.emailVerified ? '완료' : p.email ? '미확인' : none}</dd>
+          <dt>전화번호</dt><dd>${p.phone || none}</dd><dt>이름</dt><dd>${p.name || none}</dd><dt>프로필 사진 주소</dt><dd class="small">${p.photo || none}</dd>
+          <dt>연결된 제공자</dt><dd>${p.providers?.length ? p.providers.map((x) => `${x.id}${x.rawId ? ` · ID ${x.rawId}` : ''}${x.federatedId ? ` · 연결 ID ${x.federatedId}` : ''}${x.screenName ? ` · ${x.screenName}` : ''}${x.email ? ` · ${x.email}` : ''}${x.name ? ` · ${x.name}` : ''}${x.phone ? ` · ${x.phone}` : ''}${x.photo ? ` · 사진 ${x.photo}` : ''}`).join(' / ') : none}</dd>
           <dt>닉네임</dt><dd>${p.nickname || muted('프로필을 만들지 않았어요')}</dd>
-          <dt>가입</dt><dd>${time(p.joined)}</dd><dt>마지막 로그인</dt><dd>${time(p.signedIn)}</dd><dt>최근 접속</dt><dd>${time(p.last)}</dd>
+          <dt>가입</dt><dd>${time(p.authCreated || p.joined)}</dd><dt>마지막 로그인</dt><dd>${time(p.authLogin || p.signedIn)}</dd>
+          <dt>인증 토큰 갱신</dt><dd>${time(p.authRefresh)}</dd><dt>최근 접속</dt><dd>${time(p.last)}</dd><dt>계정 상태</dt><dd>${p.closed ? '사용 중지' : '사용 가능'}</dd>
           ${d.seenFrom ? '' : html`<dt>사용 시간</dt><dd class="muted">계정별로는 아직 기록하지 않아요</dd>`}
           <dt>UID</dt><dd class="num small">${uid}</dd></dl></div></section>
+      <section class="box"><div class="box-head"><h2>Firebase 프로필</h2><span class="desc">공개 프로필과 계정이 직접 입력한 판매자 정보</span></div><div class="box-body"><dl class="dl">
+        <dt>역할 · 레벨</dt><dd>${p.role || none}${p.level ? ` · ${p.level}` : ''}</dd><dt>소개</dt><dd>${p.bio || none}</dd>
+        <dt>관심 분야</dt><dd>${p.interests?.length ? p.interests.join(' · ') : none}</dd>
+        <dt>링크</dt><dd>${Object.keys(p.links || {}).length ? Object.entries(p.links).map(([k, v]) => `${k}: ${v}`).join(' · ') : none}</dd>
+        <dt>프로필 사진 주소</dt><dd class="small">${p.profilePhoto || none}</dd><dt>프로필 생성 · 수정</dt><dd>${time(p.profileCreated)} · ${time(p.profileUpdated)}</dd>
+        <dt>마케팅 수신 동의</dt><dd>${p.marketingOptIn === true ? '동의' : p.marketingOptIn === false ? '미동의' : none}</dd>
+        <dt>판매자 유형 · 상호</dt><dd>${p.sellerType || none}${p.businessName ? ` · ${p.businessName}` : ''}</dd>
+        <dt>판매자 연락 이메일</dt><dd>${p.contactEmail || none}</dd><dt>판매자 약관 동의 시각</dt><dd>${p.creatorTermsAt || none}</dd>
+      </dl></div></section>
       <section class="box"><div class="box-head"><h2>도안 보관함</h2><span class="desc">서버에 동기화된 기록</span></div>
         <div class="box-body"><dl class="dl">
           <dt>이용권</dt><dd>${p.tier === 'free' ? TIER.free : badge(TIER[p.tier] || p.tier, 'info')}${p.until ? html` <span class="muted small num">${date(p.until)}까지</span>` : ''}${p.term ? html` <span class="muted small">${{ monthly: '월간', yearly: '연간' }[p.term] || p.term} 구독</span>` : ''}</dd>
           <dt>도안</dt><dd>${num(p.patterns)}개 <span class="muted small">완성 ${num(p.finished)}개</span></dd>
           <dt>뜬 단</dt><dd>${num(p.done)}단 <span class="muted small">${num(p.rows)}단 중</span></dd>
           <dt>PDF 백업</dt><dd>${p.files ? html`${num(p.files)}개 <span class="muted small">${bytes(p.bytes)}</span>` : muted('없음')}</dd>
+          ${p.backups?.length ? html`<dt>백업 파일</dt><dd>${p.backups.map((f) => html`<span class="num small">${f.id}</span> · ${bytes(f.bytes)} · ${f.uploaded ? dateTime(f.uploaded) : '시각 없음'}`.s).join(' / ')}</dd>` : ''}
           <dt>마지막 뜨개</dt><dd>${time(p.knitted)}</dd><dt>마지막 동기화</dt><dd>${time(p.synced)}</dd></dl></div></section>
     </div>
     ${d.seenFrom || history ? html`<section class="box"><div class="box-head"><h2>접속 기록</h2><span class="desc">${history ? history.confidence === 'estimated' ? '활동 시각과 로그인 방식으로 GA 기기를 추정했어요' : '로그인 시각과 GA 기기 기록을 연결했어요' : `${date(d.seenFrom)}부터`}</span></div><div class="box-body flush" id="use"></div></section>` : ''}
@@ -536,9 +549,10 @@ export function useOf(p, from, names, history = null) {
       <div><dt>접속 횟수</dt><dd>${num(p.opens)}회</dd></div><div><dt>쓴 날</dt><dd>${num(days)}일 <span class="muted small" style="font-weight:400">${date(p.first)}부터</span></dd></div></dl>
     ${history ? html`<div class="fold-in">${fold('사용 시간을 계산한 방법', html`<p>${p.seconds != null ? '계정별 서버 기록이 시작된 뒤의 시간은 서버 측정값을 쓰고, 시작 전 시간은 연결된 GA 기기의 날짜별 기록에서 더해요.' : history.confidence === 'estimated' ? '마지막 활동 시각과 GA 기기의 마지막 활동 시간대가 한 시간 안에 있고, 로그인 제공자가 맞는 단일 기기 후보가 하나라 추정 연결했어요. 정확한 로그인 이벤트 연결보다 신뢰도가 낮으니 참고값으로 봐 주세요.' : 'Firebase 마지막 로그인 시각·방식과 GA 로그인 이벤트 시각·방식을 대조해 연결했어요. 최초 실행일·플랫폼·기종 기준으로 GA에 단일 기기 기록만 있는 경우에만 연결합니다.'} 과거 GA 구간은 추정치예요.</p>`)}</div>` : seconds == null ? html`<div class="notice notice-gray"><p>로그인 시각과 GA 기기 기록이 맞는 경우 다음 대조 때 연결돼요.</p></div>` : ''}
     <div class="tbl-frame"><div class="tbl-wrap"><table class="tbl"><caption class="sr-only">쓴 기기와 마지막으로 쓴 때</caption>
-      <thead><tr><th scope="col" class="l">기기</th><th scope="col">운영체제</th><th scope="col">앱 버전</th><th scope="col">언어</th><th scope="col">사용 시간</th><th scope="col">최근 접속</th></tr></thead>
-      <tbody>${devices.map((d) => [d, recordedAs(d, names)]).map(([d, g]) => html`<tr><td class="l nowrap">${g ? deviceName(g) : PHONE}${sub(g ? g.model !== deviceName(g) && g.model : '1.4.3까지는 기종을 알 수 없어요')}</td>
-        <td class="nowrap">${g ? systemOf(g) : none}</td><td>${d.app || none}</td><td class="nowrap">${d.lang ? languageName(d.lang) : none}</td><td class="r nowrap">${d.seconds ? duration(d.seconds) : none}</td><td class="num nowrap">${ago(d.last)}</td></tr>`)}</tbody></table></div></div>`;
+      <thead><tr><th scope="col" class="l">기기</th><th scope="col">운영체제</th><th scope="col">앱 버전</th><th scope="col">언어</th><th scope="col">사용 시간</th><th scope="col">마지막 접속</th><th scope="col">마지막 보고</th></tr></thead>
+      <tbody>${devices.map((d) => [d, recordedAs(d, names)]).map(([d, g]) => html`<tr><td class="l nowrap">${g ? deviceName(g) : d.model || PHONE}${sub(g ? g.model !== deviceName(g) && g.model : '')}</td>
+        <td class="nowrap">${d.os || (g ? systemOf(g) : none)}</td><td>${d.app || none}</td><td class="nowrap">${d.lang ? languageName(d.lang) : none}</td><td class="r nowrap">${d.seconds != null ? duration(d.seconds) : none}</td><td class="num nowrap">${ago(d.last)}</td><td class="num nowrap">${d.reported ? ago(d.reported) : none}</td></tr>`)}</tbody></table></div></div>
+    ${p.counts?.length ? html`<div class="fold-in">${fold('최근 저장된 사용 시간 구간', html`<p>서버가 보관 중인 최근 ${p.counts.length}개 구간입니다. 시각은 각 구간을 시작한 기기 시각으로 기록됐어요.</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">구간 시작</th><th scope="col">사용 시간</th></tr></thead><tbody>${p.counts.map((c) => html`<tr><td class="num">${dateTime(c.from)}</td><td class="r">${duration(c.seconds)}</td></tr>`)}</tbody></table></div>`)}</div>` : ''}`;
 }
 function recordsOf({ purchases, inquiries }) {
   if (!purchases.length && !inquiries.length) return muted('구매와 문의 기록이 없어요');
