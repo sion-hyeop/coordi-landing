@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellOf, COLUMNS, columnsFor, connectHistory, crowd, emptyCells, isNew, lastDay, lately, lineFor, lineOf, narrowed, readUsers, recentOf, sortLines, summed, timeSpent, todays, useOf, WHO } from '../app/views/people.js';
+import { cellOf, COLUMNS, columnsFor, connectHistory, crowd, dau, emptyCells, isNew, lastDay, lately, lineFor, lineOf, narrowed, readUsers, recentOf, sortLines, summed, timeSpent, todays, useOf, WHO } from '../app/views/people.js';
 import { duration, nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
 import { fromKst, kstDay, soldAs } from '../app/devices.js';
@@ -272,4 +272,23 @@ test('what the list is narrowed to is told in words, as the search is out of sig
   assert.deepEqual(narrowed(all), []);
   assert.deepEqual(narrowed({ q: '김', who: 'kakao', seen: '7', app: 'ios 1.4.8' }), ['로그인 · 카카오', '최근 접속 7일 안', '앱 ios 1.4.8', "'김'"]);
   assert.deepEqual(narrowed({ ...all, seen: 'gone', app: '<1.4.5' }), ['최근 접속 28일 넘게 없음', '앱 1.4.5보다 오래된 버전']);
+});
+
+test('the DAU: today as our server knows it at once, the days before by the accounts still known of them or the devices of GA', () => {
+  const now = Date.parse('2027-01-02T04:18:00+09:00'), at = (s) => Date.parse(`${s}+09:00`), used = (...days) => Object.fromEntries(days.map((d) => [d, { users: 1, sessions: 1, seconds: 60 }]));
+  const account = (last, more = {}) => ({ p: { uid: last, ...more }, last: at(last) }), device = (cls, guests, days, last) => ({ g: { cls, n: 1, days }, guests, last });
+  const lines = [
+    account('2027-01-02T04:17:00', { list: [{ knitted: at('2026-12-31T10:00:00') }, { knitted: at('2026-12-31T11:00:00') }] }), account('2027-01-02T02:21:00'), account('2027-01-02T00:01:00', { joined: at('2027-01-01T09:00:00') }),
+    account('2027-01-01T23:59:00', { recent: { day: '20261231', seconds: 60 } }),
+    device('real', 0, used('20270101', '20261230'), at('2027-01-01T20:00:00')), // signed in; GA has nothing of today yet
+    device('real', 1, used('20270101'), at('2027-01-01T20:00:00')), device('dev', 1, used('20270101', '20270102'), now),
+  ];
+  const days = dau(lines, now), of = (full) => days.find((d) => d.full === full).value;
+  assert.equal(days.length, 28);
+  assert.deepEqual(days.at(-1), { label: '1.2', full: '2027-01-02', value: 3 }, 'three accounts, although GA knows of nobody');
+  assert.equal(days.at(-1).value, crowd(todays(lines, now)).all, 'what the dashboard says');
+  assert.equal(of('2027-01-01'), 3, 'two accounts that are known of it, more than the one device, and a guest');
+  assert.equal(of('2026-12-31'), 2, 'a row and a time of use, each account once');
+  assert.equal(of('2026-12-30'), 1, 'only GA knows');
+  assert.equal(of('2026-12-29'), 0);
 });

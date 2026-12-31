@@ -73,6 +73,9 @@ export function fromKst(s) {
 /** The last [n] days, oldest first, today included. */
 export const lastDays = (n, now = Date.now()) => Array.from({ length: n }, (_, i) => kstDay(now - (n - 1 - i) * DAY));
 
+/** A day (yyyymmdd) of the chart of the days (charts.js lineChart). */
+export const dayPoint = (s, value) => ({ label: `${+s.slice(4, 6)}.${+s.slice(6, 8)}`, full: `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`, value });
+
 /** 12월 27일 0시, for GA's yyyymmddhh */
 export const hourText = (s) => `${+s.slice(4, 6)}월 ${+s.slice(6, 8)}일 ${+s.slice(8, 10)}시`;
 
@@ -270,7 +273,7 @@ export function summarize(devices, now = Date.now()) {
       today: on(days[27]), yesterday: on(days[26]), d7: sum((g) => g.week), d28: sum((g) => g.n), fresh: sum((g) => g.fresh), again: sum((g) => g.again),
       back: sum(cameBack), sessions: sum((g) => g.sessions), seconds: sum((g) => g.seconds), visits: sum(visits),
     },
-    daily: days.map((s) => ({ label: `${+s.slice(4, 6)}.${+s.slice(6, 8)}`, full: `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`, value: on(s) })),
+    daily: days.map((s) => dayPoint(s, on(s))),
     platform: ['iOS', 'Android', 'web'].map((name) => ({ name, users: sum((g) => (g.platform === name ? g.n : 0)) })).filter((p) => p.users),
     screens: tally('screens', ['views', 'users', 'seconds']),
     events: tally('events', ['count', 'users']),

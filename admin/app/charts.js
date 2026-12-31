@@ -11,9 +11,12 @@ function ticksTo(v) {
   return Array.from({ length: Math.ceil(v / step) + 1 }, (_, i) => i * step);
 }
 
-/** The figures over the chart of the days, of the same days (summarize's daily, the last one is today). */
-export const dayFigures = (daily) => html`<dl class="figures"><div><dt>오늘 <span class="muted">집계 중</span></dt><dd>${num(daily.at(-1).value)}<small>대</small></dd></div><div><dt>어제</dt><dd>${num(daily.at(-2).value)}<small>대</small></dd></div>
-  <div><dt><span class="until">어제까지 </span>7일 하루 평균</dt><dd>${(daily.slice(-8, -1).reduce((s, x) => s + x.value, 0) / 7).toFixed(1)}<small>대</small></dd></div></dl>`;
+/** The figures over the chart of the days, of the same days: the last one is today. */
+export function dayFigures(daily, { unit = '대', today = '집계 중' } = {}) {
+  const one = (label, value) => html`<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`;
+  return html`<dl class="figures">${one(html`오늘 <span class="muted">${today}</span>`, num(daily.at(-1).value))}${one('어제', num(daily.at(-2).value))}
+    ${one(html`<span class="until">어제까지 </span>7일 하루 평균`, (daily.slice(-8, -1).reduce((s, x) => s + x.value, 0) / 7).toFixed(1))}</dl>`;
+}
 
 // data: [{label, value}] — redrawn at the container's real width so text stays readable on phones
 export function lineChart(el, data, { unit = '대', label = '날짜별 활성 기기', low = false } = {}) {
