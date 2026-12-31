@@ -264,7 +264,7 @@ const seen = Object.fromEntries([
   ['pV3qSampleAccountA', 'US', 'Portland', 6, 4, [['android', 'Google Pixel 9', '17', '1.4.4', 'en-US', 71, 3]]],
   ['pV3qSampleAccountC', 'KR', 'Seongnam-si', 40, 10, [['ios', 'Simulator iPhone19,2', '27.2', '1.4.4', 'ko-KR', 180, 0.05], ['web', 'Chrome (Mac)', '', '1.4.4', 'ko-KR', 66, 0.4], ['ios', 'iPhone15,4', '27.1', '1.4.4', 'ko-KR', 240, 0.9]]],
 ].map(([uid, country, city, opens, days, list]) => {
-  const devices = list.map(([platform, model, os, app, lang, minutes, ago]) => ({ platform, model, os, app, lang, last: t(ago), ...(minutes === null ? {} : { seconds: minutes * 60 }) })), told = devices.filter((d) => d.seconds);
-  return [uid, { first: t(list[0][6] + days - 1), opens, days, place: { country, city }, ...(told.length ? { seconds: told.reduce((s, d) => s + d.seconds, 0) } : {}), devices }];
+  const devices = list.map(([platform, model, os, app, lang, minutes, ago]) => ({ platform, model, os, app, lang, last: t(ago), ...(minutes === null ? {} : { seconds: minutes * 60 }) })), told = devices.filter((d) => d.seconds), total = told.reduce((s, d) => s + d.seconds, 0);
+  return [uid, { first: t(list[0][6] + days - 1), opens, days, place: { country, city }, ...(told.length ? { seconds: total, recent: { day: kstDay(told[0].last).replaceAll('-', ''), seconds: Math.round((total / days) * 0.8) } } : {}), devices }];
 }));
 export const PREVIEW_SEEN = { ...PREVIEW_SEED, seenStarts: undefined, seenFrom: t(10), people: people.map((p) => ({ ...p, ...seen[p.uid] })) };

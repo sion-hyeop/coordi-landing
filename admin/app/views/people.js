@@ -103,7 +103,7 @@ export function connectHistory(people, ga, serverStarts = null) {
   const usageOf = (device) => {
     const cutoff = serverStarts ? kstDay(serverStarts) : null;
     const days = Object.entries(device.days || {}).filter(([day]) => !cutoff || day < cutoff);
-    return { preStartSeconds: days.reduce((sum, [, day]) => sum + (day.seconds || 0), 0), preStartDays: days.length };
+    return { preStartSeconds: days.reduce((sum, [, day]) => sum + (day.seconds || 0), 0), preStartDays: days.length, preStartRecent: lastDay(Object.fromEntries(days)), recent: lastDay(device.days) };
   };
   const linked = new Map(pairs.filter((pair) => uses.get(pair.device.key) === 1)
     .map(({ uid, method, device }) => [uid, { method, device, seconds: device.seconds, days: Object.keys(device.days).length, ...usageOf(device), confidence: 'matched' }]));
@@ -128,6 +128,16 @@ export function connectHistory(people, ga, serverStarts = null) {
   }
   return linked;
 }
+/** The last day with a time of use, and how long it was: {day: '20270101', seconds}, null without one. [days]: GA's, by yyyymmdd. */
+export function lastDay(days = {}) {
+  const day = Object.keys(days).filter((d) => days[d].seconds >= 1).sort().pop();
+  return day ? { day, seconds: days[day].seconds } : null;
+}
+/** The same of an account, always of what its whole time (seconds) is made of: from the server's record or, as long as that has no
+ *  time, from the device of GA's. A server that does not tell the day yet leaves it out. */
+export const recentOf = (p, history) => p.recent || (p.seconds ? null : p.seconds != null ? history?.preStartRecent : history?.recent) || null;
+/** 오늘 +12분, under a whole time: what that day has added to it. more: at least so much. */
+const added = (r) => (r ? html`<span class="added">${hourAgo(r.day)} +${duration(r.seconds)}${r.more ? ' 이상' : ''}</span>` : '');
 /** How many users are in the lines: who signs in counts by the account, who doesn't by the device. */
 export function crowd(lines) {
   const [all, account, guest] = ['all', 'account', 'guest'].map((who) => lines.reduce((s, x) => s + WHO[who][1](x), 0));
@@ -137,7 +147,9 @@ export function crowd(lines) {
  *  whose names GA does not know. A line of devices of both kinds is one of signed-in users, as in the list. */
 export function timeSpent(lines) {
   const of = (which) => lines.filter((x) => real(x) && which(x)).reduce((s, x) => s + x.seconds, 0);
-  return { all: of(() => true), signed: of(signed), guest: of((x) => !signed(x)) };
+  const days = {};
+  for (const x of lines.filter(real)) for (const [day, { seconds }] of Object.entries(x.g.days)) days[day] = { seconds: (days[day]?.seconds || 0) + seconds };
+  return { all: of(() => true), signed: of(signed), guest: of((x) => !signed(x)), recent: lastDay(days) };
 }
 const hours = (s) => num(Math.round(s / 3600));
 /** The lines used in the last [days] days. */
@@ -169,7 +181,7 @@ export function render(el, params, ctx) {
   return { update: show, cleanup: () => { turn = -1; stop(); } };
 }
 
-const kpi = (label, value, unit, hint) => html`<div class="kpi"><span class="label">${label}</span><span class="value">${value}<small>${unit}</small></span><span class="hint">${hint}</span></div>`;
+const kpi = (label, value, unit, hint, more = '') => html`<div class="kpi"><span class="label">${label}</span><span class="value">${value}<small>${unit}</small></span>${more}<span class="hint">${hint}</span></div>`;
 const select = (name, label, now, options) => html`<label class="field"><span class="field-label">${label}</span><select class="select" name="${name}">
   ${options.map(([v, l]) => html`<option value="${v}" ${v === now ? raw('selected') : ''}>${l}</option>`)}</select></label>`;
 const muted = (text) => html`<span class="muted">${text}</span>`;
@@ -201,13 +213,13 @@ export function lineOf(p, names, history = null) {
   const days = p.days != null && history ? p.days + history.preStartDays : history?.days ?? p.days ?? null;
   return {
     p, used, title: p.title, device: deviceOf(p, used), uid: p.uid, joined: p.joined || null, first: p.joined || null, last: p.last || null, patterns: p.patterns, finished: p.finished, done: p.done, knitted: p.knitted || null,
-    tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: p.place ? placeName(p.place) : null, seconds, historical: !!history, historyConfidence: history?.confidence, historyCombined: p.seconds != null && !!history, days, daily: days ? seconds / days : null, sessions: p.opens ?? null,
+    tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: p.place ? placeName(p.place) : null, seconds, recent: recentOf(p, history), historical: !!history, historyConfidence: history?.confidence, historyCombined: p.seconds != null && !!history, days, daily: days ? seconds / days : null, sessions: p.opens ?? null,
     system: told(used, (g) => g && systemOf(g)), app: told(devices, (d) => d.app), on: used[devices.findIndex((d) => d.app)]?.platform || null, language: told(devices, (d) => d.lang && languageName(d.lang)),
   };
 }
 export const lineFor = (g) => ({
   g, guests: unsigned(g), title: userOf(g), device: deviceLine(g), uid: null, place: g.places.some((x) => x.country || x.city) ? placeName(g.places[0]) : null, first: fromKst(g.born || g.firstDay) || null, last: fromKst(g.hour) || null,
-  seconds: g.seconds, daily: g.seconds / Math.max(1, Object.keys(g.days).length), sessions: g.sessions, patterns: g.events.pattern_add?.count || 0, finished: g.events.pattern_complete?.count || 0, done: g.events.row_done?.count || 0,
+  seconds: g.seconds, recent: lastDay(g.days), daily: g.seconds / Math.max(1, Object.keys(g.days).length), sessions: g.sessions, patterns: g.events.pattern_add?.count || 0, finished: g.events.pattern_complete?.count || 0, done: g.events.row_done?.count || 0,
   system: systemOf(g), app: g.app || null, on: g.platform, language: languageNames(g).join(', ') || null, joined: null, knitted: null, tier: null, bytes: null, email: null,
 });
 const hrefOf = (x) => (x.p ? `#/people/a/${encodeURIComponent(x.p.uid)}` : `#/people/d/${encodeURIComponent(x.g.key)}`);
@@ -230,7 +242,7 @@ const clock = (t) => dateTime(t).slice(11);
 export const COLUMNS = [
   { k: 'last', label: '최근 접속', p: ({ last }) => html`${since(last) || date(last)}${sub(since(last) && dateTime(last))}`,
     g: ({ g, last }) => html`${(g.hour.length > 8 && since(last)) || gaDay(g.hour)}${sub(g.hour.length > 8 && `${gaDay(g.hour)} ${g.hour.slice(8, 10)}시대`)}` },
-  { k: 'seconds', label: '누적 사용 시간', recorded: true, r: true, p: ({ seconds, historical, historyConfidence, historyCombined }) => (seconds === null ? NONE : html`${duration(seconds)}${historical ? sub(historyCombined ? '과거 GA + 서버' : historyConfidence === 'estimated' ? 'GA 추정 연결' : '로그인 기기 연결') : ''}`), g: ({ seconds }) => duration(seconds), all: true, sum: duration },
+  { k: 'seconds', label: '누적 사용 시간', recorded: true, r: true, p: ({ seconds, recent, historical, historyConfidence, historyCombined }) => (seconds === null ? NONE : html`${duration(seconds)}${added(recent)}${historical ? sub(historyCombined ? '과거 GA + 서버' : historyConfidence === 'estimated' ? 'GA 추정 연결' : '로그인 기기 연결') : ''}`), g: ({ seconds, recent }) => html`${duration(seconds)}${added(recent)}`, all: true, sum: duration },
   { k: 'daily', label: '하루 평균', recorded: true, r: true, p: ({ daily }) => (daily === null ? NONE : duration(daily)), g: ({ daily }) => duration(daily) },
   { k: 'sessions', label: '접속 횟수', recorded: true, r: true, p: ({ p, sessions }) => (sessions === null ? NONE : html`${num(sessions)}회${sub(`${num(p.days)}일 동안`)}`), g: ({ g }) => html`${num(g.sessions)}회${sub(`${num(Object.keys(g.days).length)}일 동안`)}`, all: true, sum: (n) => `${num(n)}회` },
   { k: 'logins', label: '로그인', still: true, p: ({ p }) => (p.logins.length ? logins(p.logins) : NONE),
@@ -303,7 +315,7 @@ async function list(page) {
     ${d.partial ? html`<div class="notice notice-warn"><strong>${icon('info')} 일부만 불러왔어요</strong><p>한 번에 읽을 수 있는 양을 넘어서 빠진 사용자나 도안이 있어요.</p></div>` : ''}
     <div class="kpis kpis-3">
       ${kpi('사용자', people(users), '명', crowd(users).text)}
-      ${kpi('누적 사용 시간', failed.devices ? '—' : hours(spent.all), failed.devices ? '' : '시간', failed.devices ? '' : `로그인 ${hours(spent.signed)}시간 · 비로그인 ${hours(spent.guest)}시간`)}
+      ${kpi('누적 사용 시간', failed.devices ? '—' : hours(spent.all), failed.devices ? '' : '시간', failed.devices ? '' : `로그인 ${hours(spent.signed)}시간 · 비로그인 ${hours(spent.guest)}시간`, failed.devices ? '' : added(spent.recent))}
       ${kpi('최근 7일 접속', people(lately(users, 7, now)), '명', `28일 안에는 ${people(lately(users, 28, now))}명`)}
       ${kpi('최근 7일 가입', joined(7), '명', `28일 안에는 ${joined(28)}명`)}
       ${kpi('도안을 넣은 사용자', people(users.filter((x) => x.patterns)), '명', `완성한 도안 ${num(sum(users, 'finished'))}개`)}
@@ -333,7 +345,7 @@ async function list(page) {
       <p>이름 앞의 <b>신규</b>는 가입한 지 7일이 안 된 계정이에요. 비로그인이면 처음 쓴 지 7일이 안 된 기기예요(재설치는 빼고).</p>
       <p>이름 아래의 <b>기기</b>는 계정이면 ${from ? '마지막으로 쓴 기기예요. 기종을 모르면 ' : ''}로그인 방법으로 아는 만큼만 나와요. Apple 로그인은 iPhone과 iPad에만 있고, 카카오 로그인은 2026년 12월 23일부터 Android에도 있어요. 제목 칸을 누를 때마다 내림차순, 오름차순, 선택 해제로 바뀌고, 해제하면 최근 접속순이에요. 다른 메뉴에 갔다 오면 늘 최근 접속순으로 돌아와요.</p>
       <p><b>비로그인</b>은 계정에 연결된 GA 기기 줄을 뺀 나머지 기기예요. 마지막 Firebase 로그인 시각·방식과 GA 로그인 이벤트 시각·방식이 1분 안에 맞고, 최초 실행일·플랫폼·기종 기준 GA 설치 수가 1대인 경우만 연결해요. 여러 후보가 있거나 GA가 여러 설치를 묶은 경우는 연결하지 않아요. 앱을 지웠다 다시 깔거나 웹 방문 기록을 지우면 새 기기로 잡혀요.</p>
-      <p><b>도안</b>과 <b>뜬 단</b>은 계정이면 서버에 동기화된 도안과 완료한 단, 기기면 도안을 추가하고 단을 완료한 횟수예요(여러 단을 한꺼번에 완료하면 한 번). <b>누적 사용 시간</b>은 앱이 화면 맨 앞에 떠 있던 시간을 지금까지 모두 더한 것이고, <b>하루 평균</b>은 그것을 쓴 날 수로 나눈 거예요.${from ? html` 계정의 사용 시간은 다음에 앱을 열 때 더해져서, 마지막으로 쓴 시간은 아직 빠져 있어요. 계정의 <b>접속 횟수</b>는 앱을 열거나 앱으로 돌아온 횟수예요. 앞서 열었거나 돌아온 지 30분이 안 됐으면 같은 접속으로 세요.` : ''}</p>
+      <p><b>도안</b>과 <b>뜬 단</b>은 계정이면 서버에 동기화된 도안과 완료한 단, 기기면 도안을 추가하고 단을 완료한 횟수예요(여러 단을 한꺼번에 완료하면 한 번). <b>누적 사용 시간</b>은 앱이 화면 맨 앞에 떠 있던 시간을 지금까지 모두 더한 것이고, 그 아래 <b class="added">파란 글씨</b>는 마지막으로 시간이 기록된 날 하루에 늘어난 시간이에요. <b>하루 평균</b>은 누적 시간을 쓴 날 수로 나눈 거예요.${from ? html` 계정의 사용 시간은 다음에 앱을 열 때 더해져서, 마지막으로 쓴 시간은 아직 빠져 있어요. 계정의 <b>접속 횟수</b>는 앱을 열거나 앱으로 돌아온 횟수예요. 앞서 열었거나 돌아온 지 30분이 안 됐으면 같은 접속으로 세요.` : ''}</p>
       <p><b>최근 접속</b>은 계정이면 ${from ? '앱을 열었거나(접속 기록이 꺼진 사람은 빼고) ' : ''}로그인 정보를 새로 고쳤거나 도안을 동기화한 때(앱을 켜 두면 한 시간쯤 늦을 수 있어요), 기기면 마지막으로 쓴 시간대예요. <b>이름</b>은 로그인한 계정에 적힌 그대로이고, 카카오는 실명 대신 카카오 닉네임이 나와요. 이메일은 서버에서 가려서 보내요. 전체 주소는 Firebase 콘솔의 Authentication에서 UID로 찾을 수 있어요.</p>
       ${ga.cut ? html`<p>GA가 기록 일부를 생략했어요. 기기의 숫자가 실제보다 조금 적을 수 있어요.</p>` : ''}
     </div></div>`.s;
@@ -467,7 +479,7 @@ export function useOf(p, from, names, history = null) {
   const none = muted('—'), devices = p.devices || [];
   const seconds = p.seconds != null && history ? p.seconds + history.preStartSeconds : history?.seconds ?? p.seconds ?? null;
   const days = p.days != null && history ? p.days + history.preStartDays : history?.days ?? p.days ?? null;
-  return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${p.place ? placeName(p.place) : '알 수 없음'}</dd></div><div><dt>누적 사용 시간</dt><dd>${seconds == null ? '측정 전' : duration(seconds)}${history ? sub(p.seconds != null ? '과거 GA + 서버' : history.confidence === 'estimated' ? 'GA 추정 기기' : 'GA 로그인 기기') : ''}</dd></div>
+  return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${p.place ? placeName(p.place) : '알 수 없음'}</dd></div><div><dt>누적 사용 시간</dt><dd>${seconds == null ? '측정 전' : html`${duration(seconds)}${added(recentOf(p, history))}`}${history ? sub(p.seconds != null ? '과거 GA + 서버' : history.confidence === 'estimated' ? 'GA 추정 기기' : 'GA 로그인 기기') : ''}</dd></div>
       <div><dt>접속 횟수</dt><dd>${num(p.opens)}회</dd></div><div><dt>쓴 날</dt><dd>${num(days)}일 <span class="muted small" style="font-weight:400">${date(p.first)}부터</span></dd></div></dl>
     ${history ? html`<div class="notice notice-gray"><p>${p.seconds != null ? '계정별 서버 기록이 시작된 뒤의 시간은 서버 측정값을 쓰고, 시작 전 시간은 연결된 GA 기기의 날짜별 기록에서 더해요.' : history.confidence === 'estimated' ? '마지막 활동 시각과 GA 기기의 마지막 활동 시간대가 한 시간 안에 있고, 로그인 제공자가 맞는 단일 기기 후보가 하나라 추정 연결했어요. 정확한 로그인 이벤트 연결보다 신뢰도가 낮으니 참고값으로 봐 주세요.' : 'Firebase 마지막 로그인 시각·방식과 GA 로그인 이벤트 시각·방식을 대조해 연결했어요. 최초 실행일·플랫폼·기종 기준으로 GA에 단일 기기 기록만 있는 경우에만 연결합니다.'} 과거 GA 구간은 추정치예요.</p></div>` : seconds == null ? html`<div class="notice notice-gray"><p>로그인 시각과 GA 기기 기록이 맞는 경우 다음 대조 때 연결돼요.</p></div>` : ''}
     <div class="tbl-frame"><div class="tbl-wrap"><table class="tbl"><caption class="sr-only">쓴 기기와 마지막으로 쓴 때</caption>

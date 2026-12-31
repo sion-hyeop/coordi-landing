@@ -1,15 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellOf, COLUMNS, columnsFor, crowd, emptyCells, isNew, lately, lineFor, lineOf, readUsers, sortLines, summed, timeSpent, useOf, WHO } from '../app/views/people.js';
+import { cellOf, COLUMNS, columnsFor, connectHistory, crowd, emptyCells, isNew, lastDay, lately, lineFor, lineOf, readUsers, recentOf, sortLines, summed, timeSpent, useOf, WHO } from '../app/views/people.js';
 import { duration, nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
-import { soldAs } from '../app/devices.js';
+import { fromKst, kstDay, soldAs } from '../app/devices.js';
 import { PREVIEW_SEED, PREVIEW_SEEN } from '../app/preview-data.js';
 
 const ga = (await sampleGa('all')).devices, named = (p) => lineOf({ ...p, title: p.name || p.nickname, last: p.seen }, soldAs(ga));
 const accounts = PREVIEW_SEED.people.map(named);
 const devices = ga.filter((g) => g.n).map(lineFor);
 const cell = (x, k) => { const c = COLUMNS.find((x) => x.k === k); return String((x.p ? c.p : c.g)?.(x) ?? '—').replace(/<[^>]+>/g, ' ').trim(); };
+/** Without the blue line under a whole time. */
+const whole = (x) => cell({ ...x, recent: null }, 'seconds');
 
 test('a line has a field for every column that can be sorted, and a cell or a dash', () => {
   for (const x of [...accounts, ...devices]) {
@@ -110,7 +112,7 @@ const seen = PREVIEW_SEEN.people.map(named), who = (uid) => seen.find((x) => x.u
 
 test('an account has its town, time, opens and versions, and its device under the name', () => {
   const x = who('u1');
-  assert.deepEqual(HELD.map((k) => cell(x, k).replace(/\s+/g, ' ')), ['서울', '7시간 30분', '50분', '31회 9일 동안', 'iOS 27.2', '1.4.4', '한국어']);
+  assert.deepEqual(HELD.map((k) => cell(k === 'seconds' ? { ...x, recent: null } : x, k).replace(/\s+/g, ' ')), ['서울', '7시간 30분', '50분', '31회 9일 동안', 'iOS 27.2', '1.4.4', '한국어']);
   assert.equal(x.device, 'iPhone 17 Pro · iOS 27.2 외 1대');
   assert.equal(who('u3').device, 'Galaxy S24 · Android 16');
   assert.equal(who('u6').device, 'Whale (Windows) · 웹');
@@ -189,10 +191,38 @@ test('the time of an account is not added up with that of its devices', () => {
 test('the whole time stands right beside the latest use, and what it comes to a day has its own column', () => {
   assert.deepEqual(COLUMNS.slice(0, 3).map((c) => c.label), ['최근 접속', '누적 사용 시간', '하루 평균']);
   const g = devices.find((x) => Object.keys(x.g.days).length > 1), days = Object.keys(g.g.days).length;
-  assert.equal(cell(g, 'seconds'), duration(g.seconds));
+  assert.equal(whole(g), duration(g.seconds));
   assert.equal(cell(g, 'daily'), duration(g.seconds / days));
   const p = named({ ...PREVIEW_SEEN.people[0], seconds: 7200, days: 4 });
-  assert.deepEqual([cell(p, 'seconds'), cell(p, 'daily')], [duration(7200), duration(1800)]);
+  assert.deepEqual([whole(p), cell(p, 'daily')], [duration(7200), duration(1800)]);
+});
+
+test('under the whole time stands what the last day of use has added, in blue', () => {
+  const now = Date.now(), day = (n) => kstDay(now - n * 86400_000), time = (x) => String((x.p ? COLUMNS[1].p : COLUMNS[1].g)(x));
+  const phone = (days) => lineFor({ ...devices[0].g, seconds: 9000, days });
+  assert.match(time(phone({ [day(3)]: { seconds: 500 }, [day(0)]: { seconds: 720 }, [day(1)]: { seconds: 60 } })), /^2시간 30분<span class="added">오늘 \+12분<\/span>$/);
+  assert.match(time(phone({ [day(1)]: { seconds: 60 }, [day(0)]: { seconds: 0 } })), />어제 \+1분</, 'a day without any time adds nothing');
+  assert.match(time(phone({ 20261207: { seconds: 45 } })), />12월 7일 \+45초</);
+  assert.equal(time(phone({ [day(0)]: { seconds: 0 } })), '2시간 30분');
+  const p = { ...PREVIEW_SEEN.people[0], seconds: 7200, recent: { day: day(0), seconds: 3600 } };
+  assert.match(time(named(p)), /^2시간<span class="added">오늘 \+1시간<\/span>$/);
+  assert.match(time(named({ ...p, recent: { ...p.recent, more: true } })), />오늘 \+1시간 이상</);
+  assert.equal(time(named({ ...p, recent: undefined })), '2시간', 'a server that does not tell the day yet');
+  assert.match(text(useOf({ ...p, title: 'x' }, now, new Map())), /누적 사용 시간2시간오늘 \+1시간/, 'and on the page of the account');
+  for (const line of [...seen, ...devices]) assert.ok(!line.recent || (line.recent.seconds > 0 && line.recent.seconds <= line.seconds + 1), `${line.title}: a part of the whole`);
+});
+
+test('the last day is one of what the whole time is made of: of the server, or of the device of GA before that', () => {
+  const start = fromKst('20270110'), g = { ...devices[0].g, key: 'k', fam: 'app', n: 1, logins: ['google'], firstDay: '20270101', platform: 'iOS', model: 'iPhone18,1', seconds: 700,
+    days: { 20270105: { seconds: 300 }, 20270108: { seconds: 100 }, 20270112: { seconds: 300 } } };
+  const linked = (p, starts) => connectHistory([{ uid: 'a', logins: ['google'], signedIn: fromKst('202701121030'), ...p }], { devices: [g], loginRows: [{ d: ['20270101', 'iOS', 'iPhone18,1', '202701121030', 'google'], m: [1] }] }, starts).get('a');
+  const h = linked({}, start), recent = { day: '20270111', seconds: 50 };
+  assert.equal(h.confidence, 'matched');
+  assert.deepEqual(recentOf({}, h), { day: '20270112', seconds: 300 }, 'nothing of the server: all of GA');
+  assert.deepEqual(recentOf({ seconds: 0 }, h), { day: '20270108', seconds: 100 }, 'no time there yet: GA up to the start');
+  assert.deepEqual(recentOf({ seconds: 50, recent }, h), recent);
+  assert.equal(recentOf({ seconds: 50 }, h), null, 'its day is not known');
+  assert.deepEqual([recentOf({}, null), recentOf({ seconds: 0 }, null), lastDay(), lastDay({})], [null, null, null, null]);
 });
 
 test('until the server records the accounts, the time of somebody with a name says from when on', () => {
@@ -200,7 +230,7 @@ test('until the server records the accounts, the time of somebody with a name sa
   assert.equal(text('seconds', accounts[0], at), '측정 전1월 28일부터');
   assert.equal(text('seconds', accounts[0], 0), '—');
   assert.equal(text('daily', accounts[0], at), '—');
-  assert.equal(text('seconds', devices[0], at), duration(devices[0].seconds));
+  assert.equal(text('seconds', { ...devices[0], recent: null }, at), duration(devices[0].seconds));
 });
 
 test('who came in the last seven days is new: accounts, and devices of nobody with an account', () => {
@@ -219,6 +249,8 @@ test('the time of all real devices is told at the top, of signed-in users and of
   assert.equal(t.signed, sum(devices.filter(WHO.signed[1])), 'the same as the sum of 로그인한 기기 in the list');
   assert.equal(t.signed + t.guest, t.all);
   assert.ok(t.signed > 0 && t.guest > 0);
+  assert.equal(t.recent.day, Object.keys(Object.assign({}, ...devices.filter(WHO.devices[1]).map((x) => x.g.days))).sort().pop());
+  assert.equal(Math.round(t.recent.seconds), Math.round(devices.filter(WHO.devices[1]).reduce((s, x) => s + (x.g.days[t.recent.day]?.seconds || 0), 0)), 'and what the last day has added, by the same devices');
 });
 
 test('until accounts have a time, what is known by name of their knitting stands beside the latest use', () => {
