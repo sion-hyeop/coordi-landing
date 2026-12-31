@@ -291,4 +291,10 @@ test('the DAU: today as our server knows it at once, the days before by the acco
   assert.equal(of('2026-12-31'), 2, 'a row and a time of use, each account once');
   assert.equal(of('2026-12-30'), 1, 'only GA knows');
   assert.equal(of('2026-12-29'), 0);
+  // what the server has written down of a day takes the place of the estimate, and the guest of GA's is added to it
+  const counted = { 20270101: { n: 5, all: 7 }, 20261231: { n: 1, all: 1 }, 20270102: { n: 1, all: 1 } }, on = (full, everyone) => dau(lines, now, counted, everyone).find((d) => d.full === full).value;
+  assert.deepEqual([on('2027-01-01'), on('2027-01-01', true)], [6, 8]);
+  assert.equal(on('2026-12-31'), 2, 'never fewer than are known of it');
+  assert.equal(on('2027-01-02'), 3, 'today goes on counting');
+  assert.equal(on('2026-12-30'), 1, 'a day without a number is estimated');
 });

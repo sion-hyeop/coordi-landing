@@ -267,4 +267,4 @@ const seen = Object.fromEntries([
   const devices = list.map(([platform, model, os, app, lang, minutes, ago]) => ({ platform, model, os, app, lang, last: t(ago), ...(minutes === null ? {} : { seconds: minutes * 60 }) })), told = devices.filter((d) => d.seconds), total = told.reduce((s, d) => s + d.seconds, 0);
   return [uid, { first: t(list[0][6] + days - 1), opens, days, place: { country, city }, ...(told.length ? { seconds: total, recent: { day: kstDay(told[0].last).replaceAll('-', ''), seconds: Math.round((total / days) * 0.8) } } : {}), devices }];
 }));
-export const PREVIEW_SEEN = { ...PREVIEW_SEED, seenStarts: undefined, seenFrom: t(10), people: people.map((p) => ({ ...p, ...seen[p.uid] })) };
+export const PREVIEW_SEEN = { ...PREVIEW_SEED, seenStarts: undefined, seenFrom: t(10), dau: Object.fromEntries([5, 6, 4].map((n, i) => [kstDay(t(i + 1)).replaceAll('-', ''), { n, all: n + 1 }])), people: people.map((p) => ({ ...p, ...seen[p.uid] })) };

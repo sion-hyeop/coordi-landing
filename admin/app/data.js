@@ -305,7 +305,7 @@ export function memoryApi(seed, play) {
       purchases: db.purchases.filter((x) => x.postId === postId).sort(byTimeDesc('at')),
     }),
     listAll: () => later(structuredClone({ profiles: db.profiles, likes: db.likes, views: db.views, purchases: db.purchases, posts: db.posts })),
-    listPeople: async () => { const people = structuredClone(db.people); await withTestAccounts(people, db.testAccounts || []); return later({ ok: true, at: now(), accounts: 'ok', partial: false, seenFrom: db.seenFrom, seenStarts: db.seenStarts, people }); },
+    listPeople: async () => { const people = structuredClone(db.people); await withTestAccounts(people, db.testAccounts || []); return later({ ok: true, at: now(), accounts: 'ok', partial: false, dau: db.dau, seenFrom: db.seenFrom, seenStarts: db.seenStarts, people }); },
     listPayments: async () => { const d = structuredClone(play.payments(db)); await withTestAccounts(d.people, db.testAccounts || []); return later(d); },
     getTestAccounts: () => later([...(db.testAccounts || [])]),
     markTestAccount: async (uid, on) => { const mark = await markOf(uid); db.testAccounts = [...(db.testAccounts || []).filter((m) => m !== mark), ...(on ? [mark] : [])]; return later(); },
