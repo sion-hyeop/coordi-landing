@@ -4,7 +4,7 @@
 // they stop and why, screens, events and viewer tools. What is only looked up is last: which devices are real, and the
 // versions of the app. JUMPS leads to each part.
 // Falls back to labelled sample data.
-import { html, num, pct, date, duration, badge, loading, icon, toast, $ } from '../ui.js';
+import { html, num, pct, date, duration, badge, loading, icon, fold, toast, $ } from '../ui.js';
 import { lineChart, barList, splitBar, funnel } from '../charts.js';
 import { GA_SINCE, loadGa, sampleGa, explain, insights, funnelSteps, countOf, toolsOf, sourcesOf, reasonsOf, KNIT_FUNNEL, PLAN_FUNNEL, MARKET_FUNNEL, SCREEN_LABEL,
   EVENT_LABEL, METHOD_LABEL, PLATFORM_LABEL, SOURCE_LABEL, CUSTOM_DIMENSIONS, word } from '../ga.js';
@@ -12,7 +12,7 @@ import { CLASSES, byClass, hourText, kstDay, lastDays, summarize } from '../devi
 import { GA_PROPERTY, FIREBASE_URL, GA_URL } from '../config.js';
 import { clearGaToken } from '../fb.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, dailyVersions, older, standing, standings, versionsOf, wanted } from '../appver.js';
-import { crowd, lately, marked, readUsers } from './people.js';
+import { crowd, lately, marked, readUsers, todays } from './people.js';
 
 const VIEWER_MODES = ['viewer', 'viewer_count', 'viewer_ink', 'viewer_pages', 'viewer_rescan', 'pattern_menu', 'knit_notes', 'ink_color', 'color_picker'];
 const PLATFORM_COLOR = { android: 'var(--series-a)', ios: 'var(--series-b)', web: 'var(--g40)' };
@@ -60,13 +60,13 @@ export function render(el, _params, ctx) {
   /** How many use the app. GA alone would say too few: it knows no accounts, and nobody with an old version. */
   function usersBox() {
     if (!state.users) return loading('사용자를 세는 중이에요');
-    const { lines, failed, ga } = state.users, today = kstDay(Date.now());
+    const { lines, failed, ga } = state.users;
     if (failed.accounts && failed.devices) return html`<div class="notice notice-warn"><p>계정 목록과 GA를 모두 읽지 못해서 사용자를 세지 못했어요.</p></div>`;
     const card = (label, rows) => { const n = crowd(rows); return kpi(label, num(n.all), '명', n.text); };
     return html`${failed.accounts || failed.devices ? html`<div class="notice notice-warn" style="margin-bottom:16px"><p>${failed.accounts ? '계정 목록을 읽지 못해서 로그인하지 않은 기기만 셌어요.' : 'GA를 읽지 못해서 로그인한 계정만 셌어요.'}</p></div>` : ''}
       <div class="kpis">${card('전체 사용자', lines)}${card('28일 활성 사용자', lately(lines, 28))}${card('7일 활성 사용자', lately(lines, 7))}
-        ${card('오늘 활성 사용자', lines.filter((x) => x.last && kstDay(x.last) === today))}</div>
-      <p class="small muted" style="margin-top:10px">${ga.sample ? html`${badge('예시 데이터', 'sample')} ` : ''}로그인한 사람은 계정마다 한 명, 로그인하지 않은 사람은 기기마다 한 명이에요. 스토어의 설치 수에는 앱을 받기만 한 사람도 들어가서 이보다 많아요.</p>`;
+        ${card('오늘 활성 사용자', todays(lines))}</div>
+      ${fold(html`사용자를 세는 방법${ga.sample ? html` ${badge('예시 데이터', 'sample')}` : ''}`, html`<p>로그인한 사람은 계정마다 한 명, 로그인하지 않은 사람은 기기마다 한 명이에요. 스토어의 설치 수에는 앱을 받기만 한 사람도 들어가서 이보다 많아요.</p>`)}`;
   }
 
   /** On which version the apps are opened, day by day, and with which version each phone was seen last. The days come
@@ -110,22 +110,21 @@ export function render(el, _params, ctx) {
           <tfoot><tr><td class="l">합계</td><td class="r nowrap">${num(sum.all)}대</td><td class="r nowrap">${num(week)}대</td>
             <td class="r nowrap">${num(rows.reduce((s, r) => s + r.signed, 0))} · ${num(rows.reduce((s, r) => s + r.guests, 0))}</td><td class="l" colspan="2"></td></tr></tfoot></table></div></div>` : ''}
       </div>
-      <div class="box-foot"><ul class="sg-list">
+      <div class="box-foot">${fold(html`앱 버전 표를 보는 방법${want ? html` · 지금 최소 버전 ${want}` : ''}${state.config?.forceUpdate === false ? html` · <b>업데이트 안내 꺼짐</b>` : ''}`, html`<ul class="sg-list">
         <li><b>날짜별 표</b>는 그날 앱을 연 기기만 세요. 새 버전이 처음 잡힌 날부터 숫자가 그쪽으로 옮겨 가면 자동 업데이트가 되고 있는 거예요. 하루에 두 버전으로 연 기기는 새 버전으로 세요.</li>
         <li><b>업데이트 화면 없음</b>은 '새 버전으로 업데이트하기' 화면이 아직 없는 ${ASKS_FROM} 미만이에요. 서버가 최소 버전을 올려도 그대로 열리고, 스토어 업데이트로만 올라와요. <b>업데이트 안내 중</b>은 앱을 열면 그 화면만 보이는 버전이에요. 인앱 공지는 ${NOTICES_FROM}부터, <b>보기 전용</b>(이용권이 없으면 최근 도안 2개만 고칠 수 있음)은 ${LOCKS_FROM}부터 들어 있어요${state.config?.lockFrom ? '' : '. 보기 전용은 아직 켜지 않았어요'}.</li>
         <li>${want ? html`서버가 지금 요구하는 최소 버전은 <b>${want}</b>이에요. ` : state.config ? '서버에 최소 버전이 아직 없어요. ' : '서버의 최소 버전을 읽지 못했어요. '}스토어에 새 버전이 공개되면 3시간쯤 뒤에 저절로 올라가요.${state.config?.forceUpdate === false ? html` <b>지금은 업데이트 안내가 꺼져 있어요(forceUpdate).</b>` : ''}</li>
         <li>GA는 계정을 몰라서 사람이 아니라 기기로 세고, 반영에 몇 시간에서 하루쯤 걸려요. 운영자와 테스터의 휴대폰도 들어 있어서, 스토어에 없는 버전이 한두 대 보이면 그 기기예요. 웹은 늘 최신이라 뺐어요.</li>
         <li>계정별 버전은 ${d.seenFrom ? html`<a href="#/people">사용자별 현황</a>의 '앱 버전' 칸에 나와요(접속 기록을 끈 사람은 빼고).` : d.seenStarts ? `서버가 접속 기록을 남기기 시작하는 ${date(d.seenStarts)}부터 사용자별 현황의 '앱 버전' 칸에 나와요.` : "서버가 접속 기록을 남기기 시작하면 사용자별 현황의 '앱 버전' 칸에 나와요."}</li>
-      </ul></div></section>`;
+      </ul>`)}</div></section>`;
   }
 
   function statusBox() {
     const ga = state.ga;
     if (!ga.sample) {
       return html`${ga.cut ? html`<div class="notice notice-warn"><p>GA가 기록 일부를 생략했어요. 아래 숫자가 실제보다 조금 적을 수 있어요.</p></div>` : ''}
-        <details class="ga-note"><summary><b>GA 연결됨</b> 최근 28일(오늘 포함)${ga.until ? ` · ${hourText(ga.until)}대 기록까지 들어왔어요` : ''}</summary>
-          <p>GA4 속성 ${GA_PROPERTY} (Android · iOS · 웹). GA는 집계에 몇 시간에서 하루쯤 걸려서 오늘 숫자는 덜 잡혀 있을 수 있어요.</p>
-          <p>스토어 앱은 ${GA_SINCE}부터 GA에 잡혀요. 그보다 앞의 날짜는 실제보다 적게 나오고, 더 오래된 버전을 쓰는 기기는 GA 숫자에 없어요.</p></details>`;
+        ${fold(html`<b>GA 연결됨</b> 최근 28일(오늘 포함)${ga.until ? ` · ${hourText(ga.until)}대 기록까지 들어왔어요` : ''}`, html`<p>GA4 속성 ${GA_PROPERTY} (Android · iOS · 웹). GA는 집계에 몇 시간에서 하루쯤 걸려서 오늘 숫자는 덜 잡혀 있을 수 있어요.</p>
+          <p>스토어 앱은 ${GA_SINCE}부터 GA에 잡혀요. 그보다 앞의 날짜는 실제보다 적게 나오고, 더 오래된 버전을 쓰는 기기는 GA 숫자에 없어요.</p>`)}`;
     }
     if (state.why === 'preview') {
       return html`<div class="notice notice-warn"><strong>${icon('info')} 미리보기: 아래 숫자는 모두 예시 데이터예요</strong>
@@ -155,14 +154,14 @@ export function render(el, _params, ctx) {
             <td class="l">${CLASSES[c.cls].rule}</td><td class="r nowrap">${c.cls === 'real' ? html`<b>${num(c.n)}대</b>` : `${num(c.n)}대`}</td></tr>`)}</tbody>
           <tfoot><tr><td class="l" colspan="2">합계 (GA 화면의 '활성 사용자')</td><td class="r nowrap">${num(sum)}대</td></tr></tfoot></table></div>
         ${sum === total ? '' : html`<p class="small muted" style="margin-top:10px">GA가 따로 센 전체 숫자는 ${num(total)}대예요. 나누면서 ${num(Math.abs(total - sum))}대 차이가 났어요.</p>`}
-        ${again ? html`<p style="margin-top:14px">실사용 기기 ${num(real)}대 가운데 <b>${num(again)}대</b>는 같은 휴대폰에 앱을 지웠다 다시 깔아 한 번 더 잡힌 것으로 보여요. 빼면 ${num(real - again)}대예요. iPhone과 웹은 다시 잡혀도 표시할 수 없어서 실제 기기는 이보다 적을 수 있어요.</p>` : ''}
+        ${again ? fold(html`실사용 기기 ${num(real)}대 가운데 <b>${num(again)}대</b>는 다시 깐 기기로 보여요`, html`<p>같은 휴대폰에 앱을 지웠다 다시 깔아 한 번 더 잡힌 것으로 보여요. 빼면 ${num(real - again)}대예요. iPhone과 웹은 다시 잡혀도 표시할 수 없어서 실제 기기는 이보다 적을 수 있어요.</p>`) : ''}
       </div>
-      <div class="box-foot"><b>GA가 말하는 '사용자'는 사람이 아니라 앱 설치 하나, 브라우저 하나예요. 그래서 여기서는 '기기'로 적어요.</b>
+      <div class="box-foot">${fold("왜 '사용자'가 아니라 '기기'로 세나요?", html`<p><b>GA가 말하는 '사용자'는 사람이 아니라 앱 설치 하나, 브라우저 하나예요. 그래서 여기서는 '기기'로 적어요.</b></p>
         <ul class="sg-list">
           <li>같은 기기로 몇 번을 다시 들어와도, 며칠을 이어서 써도 한 대예요. 접속 횟수(세션)만 늘어요. 로그인하지 않아도 마찬가지예요.</li>
           <li>앱을 지웠다 다시 깔거나, 다른 브라우저·시크릿 창으로 열거나, 방문 기록을 지우면 새 기기로 잡혀요. Safari로는 7일 넘게 안 열어도 그래요.</li>
           <li>한 사람이 휴대폰과 웹을 같이 쓰면 두 대로 세요. 계정 번호는 GA에 보내지 않아서 로그인해도 합쳐지지 않고, 운영자와 테스터의 휴대폰도 실사용 기기에 들어가요.</li>
-        </ul></div></section>`;
+        </ul>`)}</div></section>`;
   }
 
   /** Where the plans are opened from, why nobody paid in the end, and what does not work. */

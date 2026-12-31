@@ -118,6 +118,20 @@ export function errorBox(e, what = '데이터를 불러오지 못했어요') {
     <p>${denied ? '권한이 없어요. 관리자 계정으로 로그인했는지 확인하세요.' : (e && (e.message || e.code)) || String(e)}</p></div>`;
 }
 
+/** A long explanation behind one line, [title]: a press opens it. What must be seen (an error, a warning) is no such thing. */
+export const fold = (title, body) => html`<details class="fold"><summary><span>${title}</span></summary><div class="fold-body">${body}</div></details>`;
+/** A button that lets a panel down over what is below it, for what is needed now and then. */
+export const drop = (id, label, body) => html`<details class="drop" id="${id}"><summary class="btn btn-tertiary btn-sm">${label}</summary><div class="drop-body">${body}</div></details>`;
+/** One panel at a time in [box]; Esc and a press anywhere else close it. Gives back what to call at the end. */
+export function bindDrops(box) {
+  const open = () => $$('details.drop[open]', box);
+  const press = (e) => open().forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+  const key = (e) => { if (e.key === 'Escape') open().forEach((d) => { d.open = false; $('summary', d).focus(); }); };
+  document.addEventListener('click', press);
+  document.addEventListener('keydown', key);
+  return () => { document.removeEventListener('click', press); document.removeEventListener('keydown', key); };
+}
+
 export function pager(total, page, size, onGo) {
   const pages = Math.max(1, Math.ceil(total / size));
   const wrap = document.createElement('nav');

@@ -2,7 +2,7 @@
 //  - config/promo   : "첫 결제 기간 무료" on/off, and a sale (percent off every plan until a date)
 //  - coupons/{CODE} : codes users type in the app: 무료 N일 (free days),
 //                     할인 N% (percent off the next payment, for one plan or any)
-import { html, raw, num, date, dateTime, badge, loading, empty, errorBox, icon, toast, dialog, $, $$ } from '../ui.js';
+import { html, raw, num, date, dateTime, badge, loading, empty, errorBox, fold, icon, toast, dialog, $, $$ } from '../ui.js';
 import { ms } from '../data.js';
 
 const KIND = { free: '무료 이용', discount: '테스트 할인' };
@@ -58,8 +58,9 @@ export function render(el, params, ctx) {
             <div class="btn-row"><button class="btn btn-primary" type="submit">저장</button><span class="muted small">출시 기념 300 MB 체험은 ‘공지 · 이벤트’에서 게시해 주세요.</span></div>
           </form></section>
 
-        <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">웹과 Android 앱(1.4.5부터)의 프로필 › 쿠폰 등록에서 계정당 한 번 쓸 수 있어요. 5 GB 기간권이고, iPhone에서는 웹에서 등록한 뒤 같은 계정으로 써요. 할인 쿠폰은 테스트용이에요.</span></div>
+        <section class="box"><div class="box-head"><h2>쿠폰 만들기</h2><span class="desc">5 GB 기간권 · 계정당 한 번</span></div>
           <form class="box-body" id="cf" style="display:grid;gap:16px">
+            ${fold('쿠폰은 어디에서 쓰나요?', html`<p>웹과 Android 앱(1.4.5부터)의 프로필 › 쿠폰 등록에서 계정당 한 번 쓸 수 있어요. 5 GB 기간권이고, iPhone에서는 웹에서 등록한 뒤 같은 계정으로 써요. 할인 쿠폰은 테스트용이에요.</p>`)}
             <div class="form-row">
               <label class="field"><span class="field-label">종류</span><select class="select" name="kind">
                 ${Object.entries(KIND).map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>

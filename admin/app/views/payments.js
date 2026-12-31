@@ -2,7 +2,7 @@
 // Worker (GET /admin/payments). ../payments.js hears of every change and asks again; then only the numbers and the table
 // are drawn anew, and the order, the page of the list, the open histories and the place on the screen stay.
 // Tests are left out unless the header's checkbox is on: test payments, a store's sandbox, admins and flagged accounts.
-import { html, raw, num, won, money, date, dateTime, badge, loading, empty, errorBox, icon, pager, bindSort, sideways, shortId, toast, $, $$ } from '../ui.js';
+import { html, raw, num, won, money, date, dateTime, badge, loading, empty, errorBox, icon, fold, pager, bindSort, sideways, shortId, toast, $, $$ } from '../ui.js';
 import { amountOf, charged, isTest, latest, nameOf, productOf } from '../payments.js';
 import { sortLines } from './people.js';
 
@@ -124,12 +124,12 @@ export function render(el, _params, ctx) {
       </form>
       <section><div class="tbl-top" id="top"></div>
         <div class="tbl-frame"><div class="tbl-wrap pay-wrap" id="tw" tabindex="0" role="region" aria-label="결제 표"></div></div><div id="pg"></div></section>
-      <div class="notice notice-gray">
+      ${fold('이 표를 보는 방법', html`
         <p>구독은 갱신돼도 한 줄이고, 줄을 누르면 있었던 일이 나와요. 새 결제와 갱신, 해지, 환불은 스토어가 알려 주는 대로 바로 나와요. Google Play에서 이용권은 두고 돈만 돌려준 환불은 다음 결제나 종료 때 나올 수 있어요.</p>
         <p><b>지금 구독 중</b>은 구독이나 이용권 기간이 남은 사람 수예요. 해지를 예약했거나 결제 유예 기간인 사람도 들어가고, 한 사람이 두 개를 써도 한 명이에요.</p>
         <p><b>결제 금액</b>은 이번 달에 청구된 돈에서 이번 달에 환불한 돈을 뺀 거예요. 원화만 더하고 외화는 따로 적어요. 청구된 금액을 모르는 결제는 정가로 더해요. 스토어 수수료를 떼기 전이라 들어올 돈과는 달라요. 회계에는 App Store Connect와 Play Console의 보고서를 쓰세요.</p>
-        <p><b>정가</b>는 얼마가 청구됐는지 몰라서 우리 판매 가격을 적은 거예요. 서버가 결제 내역을 기록하기 전의 결제가 그래요. 그때의 갱신은 횟수에서 빠졌을 수 있어요. 스토어의 테스트 결제였는지도 알 수 없어요. 마켓 프로필이 있는 계정이면 마켓의 사용자별 현황에서 테스트 계정으로 표시해 뺄 수 있어요.</p>
-      </div></div>`.s;
+        <p><b>정가</b>는 얼마가 청구됐는지 몰라서 우리 판매 가격을 적은 거예요. 서버가 결제 내역을 기록하기 전의 결제가 그래요. 그때의 갱신은 횟수에서 빠졌을 수 있어요. 스토어의 테스트 결제였는지도 알 수 없어요. 마켓 프로필이 있는 계정이면 마켓의 사용자별 현황에서 테스트 계정으로 표시해 뺄 수 있어요.</p>`)}
+      </div>`.s;
     const form = $('#f', el), wide = $('#tw', el);
     form.addEventListener('submit', (e) => { e.preventDefault(); f.q = form.q.value.trim(); f.page = 1; table(); });
     form.state.addEventListener('change', () => { f.state = form.state.value; f.page = 1; table(); });

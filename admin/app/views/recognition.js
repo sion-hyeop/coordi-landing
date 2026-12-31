@@ -1,7 +1,7 @@
 // 도안 인식: what the apps find the charts of a pattern with. Its numbers and a script (규칙 코드) are changed here, tried on PDFs
 // beside what the apps use now, and published for all apps at once. What stands in the editor is a draft of this browser:
 // it outlives a reload, and no app sees it. ../recognition.js has everything that works without a page.
-import { html, raw, num, dateTime, ago, loading, empty, errorBox, toast, dialog, $, $$ } from '../ui.js';
+import { html, raw, num, dateTime, ago, loading, empty, errorBox, fold, toast, dialog, $, $$ } from '../ui.js';
 import { GROUPS, TEXT, ASKED, NOTHING, labelOf, problem, rulesOf, keyOf, linesOf, moved, gist, told, measure, ranges, sumUp, result, draftStore, draftOf, loadEngine, engineAside, pdfiumAt, samples, startTrial, progress } from '../recognition.js';
 import { guide } from '../recognition-guide.js';
 
@@ -155,7 +155,7 @@ export function render(el, params, ctx) {
       ${live ? html`<p>${dateTime(live.updatedAt)}부터 (${ago(live.updatedAt)}) · ${gist(now())}</p>` : html`<p>아직 올린 규칙이 없어요.</p>`}
       ${past[0]?.rev === rev() && past[0]?.note ? html`<p class="rec-note">${past[0].note}</p>` : ''}
       ${plain ? '' : contents(now())}
-      <p class="rec-who">앱 1.4.3부터와 웹앱이 따라요. 규칙을 올리면 열려 있는 앱에도 바로 전해지고, 그다음에 읽는 도안부터 써요. 더 오래된 앱은 늘 기본 인식을 써요.</p>`.s;
+      <div class="rec-who">${fold('앱 1.4.3부터와 웹앱이 따라요', html`<p>규칙을 올리면 열려 있는 앱에도 바로 전해지고, 그다음에 읽는 도안부터 써요. 더 오래된 앱은 늘 기본 인식을 써요.</p>`)}</div>`.s;
   }
   function drawPast() {
     q('#recPast').innerHTML = html`<ol class="rec-past">${past.map((r) => html`<li><details>

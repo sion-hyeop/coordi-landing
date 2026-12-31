@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellOf, COLUMNS, columnsFor, connectHistory, crowd, emptyCells, isNew, lastDay, lately, lineFor, lineOf, readUsers, recentOf, sortLines, summed, timeSpent, useOf, WHO } from '../app/views/people.js';
+import { cellOf, COLUMNS, columnsFor, connectHistory, crowd, emptyCells, isNew, lastDay, lately, lineFor, lineOf, narrowed, readUsers, recentOf, sortLines, summed, timeSpent, todays, useOf, WHO } from '../app/views/people.js';
 import { duration, nextSort } from '../app/ui.js';
 import { sampleGa } from '../app/ga.js';
 import { fromKst, kstDay, soldAs } from '../app/devices.js';
@@ -200,13 +200,13 @@ test('the whole time stands right beside the latest use, and what it comes to a 
 test('under the whole time stands what the last day of use has added, in blue', () => {
   const now = Date.now(), day = (n) => kstDay(now - n * 86400_000), time = (x) => String((x.p ? COLUMNS[1].p : COLUMNS[1].g)(x));
   const phone = (days) => lineFor({ ...devices[0].g, seconds: 9000, days });
-  assert.match(time(phone({ [day(3)]: { seconds: 500 }, [day(0)]: { seconds: 720 }, [day(1)]: { seconds: 60 } })), /^2시간 30분<span class="added">오늘 \+12분<\/span>$/);
-  assert.match(time(phone({ [day(1)]: { seconds: 60 }, [day(0)]: { seconds: 0 } })), />어제 \+1분</, 'a day without any time adds nothing');
-  assert.match(time(phone({ 20261207: { seconds: 45 } })), />12월 7일 \+45초</);
+  assert.match(time(phone({ [day(3)]: { seconds: 500 }, [day(0)]: { seconds: 720 }, [day(1)]: { seconds: 60 } })), /^2시간 30분<span class="added">오늘 <b>\+12분<\/b><\/span>$/);
+  assert.match(time(phone({ [day(1)]: { seconds: 60 }, [day(0)]: { seconds: 0 } })), />어제 <b>\+1분</, 'a day without any time adds nothing');
+  assert.match(time(phone({ 20261207: { seconds: 45 } })), />12월 7일 <b>\+45초</);
   assert.equal(time(phone({ [day(0)]: { seconds: 0 } })), '2시간 30분');
   const p = { ...PREVIEW_SEEN.people[0], seconds: 7200, recent: { day: day(0), seconds: 3600 } };
-  assert.match(time(named(p)), /^2시간<span class="added">오늘 \+1시간<\/span>$/);
-  assert.match(time(named({ ...p, recent: { ...p.recent, more: true } })), />오늘 \+1시간 이상</);
+  assert.match(time(named(p)), /^2시간<span class="added">오늘 <b>\+1시간<\/b><\/span>$/);
+  assert.match(time(named({ ...p, recent: { ...p.recent, more: true } })), />오늘 <b>\+1시간 이상</);
   assert.equal(time(named({ ...p, recent: undefined })), '2시간', 'a server that does not tell the day yet');
   assert.match(text(useOf({ ...p, title: 'x' }, now, new Map())), /누적 사용 시간2시간오늘 \+1시간/, 'and on the page of the account');
   for (const line of [...seen, ...devices]) assert.ok(!line.recent || (line.recent.seconds > 0 && line.recent.seconds <= line.seconds + 1), `${line.title}: a part of the whole`);
@@ -259,4 +259,17 @@ test('until accounts have a time, what is known by name of their knitting stands
   assert.deepEqual(new Set(columnsFor(at)), new Set(COLUMNS), 'the same columns');
   assert.equal(columnsFor(at).length, COLUMNS.length);
   assert.equal(columnsFor(0), COLUMNS, 'then in their usual order');
+});
+
+test('who was here today, by the day in Korea', () => {
+  const now = Date.parse('2027-01-02T00:30:00+09:00'), at = (s) => ({ last: Date.parse(`${s}+09:00`) });
+  const today = at('2027-01-02T00:05:00');
+  assert.deepEqual(todays([today, at('2027-01-01T23:59:00'), at('2026-12-02T00:10:00'), { last: null }], now), [today]);
+});
+
+test('what the list is narrowed to is told in words, as the search is out of sight', () => {
+  const all = { q: '', who: 'all', seen: 'all', app: '' };
+  assert.deepEqual(narrowed(all), []);
+  assert.deepEqual(narrowed({ q: '김', who: 'kakao', seen: '7', app: 'ios 1.4.8' }), ['로그인 · 카카오', '최근 접속 7일 안', '앱 ios 1.4.8', "'김'"]);
+  assert.deepEqual(narrowed({ ...all, seen: 'gone', app: '<1.4.5' }), ['최근 접속 28일 넘게 없음', '앱 1.4.5보다 오래된 버전']);
 });
