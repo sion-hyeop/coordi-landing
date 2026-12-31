@@ -541,7 +541,11 @@ async function account({ el, ctx, on, off, again }, uid) {
 }
 /** What the server has recorded, since [from], of how an account is used: nothing once its owner has switched it off. */
 export function useOf(p, from, names, history = null) {
-  if (!p.opens && !history) return html`<div class="box-body">${muted(p.last > from ? '그 뒤로 들어왔지만 기록이 없어요. 접속 기록이 꺼졌거나, 1.4.0보다 오래된 앱을 쓰는 계정이에요' : '그 뒤로 아직 들어오지 않았어요')}</div>`;
+  if (!p.opens && !history) return html`<div class="box-body">
+    <div class="notice notice-gray"><p>${p.last > from ? 'Firebase 계정 활동은 확인되지만, Cloudflare 계정별 접속 기록은 아직 없어요.' : '서버 기록 시작일 뒤로 확인된 계정 활동이 없어요.'}</p>
+      ${p.last > from ? html`<p>Firebase 토큰 갱신 ${p.authRefresh ? dateTime(p.authRefresh) : '—'} · 마지막 도안 동기화 ${p.synced ? dateTime(p.synced) : '—'}</p>
+        <p>Firebase 인증과 도안 동기화에는 현재 기기의 언어·지역·화면 사용 시간이 포함되지 않아요. 지원되는 앱이나 웹에서 접속 기록을 켠 상태로 다시 접속해야 서버에 생겨요. 동의가 필요한 지역에서는 계정 사용자가 접속 기록을 직접 켜야 해요. 연결 가능한 단일 GA 기기도 찾지 못해 과거 시간을 연결하지 않았어요.</p>` : ''}
+    </div></div>`;
   const none = muted('—'), devices = p.devices || [];
   const seconds = p.seconds != null && history ? p.seconds + history.preStartSeconds : history?.seconds ?? p.seconds ?? null;
   const days = p.days != null && history ? p.days + history.preStartDays : history?.days ?? p.days ?? null;
