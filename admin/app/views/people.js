@@ -296,16 +296,18 @@ const userOf = (g) => (g.cls !== 'real' ? CLASSES[g.cls].label : unsigned(g) ===
  *  How long somebody was there is told with the next visit: after the first one the time is not nothing but not known. */
 export function lineOf(p, names, history = null) {
   const devices = p.devices || [], used = devices.map((d) => recordedAs(d, names)), told = (list, f) => list.map(f).find(Boolean) || null;
+  const gaPlace = history?.device?.places?.find((x) => x.country || x.city) || null;
+  const currentPlace = p.place || gaPlace;
   const seconds = p.seconds != null && history ? p.seconds + history.preStartSeconds : history?.seconds ?? p.seconds ?? null;
   const days = p.days != null && history ? p.days + history.preStartDays : history?.days ?? p.days ?? null;
   return {
     p, used, title: p.title, device: deviceOf(p, used), uid: p.uid, joined: p.joined || null, first: p.joined || null, last: p.last || null, patterns: p.patterns, finished: p.finished, done: p.done, knitted: p.knitted || null,
-    tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: p.place ? placeName(p.place) : null, seconds, recent: recentOf(p, history), historical: !!history, historyConfidence: history?.confidence, historyCombined: p.seconds != null && !!history, days, daily: days ? seconds / days : null, sessions: p.opens ?? null,
+    tier: Object.keys(TIER).indexOf(p.tier), bytes: p.files ? p.bytes : null, email: p.email || null, place: currentPlace ? placeName(currentPlace) : null, placeSource: p.place ? '서버 IP 추정' : gaPlace ? 'GA 연결 기기 추정' : '', seconds, recent: recentOf(p, history), historical: !!history, historyConfidence: history?.confidence, historyCombined: p.seconds != null && !!history, days, daily: days ? seconds / days : null, sessions: p.opens ?? null,
     system: told(used, (g) => g && systemOf(g)), app: told(devices, (d) => d.app), on: used[devices.findIndex((d) => d.app)]?.platform || null, language: told(devices, (d) => d.lang && languageName(d.lang)),
   };
 }
 export const lineFor = (g) => ({
-  g, guests: unsigned(g), title: userOf(g), device: deviceLine(g), uid: null, place: g.places.some((x) => x.country || x.city) ? placeName(g.places[0]) : null, first: fromKst(g.born || g.firstDay) || null, last: fromKst(g.hour) || null,
+  g, guests: unsigned(g), title: userOf(g), device: deviceLine(g), uid: null, place: g.places.some((x) => x.country || x.city) ? placeName(g.places.find((x) => x.country || x.city)) : null, placeSource: g.places.some((x) => x.country || x.city) ? 'GA IP 추정' : '', first: fromKst(g.born || g.firstDay) || null, last: fromKst(g.hour) || null,
   seconds: g.seconds, recent: lastDay(g.days), daily: g.seconds / Math.max(1, Object.keys(g.days).length), sessions: g.sessions, patterns: g.events.pattern_add?.count || 0, finished: g.events.pattern_complete?.count || 0, done: g.events.row_done?.count || 0,
   system: systemOf(g), app: g.app || null, on: g.platform, language: languageNames(g).join(', ') || null, joined: null, knitted: null, tier: null, bytes: null, email: null,
 });
@@ -334,7 +336,7 @@ export const COLUMNS = [
   { k: 'sessions', label: '접속 횟수', recorded: true, r: true, p: ({ p, sessions }) => (sessions === null ? NONE : html`${num(sessions)}회${sub(`${num(p.days)}일 동안`)}`), g: ({ g }) => html`${num(g.sessions)}회${sub(`${num(Object.keys(g.days).length)}일 동안`)}`, all: true, sum: (n) => `${num(n)}회` },
   { k: 'logins', label: '로그인', still: true, p: ({ p }) => (p.logins.length ? logins(p.logins) : NONE),
     g: ({ g }) => signedIn(g) },
-  { k: 'place', label: '지역', recorded: true, p: ({ place }) => place || NONE, g: ({ g, place }) => html`${place || muted('알 수 없음')}${sub(g.places.length > 1 && `외 ${num(g.places.length - 1)}곳`)}` },
+  { k: 'place', label: '지역', recorded: true, p: ({ place, placeSource }) => place ? html`${place}${sub(placeSource)}` : NONE, g: ({ g, place, placeSource }) => html`${place || muted('알 수 없음')}${sub(`${placeSource}${g.places.length > 1 ? ` · 외 ${num(g.places.length - 1)}곳` : ''}`)}` },
   { k: 'joined', label: '가입일', p: ({ joined }) => (joined ? html`${date(joined)}${sub(clock(joined))}` : NONE) },
   { k: 'first', label: '처음 접속', p: ({ first }) => (first ? html`${date(first)}${sub('가입한 날')}` : NONE), g: ({ g }) => html`${gaDay(g.born || g.firstDay)}${sub(g.born && g.n === 1 && g.starts.length === 1 && `${g.born.slice(8, 10)}:${g.born.slice(10)}`)}` },
   { k: 'patterns', label: '도안', r: true, p: ({ p, patterns, finished }) => {
@@ -639,16 +641,20 @@ async function account({ el, ctx, on, off, again }, uid) {
 }
 /** What the server has recorded, since [from], of how an account is used: nothing once its owner has switched it off. */
 export function useOf(p, from, names, history = null) {
-  if (!p.opens && !history) return html`<div class="box-body">
+  if (!p.opens && !history && !p.place) return html`<div class="box-body">
     <div class="notice notice-gray"><p>${p.last > from ? 'Firebase 계정 활동은 확인되지만, Cloudflare 계정별 접속 기록은 아직 없어요.' : '서버 기록 시작일 뒤로 확인된 계정 활동이 없어요.'}</p>
       ${p.last > from ? html`<p>Firebase 토큰 갱신 ${p.authRefresh ? dateTime(p.authRefresh) : '—'} · 마지막 도안 동기화 ${p.synced ? dateTime(p.synced) : '—'}</p>
         <p>Firebase 인증과 도안 동기화에는 현재 기기의 언어·지역·화면 사용 시간이 포함되지 않아요. 지원되는 앱이나 웹에서 접속 기록을 켠 상태로 다시 접속해야 서버에 생겨요. 동의가 필요한 지역에서는 계정 사용자가 접속 기록을 직접 켜야 해요. 연결 가능한 단일 GA 기기도 찾지 못해 과거 시간을 연결하지 않았어요.</p>` : ''}
     </div></div>`;
   const none = muted('—'), devices = p.devices || [];
+  const gaPlaces = (history?.device?.places || []).filter((x) => x.country || x.city);
+  const place = p.place || gaPlaces[0] || null;
+  const placeSource = p.place ? '서버 IP 추정' : gaPlaces.length ? '연결된 GA 기기 IP 추정' : '기록 없음';
   const seconds = p.seconds != null && history ? p.seconds + history.preStartSeconds : history?.seconds ?? p.seconds ?? null;
   const days = p.days != null && history ? p.days + history.preStartDays : history?.days ?? p.days ?? null;
-  return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${p.place ? placeName(p.place) : '알 수 없음'}</dd></div><div><dt>누적 사용 시간</dt><dd>${seconds == null ? '측정 전' : html`${duration(seconds)}${added(recentOf(p, history))}`}${history ? sub(p.seconds != null ? '과거 GA + 서버' : history.confidence === 'estimated' ? 'GA 추정 기기' : 'GA 로그인 기기') : ''}</dd></div>
+  return html`<dl class="stats" style="margin:0;border-top:0"><div><dt>지역</dt><dd>${place ? placeName(place) : '알 수 없음'}${sub(placeSource)}</dd></div><div><dt>누적 사용 시간</dt><dd>${seconds == null ? '측정 전' : html`${duration(seconds)}${added(recentOf(p, history))}`}${history ? sub(p.seconds != null ? '과거 GA + 서버' : history.confidence === 'estimated' ? 'GA 추정 기기' : 'GA 로그인 기기') : ''}</dd></div>
       <div><dt>접속 횟수</dt><dd>${num(p.opens)}회</dd></div><div><dt>쓴 날</dt><dd>${num(days)}일 <span class="muted small" style="font-weight:400">${date(p.first)}부터</span></dd></div></dl>
+    ${gaPlaces.length ? html`<div class="fold-in"><div class="tbl-wrap"><table class="tbl"><caption class="sr-only">연결된 GA 기기의 IP 추정 지역별 집계</caption><thead><tr><th scope="col" class="l">GA 기기 IP 추정 지역</th><th scope="col">접속 횟수</th><th scope="col">사용 시간</th></tr></thead><tbody>${gaPlaces.map((x) => html`<tr><td class="l">${placeName(x)}</td><td class="r">${num(x.count)}회</td><td class="r nowrap">${duration(x.seconds)}</td></tr>`)}</tbody></table></div><p class="muted small">GA 보고서 기간의 지역별 합계예요. 접속 경로나 현재 위치를 뜻하지 않아요.</p></div>` : ''}
     ${history ? html`<div class="fold-in">${fold('사용 시간을 계산한 방법', html`<p>${p.seconds != null ? '계정별 서버 기록이 시작된 뒤의 시간은 서버 측정값을 쓰고, 시작 전 시간은 연결된 GA 기기의 날짜별 기록에서 더해요.' : history.confidence === 'estimated' ? '마지막 활동 시각과 GA 기기의 마지막 활동 시간대가 한 시간 안에 있고, 로그인 제공자가 맞는 단일 기기 후보가 하나라 추정 연결했어요. 정확한 로그인 이벤트 연결보다 신뢰도가 낮으니 참고값으로 봐 주세요.' : 'Firebase 마지막 로그인 시각·방식과 GA 로그인 이벤트 시각·방식을 대조해 연결했어요. 최초 실행일·플랫폼·기종 기준으로 GA에 단일 기기 기록만 있는 경우에만 연결합니다.'} 과거 GA 구간은 추정치예요.</p>`)}</div>` : seconds == null ? html`<div class="notice notice-gray"><p>로그인 시각과 GA 기기 기록이 맞는 경우 다음 대조 때 연결돼요.</p></div>` : ''}
     <div class="tbl-frame"><div class="tbl-wrap"><table class="tbl"><caption class="sr-only">쓴 기기와 마지막으로 쓴 때</caption>
       <thead><tr><th scope="col" class="l">기기</th><th scope="col">운영체제</th><th scope="col">앱 버전</th><th scope="col">언어</th><th scope="col">사용 시간</th><th scope="col">마지막 접속</th><th scope="col">마지막 보고</th></tr></thead>
