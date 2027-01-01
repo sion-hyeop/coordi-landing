@@ -281,7 +281,10 @@ export const COLUMNS = [
   { k: 'place', label: '지역', recorded: true, p: ({ place }) => place || NONE, g: ({ g, place }) => html`${place || muted('알 수 없음')}${sub(g.places.length > 1 && `외 ${num(g.places.length - 1)}곳`)}` },
   { k: 'joined', label: '가입일', p: ({ joined }) => (joined ? html`${date(joined)}${sub(clock(joined))}` : NONE) },
   { k: 'first', label: '처음 접속', p: ({ first }) => (first ? html`${date(first)}${sub('가입한 날')}` : NONE), g: ({ g }) => html`${gaDay(g.born || g.firstDay)}${sub(g.born && g.n === 1 && g.starts.length === 1 && `${g.born.slice(8, 10)}:${g.born.slice(10)}`)}` },
-  { k: 'patterns', label: '도안', r: true, p: ({ patterns, finished }) => html`${num(patterns)}${sub(`완성 ${num(finished)}`)}`, g: ({ patterns, finished }) => html`${num(patterns)}${sub(`완성 ${num(finished)}`)}`, sum: num },
+  { k: 'patterns', label: '도안', r: true, p: ({ p, patterns, finished }) => {
+    const names = (p.list || []).map((x) => x.name).filter(Boolean);
+    return html`${num(patterns)}${sub(`완성 ${num(finished)}`)}${names.length ? sub(`${names.slice(0, 2).join(' · ')}${names.length > 2 ? ` 외 ${names.length - 2}개` : ''}`) : ''}`;
+  }, g: ({ patterns, finished }) => html`${num(patterns)}${sub(`완성 ${num(finished)}`)}`, sum: num },
   { k: 'done', label: '뜬 단', r: true, p: ({ p, done }) => html`${num(done)}${sub(`${num(p.rows)}단 중`)}`, g: ({ done }) => num(done), sum: num },
   { k: 'knitted', label: '마지막 뜨개', p: ({ knitted }) => (knitted ? html`${since(knitted) || date(knitted)}${sub(since(knitted) && dateTime(knitted))}` : NONE) },
   { k: 'tier', label: '이용권', p: ({ p }) => html`${p.tier === 'free' ? muted(TIER.free) : badge(TIER[p.tier] || p.tier, 'info')}${sub(p.until && `${date(p.until)}까지`)}` },
@@ -512,17 +515,18 @@ async function account({ el, ctx, on, off, again }, uid) {
           <dt>도안</dt><dd>${num(p.patterns)}개 <span class="muted small">완성 ${num(p.finished)}개</span></dd>
           <dt>뜬 단</dt><dd>${num(p.done)}단 <span class="muted small">${num(p.rows)}단 중</span></dd>
           <dt>PDF 백업</dt><dd>${p.files ? html`${num(p.files)}개 <span class="muted small">${bytes(p.bytes)}</span>` : muted('없음')}</dd>
-          ${p.backups?.length ? html`<dt>백업 파일</dt><dd>${p.backups.map((f) => html`<span class="num small">${f.id}</span> · ${bytes(f.bytes)} · ${f.uploaded ? dateTime(f.uploaded) : '시각 없음'}`.s).join(' / ')}</dd>` : ''}
+          ${p.backups?.length ? html`<dt>백업 파일</dt><dd>${p.backups.map((f) => html`<div class="nowrap"><span class="num small">${f.id}</span> · ${bytes(f.bytes)} · ${f.uploaded ? dateTime(f.uploaded) : '시각 없음'} <button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${f.id.replace(/\.pdf$/i, '')}">PDF 받기</button></div>`.s).join('')}</dd>` : ''}
           <dt>마지막 뜨개</dt><dd>${time(p.knitted)}</dd><dt>마지막 동기화</dt><dd>${time(p.synced)}</dd></dl></div></section>
     </div>
     ${d.seenFrom || history ? html`<section class="box"><div class="box-head"><h2>접속 기록</h2><span class="desc">${history ? history.confidence === 'estimated' ? '활동 시각과 로그인 방식으로 GA 기기를 추정했어요' : '로그인 시각과 GA 기기 기록을 연결했어요' : `${date(d.seenFrom)}부터`}</span></div><div class="box-body flush" id="use"></div></section>` : ''}
-    <section class="box"><div class="box-head"><h2>도안별 진행</h2><span class="desc">도안 이름은 사용자의 파일 이름이라 가져오지 않아요</span></div>
+    <section class="box"><div class="box-head"><h2>사용자 도안 · 진행</h2><span class="desc">동기화된 도안 이름과 서버 PDF 백업</span></div>
       <div class="box-body flush tbl-wrap">${list.length ? html`<table class="tbl"><caption class="sr-only">도안별 진행률과 마지막으로 뜬 시각</caption>
-        <thead><tr><th scope="col" class="l">도안</th><th scope="col" class="l">진행</th><th scope="col">뜬 단</th><th scope="col">마지막 뜨개</th><th scope="col">상태</th></tr></thead>
-        <tbody>${list.map((x, i) => html`<tr><td class="l">도안 ${i + 1}</td>
+        <thead><tr><th scope="col" class="l">도안 이름 · 파일 ID</th><th scope="col" class="l">진행</th><th scope="col">뜬 단</th><th scope="col">마지막 뜨개</th><th scope="col">상태</th><th scope="col">원본 PDF</th></tr></thead>
+        <tbody>${list.map((x, i) => html`<tr><td class="l"><strong>${x.name || `도안 ${i + 1}`}</strong>${sub(x.id)}</td>
           <td class="l"><span class="rmini"><span style="width:${x.rows ? (x.done / x.rows) * 100 : 0}%"></span></span> <span class="num">${x.rows ? `${Math.round((x.done / x.rows) * 100)}%` : '—'}</span></td>
           <td class="r">${x.rows ? html`${num(x.done)}<span class="sub">${num(x.rows)}단 중</span>` : muted('—')}</td><td class="num nowrap">${ago(x.knitted)}</td>
-          <td>${x.finished ? badge('완성', 'success') : x.done ? badge('뜨는 중', 'info') : badge(x.rows ? '시작 전' : '차트 없음', 'gray')}</td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>
+          <td>${x.finished ? badge('완성', 'success') : x.done ? badge('뜨는 중', 'info') : badge(x.rows ? '시작 전' : '차트 없음', 'gray')}</td>
+          <td>${x.backedUp ? html`<button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${x.id}">PDF 받기</button>` : muted(x.pdf ? '백업 파일 없음' : '서버 백업 없음')}</td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>
     <section class="box"><div class="box-head"><h2>구매 · 문의</h2></div><div class="box-body">${failed ? errorBox(failed) : recordsOf(records)}</div></section>
   </div>`.s;
   $('#mark-account', el)?.addEventListener('click', async (e) => {
@@ -535,6 +539,18 @@ async function account({ el, ctx, on, off, again }, uid) {
       if (on()) again();
     } catch (err) { e.currentTarget.disabled = false; toast(`저장하지 못했어요: ${err.message}`, 'err', 6000); }
   });
+  $$('[data-download-pattern]', el).forEach((button) => button.addEventListener('click', async () => {
+    const id = button.dataset.downloadPattern, pattern = list.find((x) => x.id === id);
+    if (!p.backups?.some((file) => file.id === `${id}.pdf`)) return;
+    button.disabled = true;
+    try {
+      await ctx.api.downloadUserPattern(uid, id, pattern?.name || id);
+    } catch (err) {
+      toast(`PDF를 받지 못했어요: ${err.message}`, 'err', 6000);
+    } finally {
+      button.disabled = false;
+    }
+  }));
   if (!d.seenFrom && !history) return;
   const use = (names) => {
     $('#use', el).innerHTML = useOf(p, d.seenFrom || 0, names, history).s;

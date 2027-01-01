@@ -111,6 +111,15 @@ export function firestoreApi({ F, db, auth }) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
     },
+    async downloadUserPattern(uid, id, name) {
+      const blob = await (await media('GET', `/admin/library/${encodeURIComponent(uid)}/${encodeURIComponent(id)}`)).blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const base = String(name || `pattern-${id}`).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 160);
+      a.download = `${base || `pattern-${id}`}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    },
     updatePost(id, patch) { return updateDoc(doc(db, 'posts', id), { ...patch, updatedAt: serverTimestamp() }); },
     setPostHidden(id, hidden, reason) {
       return updateDoc(doc(db, 'posts', id), { hidden, hiddenReason: hidden ? reason : '', updatedAt: serverTimestamp() });
