@@ -12,7 +12,7 @@
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
 import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, fold, drop, bindDrops, shortId, toast, $, $$ } from '../ui.js';
 import { dayFigures, lineChart } from '../charts.js';
-import { ms } from '../data.js?v=20270103-inline-pattern-thumbnails';
+import { ms } from '../data.js?v=20270105-auto-thumbnails-only';
 import { engineAside, pdfiumAt } from '../recognition.js';
 import { CLASSES, DAY, dayPoint, deviceName, fromKst, kstDay, languageName, languageNames, lastDays, placeName, recordedAs, soldAs, unsigned, withMarks } from '../devices.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
@@ -589,7 +589,7 @@ async function account({ el, ctx, on, off, again }, uid) {
           <td class="l"><span class="rmini"><span style="width:${x.rows ? (x.done / x.rows) * 100 : 0}%"></span></span> <span class="num">${x.rows ? `${Math.round((x.done / x.rows) * 100)}%` : '—'}</span></td>
           <td class="r">${x.rows ? html`${num(x.done)}<span class="sub">${num(x.rows)}단 중</span>` : muted('—')}</td><td class="num nowrap">${ago(x.knitted)}</td>
           <td>${x.finished ? badge('완성', 'success') : x.done ? badge('뜨는 중', 'info') : badge(x.rows ? '시작 전' : '차트 없음', 'gray')}</td>
-          <td class="file-actions">${x.backedUp ? html`<button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${x.id}">PDF 받기</button>` : muted(x.pdf ? '백업 파일 없음' : '서버 백업 없음')}<label class="btn btn-tertiary btn-sm thumb-upload">썸네일 올리기<input type="file" accept="image/png,image/jpeg,image/webp" data-upload-thumbnail="${x.id}" hidden></label></td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>
+          <td class="file-actions">${x.backedUp ? html`<button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${x.id}">PDF 받기</button>` : muted(x.pdf ? '백업 파일 없음' : '서버 백업 없음')}</td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>
     <section class="box"><div class="box-head"><h2>구매 · 문의</h2></div><div class="box-body">${failed ? errorBox(failed) : recordsOf(records)}</div></section>
   </div>`.s;
   $('#mark-account', el)?.addEventListener('click', async (e) => {
@@ -613,26 +613,6 @@ async function account({ el, ctx, on, off, again }, uid) {
     } finally {
       button.disabled = false;
     }
-  }));
-  $$('[data-upload-thumbnail]', el).forEach((input) => input.addEventListener('change', async () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { toast('썸네일은 2 MB 이하로 올려주세요', 'err', 5000); input.value = ''; return; }
-    const id = input.dataset.uploadThumbnail;
-    const preview = [...$$('[data-pattern-thumb]', el)].find((x) => x.dataset.patternThumb === id);
-    const previous = preview?.dataset.objectUrl;
-    const local = URL.createObjectURL(file);
-    if (preview) { preview.replaceChildren(Object.assign(document.createElement('img'), { src: local, alt: '' })); preview.dataset.objectUrl = local; }
-    try {
-      await ctx.api.uploadUserPatternThumbnail(uid, id, file);
-      if (previous) URL.revokeObjectURL(previous);
-      toast('썸네일을 저장했어요');
-    } catch (err) {
-      if (preview) { preview.replaceChildren(); delete preview.dataset.objectUrl; }
-      URL.revokeObjectURL(local);
-      if (preview && previous) { preview.replaceChildren(Object.assign(document.createElement('img'), { src: previous, alt: '' })); preview.dataset.objectUrl = previous; }
-      toast(`썸네일을 저장하지 못했어요: ${err.message}`, 'err', 6000);
-    } finally { input.value = ''; }
   }));
   $$('[data-pattern-thumb]', el).forEach(async (preview) => {
     try {

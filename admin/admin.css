@@ -349,7 +349,6 @@ img { max-width: 100%; }
 .pattern-detail .pattern-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pattern-detail .pattern-title { display: inline-block; max-width: min(34vw, 300px); vertical-align: middle; overflow-wrap: anywhere; }
 .file-actions { min-width: 145px; }
-.thumb-upload { margin-top: 4px; cursor: pointer; }
 .pattern-detail { min-width: 250px; white-space: normal !important; }
 .pattern-detail .pattern-thumb { display: inline-grid; width: 42px; height: 54px; flex: 0 0 42px; place-items: center; margin-right: 10px; overflow: hidden; vertical-align: middle; border: 1px solid var(--g20); border-radius: 6px; background: var(--g5); }
 .pattern-detail .pattern-thumb::before { content: "도안"; color: var(--g40); font-size: 11px; }
@@ -357,7 +356,6 @@ img { max-width: 100%; }
 .pattern-detail .pattern-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pattern-detail .pattern-title { display: inline-block; max-width: min(34vw, 300px); vertical-align: middle; overflow-wrap: anywhere; }
 .file-actions { min-width: 145px; }
-.thumb-upload { margin-top: 4px; cursor: pointer; }
 .pay-wrap .tbl-empty td { padding: 0; }
 .pay-wrap .empty { position: sticky; left: 0; width: 100cqi; }
 .pay-wrap td:first-child > .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
