@@ -12,7 +12,7 @@
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
 import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, fold, drop, bindDrops, shortId, toast, $, $$ } from '../ui.js';
 import { dayFigures, lineChart } from '../charts.js';
-import { ms } from '../data.js?v=20270106-hide-pattern-info';
+import { ms } from '../data.js?v=20270107-quiet-hide-patterns';
 import { engineAside, pdfiumAt } from '../recognition.js';
 import { CLASSES, DAY, dayPoint, deviceName, fromKst, kstDay, languageName, languageNames, lastDays, placeName, recordedAs, soldAs, unsigned, withMarks } from '../devices.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
@@ -97,7 +97,7 @@ const SEEN = { all: '전체', 7: '7일 안', 28: '28일 안', gone: '28일 넘�
 const f = { q: '', who: 'all', seen: 'all', app: '', page: 1, sort: { key: null, dir: -1 } }; // as the list was left; no key: the latest use first
 // What was taken out of the list with the checks at its top: columns, and the devices whose user is in it with an
 // account. This browser remembers it.
-const VIEW_KEY = 'coordi-admin-people-view', view = { off: [], signed: true, hidePatterns: false };
+const VIEW_KEY = 'coordi-admin-people-view', view = { off: [], signed: true, hidePatterns: true };
 try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW_KEY) || '{}')); } catch (e) { /* storage blocked */ }
 const keepView = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch (e) { /* storage blocked */ } };
 let kept = null; // the accounts: {at, data}
@@ -439,7 +439,7 @@ async function list(page) {
           <p><b>주황색 선은 그날 새로 가입한 계정 수</b>예요. 지난 날도 정확하지만, 그 뒤에 탈퇴한 계정은 빠져요.</p>
           ${!everyone && hidden ? html`<p><b>관리자·테스트 계정 ${num(hidden)}개는 뺐어요.</b> 맨 위 '테스트 계정 수치'를 켜면 보여요.</p>` : ''}
           <p><b>스토어의 설치 수와는 다른 숫자예요.</b> 스토어는 앱을 받은 기기를 모두 세고, 여기는 로그인한 계정과 앱을 연 기록이 있는 기기만 세요. 앱을 연 기록은 ${GA_SINCE}부터 남아요. 그전에 로그인하지 않고 쓰다가 그만둔 사람은 기록이 없어서 빠져 있어요.</p></div>`)}
-      </div><label class="check people-hide-patterns" title="도안 이름, 썸네일, 진행 및 백업 정보를 이 화면에서 숨겨요"><input id="hide-patterns" type="checkbox" ${view.hidePatterns ? raw('checked') : ''}>도안 숨김</label></div>
+      </div><label class="check people-hide-patterns"><input id="hide-patterns" type="checkbox" aria-label="도안 정보 숨기기" ${view.hidePatterns ? raw('checked') : ''}></label></div>
       <div class="tbl-frame"><div class="tbl-wrap" id="tw" tabindex="0" role="region" aria-label="사용자 표"></div></div><div id="pg"></div></section>
     ${fold('이 표를 보는 방법', html`
       ${from ? html`<p><b>계정별 서버 사용 시간 측정은 ${date(from)}부터 시작했어요.</b> 이 날짜 이후 사용자가 앱이나 웹에 접속해 기록이 전송된 시간부터 쌓여요. 그 전의 누적 시간은 GA 기기 기록을 계정에 연결할 수 있을 때만 과거 추정치로 더해요.</p>` : ''}
