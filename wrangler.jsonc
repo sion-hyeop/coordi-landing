@@ -1,4 +1,4 @@
-// landing.coordi.dev — the public landing page (about/), served by the existing coordi-about Worker.
+// about.coordi.dev — the public landing page (about/), served by the coordi-about Worker.
 // coordi.dev itself (the web app, admin/, privacy/ …) is GitHub Pages; this file only deploys about/.
 //   npx wrangler deploy        (CLOUDFLARE_ACCOUNT_ID=94f8aa917eca4f7e634ae0f00f0210c2)
 {
