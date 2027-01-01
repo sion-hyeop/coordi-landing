@@ -2,9 +2,9 @@
 // those of the app are its own demo patterns.
 (function () {
   'use strict';
-  const oldLanding = location.hostname === 'about.coordi.dev' || (location.hostname === 'coordi.dev' && /^\/about\/?$/.test(location.pathname));
+  const oldLanding = location.hostname === 'landing.coordi.dev' || (location.hostname === 'coordi.dev' && /^\/about\/?$/.test(location.pathname));
   if (oldLanding) {
-    const next = new URL('https://landing.coordi.dev/');
+    const next = new URL('https://about.coordi.dev/');
     next.search = location.search;
     next.hash = location.hash;
     location.replace(next.href);
@@ -86,7 +86,7 @@
   const listeners = [];
   function applyLang() {
     document.documentElement.lang = lang;
-    $('link[rel=canonical]').href = 'https://coordi.dev/about/' + (lang === 'en' ? '?lang=en' : '');
+    $('link[rel=canonical]').href = 'https://about.coordi.dev/' + (lang === 'en' ? '?lang=en' : '');
     $$('[data-i18n]').forEach((e) => { e.textContent = t(e.dataset.i18n); });
     $$('[data-i18n-html]').forEach((e) => { e.innerHTML = t(e.dataset.i18nHtml); });
     $$('[data-i18n-alt]').forEach((e) => { e.alt = t(e.dataset.i18nAlt); });
