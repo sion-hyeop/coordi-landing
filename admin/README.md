@@ -94,8 +94,8 @@ GA는 사용자 목록을 주지 않아서, 한 기기에서 절대 바뀌지 �
 
 | 측정기준 이름 | 이벤트 매개변수 | 쓰는 이벤트 |
 |---|---|---|
-| 도구 | `tool` | tool_open (count/ink/pages), ink_stroke (pen/hl) |
-| 방법 | `method` | row_done (tap/button/slide), login (apple/google/kakao) |
+| 도구 | `tool` | tool_open (count/ink/pages/mini), ink_stroke (pen/hl) |
+| 방법 | `method` | row_done (tap/button/slide/mini), login (apple/google/kakao) |
 | 출처 | `source` | pattern_add (file/share/drop/sample/market), paywall_* · purchase_* (안내를 연 곳), login_fail (로그인 방법) |
 | 요금제 | `plan` | purchase_* (yearly/monthly/pattern) |
 | 실패 이유 | `reason` | purchase_end, paywall_blocked, purchase_restore, login_fail, pattern_add_fail, pattern_open_fail, sync_fail, account_delete |

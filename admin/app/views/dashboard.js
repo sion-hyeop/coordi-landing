@@ -292,7 +292,7 @@ export function render(el, _params, ctx) {
               <ul>${CUSTOM_DIMENSIONS.map(([p, where]) => html`<li><code>${p}</code> — ${where}</li>`)}</ul>
               <p class="small muted">GA 응답: ${ga.customError.message}</p></div>`
           : html`<div class="cols">
-              <div><h3 class="h-sub">열어 본 도구 <span class="muted small">tool_open · tool</span></h3>${barList(toolsOf(d, ['count', 'ink', 'pages']), { unit: '회' })}
+              <div><h3 class="h-sub">열어 본 도구 <span class="muted small">tool_open · tool</span></h3>${barList(toolsOf(d, ['count', 'ink', 'pages', 'mini']), { unit: '회' })}
                 <h3 class="h-sub" style="margin-top:20px">필기 도구 <span class="muted small">ink_stroke · tool</span></h3>${barList(toolsOf(d, ['pen', 'hl']), { unit: '획' })}</div>
               <div><h3 class="h-sub">단 완료 방법 <span class="muted small">row_done · method</span></h3>${barList(d.ways
                 .map((t) => ({ label: METHOD_LABEL[t.name] || t.name, value: t.count })), { unit: '회' })}</div>

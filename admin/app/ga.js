@@ -25,8 +25,8 @@ export const EVENT_LABEL = {
   pattern_add_fail: '도안 추가 실패', pattern_no_chart: '차트를 못 찾은 도안', pattern_open_fail: '도안 열기 실패', pattern_delete: '도안 삭제',
   paywall_blocked: '구독 안내 · 결제할 수 없음', purchase_end: '결제 중단', purchase_restore: '구매 복원',
 };
-export const TOOL_LABEL = { count: '코/단 세기', ink: '필기', pages: '페이지', pen: '펜', hl: '형광펜' };
-export const METHOD_LABEL = { tap: '차트 탭', button: '완료 버튼', slide: '밀어서 완료' };
+export const TOOL_LABEL = { count: '코/단 세기', ink: '필기', pages: '페이지', mini: '미니 창 켜기', pen: '펜', hl: '형광펜' };
+export const METHOD_LABEL = { tap: '차트 탭', button: '완료 버튼', slide: '밀어서 완료', mini: '미니 창' };
 export const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오', password: '비밀번호', other: '기타' };
 // what an event says beyond its name: where it began, what was to be bought, why it did not work out
 export const SOURCE_LABEL = {
@@ -55,7 +55,7 @@ export const PLAN_FUNNEL = [
 export const MARKET_FUNNEL = [['post_view', '게시물 조회', '마켓 게시물을 연 기기'], ['post_like', '좋아요', '게시물에 좋아요를 누른 기기']];
 // event parameters that need a GA custom dimension (event scope) before they can be queried
 export const CUSTOM_DIMENSIONS = [
-  ['tool', 'tool_open (count/ink/pages), ink_stroke (pen/hl)'], ['method', 'row_done (tap/button/slide), login (apple/google/kakao)'],
+  ['tool', 'tool_open (count/ink/pages/mini), ink_stroke (pen/hl)'], ['method', 'row_done (tap/button/slide/mini), login (apple/google/kakao)'],
   ['source', 'pattern_add (file/share/drop/sample/market), paywall_* · purchase_* (안내를 연 곳), login_fail (로그인 방법)'],
   ['plan', 'purchase_* (yearly/monthly/pattern)'], ['reason', 'purchase_end · paywall_blocked · *_fail (이유)'],
 ];
