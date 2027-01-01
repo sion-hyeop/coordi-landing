@@ -8,7 +8,7 @@ import { html, raw, icon, num, toast, $, $$ } from './ui.js';
 import * as dashboard from './views/dashboard.js';
 import * as content from './views/content.js';
 import * as users from './views/users.js';
-import * as people from './views/people.js?v=20270102-user-pattern-thumbnails';
+import * as people from './views/people.js?v=20270103-inline-pattern-thumbnails';
 import * as inquiries from './views/inquiries.js';
 import * as designs from './views/designs.js';
 import * as versions from './views/versions.js';

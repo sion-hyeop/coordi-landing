@@ -12,7 +12,8 @@
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
 import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, fold, drop, bindDrops, shortId, toast, $, $$ } from '../ui.js';
 import { dayFigures, lineChart } from '../charts.js';
-import { ms } from '../data.js?v=20270102-user-pattern-thumbnails';
+import { ms } from '../data.js?v=20270103-inline-pattern-thumbnails';
+import { engineAside, pdfiumAt } from '../recognition.js';
 import { CLASSES, DAY, dayPoint, deviceName, fromKst, kstDay, languageName, languageNames, lastDays, placeName, recordedAs, soldAs, unsigned, withMarks } from '../devices.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
 import { GA_SINCE, loadGa, sampleGa, explain, EVENT_LABEL, LOGIN_LABEL, PLATFORM_LABEL, SCREEN_LABEL } from '../ga.js';
@@ -21,6 +22,45 @@ const PAGE = 20;
 const TIER = { free: '무료', welcome: '300 MB 체험', lifetime: '1 GB 평생권', plus: '5 GB 이용권' };
 // what GA notes by itself while a page is open; the rest is what somebody did
 const AUTOMATIC = new Set(['session_start', 'user_engagement', 'screen_view', 'page_view', 'scroll', 'first_visit']);
+const patternThumbs = new Map();
+let thumbnailEngine;
+let thumbnailQueue = Promise.resolve();
+
+async function automaticPatternThumb(api, uid, id) {
+  const key = `${uid}/${id}`;
+  if (patternThumbs.has(key)) return patternThumbs.get(key);
+  const job = thumbnailQueue.then(async () => {
+    let blob;
+    try { blob = await api.getUserPatternThumbnail(uid, id); }
+    catch {
+      const pdf = await api.getUserPatternPdf(uid, id);
+      thumbnailEngine ||= engineAside();
+      const doc = await thumbnailEngine.open(new Uint8Array(await pdf.arrayBuffer()), pdfiumAt());
+      let picture;
+      try { picture = await doc.picture(0, 128); }
+      finally { await doc.close(); }
+      const canvas = document.createElement('canvas');
+      canvas.width = picture.width; canvas.height = picture.height;
+      const context = canvas.getContext('2d');
+      if (picture instanceof ImageData) context.putImageData(picture, 0, 0); else context.drawImage(picture, 0, 0);
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.78));
+      if (!blob) throw new Error('미리보기 이미지를 만들지 못했어요');
+      await api.uploadUserPatternThumbnail(uid, id, blob);
+    }
+    return URL.createObjectURL(blob);
+  }).catch((error) => { patternThumbs.delete(key); throw error; });
+  thumbnailQueue = job.catch(() => {});
+  patternThumbs.set(key, job);
+  return job;
+}
+
+function showAutomaticPatternThumb(el, api, uid, id) {
+  const key = `${uid}/${id}`;
+  automaticPatternThumb(api, uid, id).then((url) => {
+    const node = [...$$('[data-list-pattern-thumb]', el)].find((x) => x.dataset.listPatternThumb === key);
+    if (node && !node.querySelector('img')) node.replaceChildren(Object.assign(document.createElement('img'), { src: url, alt: '도안 미리보기' }));
+  }).catch(() => {});
+}
 
 const real = (x) => (x.g?.cls === 'real' ? x.g.n : 0), signed = (x) => real(x) && x.g.n - x.guests, ofClass = (c) => (x) => (x.g?.cls === c ? x.g.n : 0);
 const loginBy = (l) => [(x) => (x.p?.logins.includes(l) ? 1 : 0), (x) => signed(x) && x.g.logins.includes(l)];
@@ -283,7 +323,8 @@ export const COLUMNS = [
   { k: 'first', label: '처음 접속', p: ({ first }) => (first ? html`${date(first)}${sub('가입한 날')}` : NONE), g: ({ g }) => html`${gaDay(g.born || g.firstDay)}${sub(g.born && g.n === 1 && g.starts.length === 1 && `${g.born.slice(8, 10)}:${g.born.slice(10)}`)}` },
   { k: 'patterns', label: '도안', r: true, p: ({ p, patterns, finished }) => {
     const names = (p.list || []).map((x) => x.name).filter(Boolean);
-    return html`${num(patterns)}${sub(`완성 ${num(finished)}`)}${names.length ? html`<span class="sub pattern-names">${names.slice(0, 2).join(' · ')}${names.length > 2 ? ` 외 ${names.length - 2}개` : ''}</span>` : ''}`;
+    const backed = (p.list || []).find((x) => x.backedUp);
+    return html`<span class="pattern-list-cell">${backed ? html`<span class="pattern-list-thumb" data-list-pattern-thumb="${p.uid}/${backed.id}"></span>` : ''}<span class="pattern-list-copy">${num(patterns)}${sub(`완성 ${num(finished)}`)}${names.length ? html`<span class="sub pattern-names">${names.slice(0, 2).join(' · ')}${names.length > 2 ? ` 외 ${names.length - 2}개` : ''}</span>` : ''}</span></span>`;
   }, g: ({ patterns, finished }) => html`${num(patterns)}${sub(`완성 ${num(finished)}`)}`, sum: num },
   { k: 'done', label: '뜬 단', r: true, p: ({ p, done }) => html`${num(done)}${sub(`${num(p.rows)}단 중`)}`, g: ({ done }) => num(done), sum: num },
   { k: 'knitted', label: '마지막 뜨개', p: ({ knitted }) => (knitted ? html`${since(knitted) || date(knitted)}${sub(since(knitted) && dateTime(knitted))}` : NONE) },
@@ -447,6 +488,12 @@ async function list(page) {
       ${rows.length ? html`<tfoot><tr><td class="l">합계 (${n}${deviceView ? '대' : '명'})</td>${cols.map((c) => html`<td class="r">${c.sum ? c.sum(sum(summed(rows, c, f.who, from), c.k)) : ''}</td>`)}</tr></tfoot>` : ''}</table>`.s;
     bindSort($('table', wide), f.sort, () => { f.page = 1; draw(); });
     $$('tr.link', wide).forEach((tr) => tr.addEventListener('click', (e) => { if (!e.target.closest('a')) location.hash = tr.dataset.href; }));
+    if (cols.some((c) => c.k === 'patterns')) {
+      rows.slice((f.page - 1) * PAGE, f.page * PAGE).forEach((x) => {
+        const p = x.p, first = p?.list?.find((pattern) => pattern.backedUp);
+        if (first) showAutomaticPatternThumb(el, ctx.api, p.uid, first.id);
+      });
+    }
     $('#pg', el).replaceChildren(pager(rows.length, f.page, PAGE, (p) => { f.page = p; draw(); }));
     edge();
   }

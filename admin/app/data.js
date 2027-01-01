@@ -120,6 +120,9 @@ export function firestoreApi({ F, db, auth }) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
     },
+    async getUserPatternPdf(uid, id) {
+      return (await media('GET', `/admin/library/${encodeURIComponent(uid)}/${encodeURIComponent(id)}`)).blob();
+    },
     async uploadUserPatternThumbnail(uid, id, file) {
       const token = await idToken();
       const r = await fetch(`${MEDIA_BASE}/admin/library/${encodeURIComponent(uid)}/${encodeURIComponent(id)}/thumb`, {
