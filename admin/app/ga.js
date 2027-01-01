@@ -25,8 +25,8 @@ export const EVENT_LABEL = {
   pattern_add_fail: '도안 추가 실패', pattern_no_chart: '차트를 못 찾은 도안', pattern_open_fail: '도안 열기 실패', pattern_delete: '도안 삭제',
   paywall_blocked: '구독 안내 · 결제할 수 없음', purchase_end: '결제 중단', purchase_restore: '구매 복원',
 };
-export const TOOL_LABEL = { count: '코/단 세기', ink: '필기', pages: '페이지', mini: '미니 창 켜기', pen: '펜', hl: '형광펜' };
-export const METHOD_LABEL = { tap: '차트 탭', button: '완료 버튼', slide: '밀어서 완료', mini: '미니 창' };
+export const TOOL_LABEL = { count: '코/단 세기', ink: '필기', pages: '페이지', mini: 'PIP 모드 켜기', pen: '펜', hl: '형광펜' };
+export const METHOD_LABEL = { tap: '차트 탭', button: '완료 버튼', slide: '밀어서 완료', mini: 'PIP 모드' };
 export const LOGIN_LABEL = { google: 'Google', apple: 'Apple', kakao: '카카오', password: '비밀번호', other: '기타' };
 // what an event says beyond its name: where it began, what was to be bought, why it did not work out
 export const SOURCE_LABEL = {
