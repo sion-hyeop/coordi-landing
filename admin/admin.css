@@ -193,6 +193,7 @@ img { max-width: 100%; }
 .box-body > .tbl-wrap + .fold { margin-top: 12px; }
 /* buttons over a table: each lets its panel down over it */
 .tbl-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; font-size: 15px; }
+.tbl-bar .people-hide-patterns { display: inline-flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; color: var(--g60); }
 .tbl-bar #top b { color: var(--primary-hover); }
 .tbl-bar .only { display: block; font-size: 13px; color: var(--primary); }
 .drops { display: flex; flex: none; gap: 6px; }
@@ -656,6 +657,7 @@ img { max-width: 100%; }
   .tbl-wide th:first-child, .tbl-wide td:first-child { min-width: 132px; max-width: 160px; }
   .tbl-bar { gap: 8px; }
   .tbl-bar .drops { gap: 4px; }
+  .tbl-bar .people-hide-patterns { margin-left: auto; }
   .drop > summary { padding: 0 8px; gap: 4px; }
   /* who, when and for how long side by side on a phone */
   .tbl-people th, .tbl-people td { padding: 9px 6px; }

@@ -12,7 +12,7 @@
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
 import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, fold, drop, bindDrops, shortId, toast, $, $$ } from '../ui.js';
 import { dayFigures, lineChart } from '../charts.js';
-import { ms } from '../data.js?v=20270105-auto-thumbnails-only';
+import { ms } from '../data.js?v=20270106-hide-pattern-info';
 import { engineAside, pdfiumAt } from '../recognition.js';
 import { CLASSES, DAY, dayPoint, deviceName, fromKst, kstDay, languageName, languageNames, lastDays, placeName, recordedAs, soldAs, unsigned, withMarks } from '../devices.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
@@ -97,7 +97,7 @@ const SEEN = { all: '전체', 7: '7일 안', 28: '28일 안', gone: '28일 넘�
 const f = { q: '', who: 'all', seen: 'all', app: '', page: 1, sort: { key: null, dir: -1 } }; // as the list was left; no key: the latest use first
 // What was taken out of the list with the checks at its top: columns, and the devices whose user is in it with an
 // account. This browser remembers it.
-const VIEW_KEY = 'coordi-admin-people-view', view = { off: [], signed: true };
+const VIEW_KEY = 'coordi-admin-people-view', view = { off: [], signed: true, hidePatterns: false };
 try { Object.assign(view, JSON.parse(localStorage.getItem(VIEW_KEY) || '{}')); } catch (e) { /* storage blocked */ }
 const keepView = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(view)); } catch (e) { /* storage blocked */ } };
 let kept = null; // the accounts: {at, data}
@@ -413,10 +413,10 @@ async function list(page) {
     </div>
     <div class="kpis kpis-more" id="more">
       ${failed.devices ? kpi('누적 사용 시간', '—', '', '') : kpi('누적 사용 시간', hours(spent.all), '시간', `로그인 ${hours(spent.signed)}시간 · 비로그인 ${hours(spent.guest)}시간`, added(spent.recent))}
-      ${failed.accounts ? kpi('업로드된 도안', '—', '', '') : kpi('업로드된 도안', ...bytes(sum(users, 'bytes')).split(' '), `PDF ${num(users.reduce((s, x) => s + (x.p?.files || 0), 0))}개 · ${num(users.filter((x) => x.p?.files).length)}명`)}
+      ${view.hidePatterns ? '' : failed.accounts ? kpi('업로드된 도안', '—', '', '') : kpi('업로드된 도안', ...bytes(sum(users, 'bytes')).split(' '), `PDF ${num(users.reduce((s, x) => s + (x.p?.files || 0), 0))}개 · ${num(users.filter((x) => x.p?.files).length)}명`)}
       ${kpi('최근 7일 가입', joined(7), '명', `28일 안에는 ${joined(28)}명`)}
-      ${kpi('도안을 넣은 사용자', people(users.filter((x) => x.patterns)), '명', `완성한 도안 ${num(sum(users, 'finished'))}개`)}
-      ${kpi('뜬 단', num(sum(users, 'done')), '단', crowd(users.filter((x) => x.done)).text)}
+      ${view.hidePatterns ? '' : kpi('도안을 넣은 사용자', people(users.filter((x) => x.patterns)), '명', `완성한 도안 ${num(sum(users, 'finished'))}개`)}
+      ${view.hidePatterns ? '' : kpi('뜬 단', num(sum(users, 'done')), '단', crowd(users.filter((x) => x.done)).text)}
       <button class="btn btn-tertiary btn-sm" type="button" id="rest" aria-expanded="false">더 보기</button>
     </div>
     ${from ? html`<div class="notice notice-gray"><p>해외 기기의 GA 대략적 지역과 기종은 구분에서 <b>실사용 기기 모두</b>를 선택해 기기 행에서 확인할 수 있어요. 이는 이미 GA에 기록된 기기 정보예요. 계정별 서버 지역·기기 기록은 해외에서 사용자가 접속 기록을 켠 경우에만 들어와요.</p></div>` : ''}
@@ -431,7 +431,7 @@ async function list(page) {
           <div class="btn-row end"><button class="btn btn-tertiary" type="reset">조건 지우기</button><button class="btn btn-primary">검색</button></div>
         </form>`)}
         ${drop('cols', '표시 항목', html`<div id="beside"></div><fieldset class="picks" id="picks"><legend>표에 보일 항목</legend>
-          ${columns.map((c) => html`<label class="check"><input type="checkbox" name="${c.k}">${c.label}</label>`)}</fieldset>
+          ${columns.filter((c) => !view.hidePatterns || !['patterns', 'done', 'knitted', 'bytes'].includes(c.k)).map((c) => html`<label class="check"><input type="checkbox" name="${c.k}">${c.label}</label>`)}</fieldset>
           <button class="btn btn-tertiary btn-sm" type="button" id="every">모두 보기</button>`)}
         ${drop('about', '안내', html`<div class="help"><p id="why"></p>
           <p><b>DAU는 하루 동안 앱이나 웹을 쓴 사용자예요.</b> 오늘 로그인한 사용자는 우리 서버 기록으로 세서 접속하면 바로 더해지고(새로고침을 누르면 보여요), 비로그인 사용자는 GA로만 알 수 있어서 2~6시간 늦게 더해져요.</p>
@@ -439,7 +439,7 @@ async function list(page) {
           <p><b>주황색 선은 그날 새로 가입한 계정 수</b>예요. 지난 날도 정확하지만, 그 뒤에 탈퇴한 계정은 빠져요.</p>
           ${!everyone && hidden ? html`<p><b>관리자·테스트 계정 ${num(hidden)}개는 뺐어요.</b> 맨 위 '테스트 계정 수치'를 켜면 보여요.</p>` : ''}
           <p><b>스토어의 설치 수와는 다른 숫자예요.</b> 스토어는 앱을 받은 기기를 모두 세고, 여기는 로그인한 계정과 앱을 연 기록이 있는 기기만 세요. 앱을 연 기록은 ${GA_SINCE}부터 남아요. 그전에 로그인하지 않고 쓰다가 그만둔 사람은 기록이 없어서 빠져 있어요.</p></div>`)}
-      </div></div>
+      </div><label class="check people-hide-patterns" title="도안 이름, 썸네일, 진행 및 백업 정보를 이 화면에서 숨겨요"><input id="hide-patterns" type="checkbox" ${view.hidePatterns ? raw('checked') : ''}>도안 숨김</label></div>
       <div class="tbl-frame"><div class="tbl-wrap" id="tw" tabindex="0" role="region" aria-label="사용자 표"></div></div><div id="pg"></div></section>
     ${fold('이 표를 보는 방법', html`
       ${from ? html`<p><b>계정별 서버 사용 시간 측정은 ${date(from)}부터 시작했어요.</b> 이 날짜 이후 사용자가 앱이나 웹에 접속해 기록이 전송된 시간부터 쌓여요. 그 전의 누적 시간은 GA 기기 기록을 계정에 연결할 수 있을 때만 과거 추정치로 더해요.</p>` : ''}
@@ -477,6 +477,11 @@ async function list(page) {
     keepView();
     draw();
   });
+  $('#hide-patterns', el).addEventListener('change', (e) => {
+    view.hidePatterns = e.target.checked;
+    keepView();
+    again();
+  });
   $('#every', el).addEventListener('click', () => { view.off = []; keepView(); draw(); });
   const [edge, stop] = sideways(wide);
   page.off(stop);
@@ -487,7 +492,7 @@ async function list(page) {
     const rows = sortLines(lines.filter((x) => (counts(x) || (view.signed && beside?.(x))) && chosen(f.app, x.on, x.app) && (f.seen === 'all' || (f.seen === 'gone' ? x.last && age(x) >= 28 : age(x) < +f.seen))
       && (!q || about(x).toLowerCase().includes(q) || x.p?.email.toLowerCase().startsWith(q))), f.sort);
     f.page = Math.min(f.page, Math.max(1, Math.ceil(rows.length / PAGE)));
-    const n = num(heads(rows)), deviceView = DEVICES.includes(f.who), cols = columns.filter((c) => !view.off.includes(c.k)), also = num(rows.reduce((s, x) => s + (counts(x) ? 0 : x.g.n), 0));
+    const n = num(heads(rows)), deviceView = DEVICES.includes(f.who), hiddenPatterns = new Set(['patterns', 'done', 'knitted', 'bytes']), cols = columns.filter((c) => !view.off.includes(c.k) && (!view.hidePatterns || !hiddenPatterns.has(c.k))), also = num(rows.reduce((s, x) => s + (counts(x) ? 0 : x.g.n), 0));
     $$('input', picks).forEach((c) => { c.checked = !view.off.includes(c.name); });
     $('#every', el).disabled = !view.off.length;
     const only = narrowed(f), mark = $('#on', el);
@@ -549,7 +554,7 @@ async function account({ el, ctx, on, off, again }, uid) {
     ${d.accounts === 'ok' ? '' : html`<div class="notice notice-warn"><p>서버에 Firebase 계정 목록을 읽는 권한이 없어서 가입일, 이메일, 이름, 마지막 로그인을 아직 알 수 없어요. 최근 접속은 도안을 동기화한 시각이에요.</p></div>`}
     <dl class="stats box" style="margin:0;border-radius:var(--radius);overflow:hidden">
       <div><dt>가입일</dt><dd>${date(p.joined)}</dd></div><div><dt>최근 접속</dt><dd>${ago(p.last)}</dd></div>
-      <div><dt>도안</dt><dd>${num(p.patterns)}개</dd></div><div><dt>뜬 단</dt><dd>${num(p.done)}단</dd></div>
+      ${view.hidePatterns ? '' : html`<div><dt>도안</dt><dd>${num(p.patterns)}개</dd></div><div><dt>뜬 단</dt><dd>${num(p.done)}단</dd></div>`}
     </dl>
     <div class="cols">
       <section class="box"><div class="box-head"><h2>Firebase 계정</h2><span class="desc">Firebase Authentication에 저장된 계정 정보</span></div>
@@ -572,24 +577,24 @@ async function account({ el, ctx, on, off, again }, uid) {
         <dt>판매자 유형 · 상호</dt><dd>${p.sellerType || none}${p.businessName ? ` · ${p.businessName}` : ''}</dd>
         <dt>판매자 연락 이메일</dt><dd>${p.contactEmail || none}</dd><dt>판매자 약관 동의 시각</dt><dd>${p.creatorTermsAt || none}</dd>
       </dl></div></section>
-      <section class="box"><div class="box-head"><h2>도안 보관함</h2><span class="desc">서버에 동기화된 기록</span></div>
+      ${view.hidePatterns ? '' : html`<section class="box"><div class="box-head"><h2>도안 보관함</h2><span class="desc">서버에 동기화된 기록</span></div>
         <div class="box-body"><dl class="dl">
           <dt>이용권</dt><dd>${p.tier === 'free' ? TIER.free : badge(TIER[p.tier] || p.tier, 'info')}${p.until ? html` <span class="muted small num">${date(p.until)}까지</span>` : ''}${p.term ? html` <span class="muted small">${{ monthly: '월간', yearly: '연간' }[p.term] || p.term} 구독</span>` : ''}</dd>
           <dt>도안</dt><dd>${num(p.patterns)}개 <span class="muted small">완성 ${num(p.finished)}개</span></dd>
           <dt>뜬 단</dt><dd>${num(p.done)}단 <span class="muted small">${num(p.rows)}단 중</span></dd>
           <dt>PDF 백업</dt><dd>${p.files ? html`${num(p.files)}개 <span class="muted small">${bytes(p.bytes)}</span>` : muted('없음')}</dd>
           ${p.backups?.length ? html`<dt>백업 파일</dt><dd>${p.backups.map((f) => html`<div class="nowrap"><span class="num small">${f.id}</span> · ${bytes(f.bytes)} · ${f.uploaded ? dateTime(f.uploaded) : '시각 없음'} <button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${f.id.replace(/\.pdf$/i, '')}">PDF 받기</button></div>`.s).join('')}</dd>` : ''}
-          <dt>마지막 뜨개</dt><dd>${time(p.knitted)}</dd><dt>마지막 동기화</dt><dd>${time(p.synced)}</dd></dl></div></section>
+          <dt>마지막 뜨개</dt><dd>${time(p.knitted)}</dd><dt>마지막 동기화</dt><dd>${time(p.synced)}</dd></dl></div></section>`}
     </div>
     ${d.seenFrom || history ? html`<section class="box"><div class="box-head"><h2>접속 기록</h2><span class="desc">${history ? history.confidence === 'estimated' ? '활동 시각과 로그인 방식으로 GA 기기를 추정했어요' : '로그인 시각과 GA 기기 기록을 연결했어요' : `${date(d.seenFrom)}부터`}</span></div><div class="box-body flush" id="use"></div></section>` : ''}
-    <section class="box"><div class="box-head"><h2>사용자 도안 · 진행</h2><span class="desc">동기화된 도안 이름, 미리보기와 서버 PDF 백업</span></div>
+    ${view.hidePatterns ? '' : html`<section class="box"><div class="box-head"><h2>사용자 도안 · 진행</h2><span class="desc">동기화된 도안 이름, 미리보기와 서버 PDF 백업</span></div>
       <div class="box-body flush tbl-wrap">${list.length ? html`<table class="tbl"><caption class="sr-only">도안별 진행률과 마지막으로 뜬 시각</caption>
         <thead><tr><th scope="col" class="l">미리보기 · 도안 이름</th><th scope="col" class="l">진행</th><th scope="col">뜬 단</th><th scope="col">마지막 뜨개</th><th scope="col">상태</th><th scope="col">파일</th></tr></thead>
         <tbody>${list.map((x, i) => html`<tr><td class="l pattern-detail"><span class="pattern-thumb" data-pattern-thumb="${x.id}" aria-label="도안 썸네일"></span><span class="pattern-title"><strong>${x.name || `도안 ${i + 1}`}</strong>${sub(x.id)}</span></td>
           <td class="l"><span class="rmini"><span style="width:${x.rows ? (x.done / x.rows) * 100 : 0}%"></span></span> <span class="num">${x.rows ? `${Math.round((x.done / x.rows) * 100)}%` : '—'}</span></td>
           <td class="r">${x.rows ? html`${num(x.done)}<span class="sub">${num(x.rows)}단 중</span>` : muted('—')}</td><td class="num nowrap">${ago(x.knitted)}</td>
           <td>${x.finished ? badge('완성', 'success') : x.done ? badge('뜨는 중', 'info') : badge(x.rows ? '시작 전' : '차트 없음', 'gray')}</td>
-          <td class="file-actions">${x.backedUp ? html`<button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${x.id}">PDF 받기</button>` : muted(x.pdf ? '백업 파일 없음' : '서버 백업 없음')}</td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>
+          <td class="file-actions">${x.backedUp ? html`<button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${x.id}">PDF 받기</button>` : muted(x.pdf ? '백업 파일 없음' : '서버 백업 없음')}</td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>`}
     <section class="box"><div class="box-head"><h2>구매 · 문의</h2></div><div class="box-body">${failed ? errorBox(failed) : recordsOf(records)}</div></section>
   </div>`.s;
   $('#mark-account', el)?.addEventListener('click', async (e) => {
