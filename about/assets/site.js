@@ -123,9 +123,20 @@
   }));
 
   const nav = $('.nav');
-  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
+  const meter = $('.scroll-progress span');
+  let scrollPending = false;
+  const paintScroll = () => {
+    scrollPending = false;
+    nav.classList.toggle('scrolled', scrollY > 8);
+    const range = document.documentElement.scrollHeight - innerHeight;
+    if (meter) meter.style.transform = `scaleX(${range > 0 ? Math.min(1, scrollY / range) : 0})`;
+  };
+  addEventListener('scroll', () => {
+    if (!scrollPending) { scrollPending = true; requestAnimationFrame(paintScroll); }
+  }, { passive: true });
+  paintScroll();
 
-  // What is further down comes up once when it is reached.
+  // Editorial reveals arrive once, in small staggered groups, when they enter view.
   if (!reduce) {
     const io = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return;
@@ -133,9 +144,17 @@
       e.target.classList.remove('wait');
       io.unobserve(e.target);
     }), { rootMargin: '0px 0px -8% 0px' });
-    $$('.head, .tile .phone, .stats-photo .phone, .stats-text, .laptop, .pad, .table .phone').forEach((el) => {
+    const staggered = new Map();
+    $$('.shelf, .tiles, .answers').forEach((group) => [...group.children].forEach((el, i) => staggered.set(el, `${Math.min(i, 4) * 85}ms`)));
+    const targets = [
+      ...$$('.head'), ...$$('.shelf figure'), ...$$('.tiles .tile'), ...$$('.stats-photo, .stats-text'), ...$$('.table'),
+      ...$$('.faq > h2, .answers details'), ...$$('.download-text'),
+      ...$$('.tile .phone, .stats-photo .phone, .laptop, .pad, .table .phone'),
+    ];
+    [...new Set(targets)].forEach((el) => {
       if (el.getBoundingClientRect().top < innerHeight) return;
       el.classList.add('wait');
+      el.style.setProperty('--reveal-delay', staggered.get(el) || '0ms');
       io.observe(el);
     });
   }
