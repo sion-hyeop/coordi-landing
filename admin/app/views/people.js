@@ -12,7 +12,7 @@
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
 import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, fold, drop, bindDrops, shortId, toast, $, $$ } from '../ui.js';
 import { dayFigures, lineChart } from '../charts.js';
-import { ms } from '../data.js?v=20270101-user-patterns';
+import { ms } from '../data.js?v=20270102-user-pattern-thumbnails';
 import { CLASSES, DAY, dayPoint, deviceName, fromKst, kstDay, languageName, languageNames, lastDays, placeName, recordedAs, soldAs, unsigned, withMarks } from '../devices.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
 import { GA_SINCE, loadGa, sampleGa, explain, EVENT_LABEL, LOGIN_LABEL, PLATFORM_LABEL, SCREEN_LABEL } from '../ga.js';
@@ -283,7 +283,7 @@ export const COLUMNS = [
   { k: 'first', label: '처음 접속', p: ({ first }) => (first ? html`${date(first)}${sub('가입한 날')}` : NONE), g: ({ g }) => html`${gaDay(g.born || g.firstDay)}${sub(g.born && g.n === 1 && g.starts.length === 1 && `${g.born.slice(8, 10)}:${g.born.slice(10)}`)}` },
   { k: 'patterns', label: '도안', r: true, p: ({ p, patterns, finished }) => {
     const names = (p.list || []).map((x) => x.name).filter(Boolean);
-    return html`${num(patterns)}${sub(`완성 ${num(finished)}`)}${names.length ? sub(`${names.slice(0, 2).join(' · ')}${names.length > 2 ? ` 외 ${names.length - 2}개` : ''}`) : ''}`;
+    return html`${num(patterns)}${sub(`완성 ${num(finished)}`)}${names.length ? html`<span class="sub pattern-names">${names.slice(0, 2).join(' · ')}${names.length > 2 ? ` 외 ${names.length - 2}개` : ''}</span>` : ''}`;
   }, g: ({ patterns, finished }) => html`${num(patterns)}${sub(`완성 ${num(finished)}`)}`, sum: num },
   { k: 'done', label: '뜬 단', r: true, p: ({ p, done }) => html`${num(done)}${sub(`${num(p.rows)}단 중`)}`, g: ({ done }) => num(done), sum: num },
   { k: 'knitted', label: '마지막 뜨개', p: ({ knitted }) => (knitted ? html`${since(knitted) || date(knitted)}${sub(since(knitted) && dateTime(knitted))}` : NONE) },
@@ -442,7 +442,7 @@ async function list(page) {
     $('#why', el).innerHTML = String(emptyCells(rows, cols, from, f.sort.key, d.seenStarts));
     wide.innerHTML = html`<table class="tbl tbl-wide tbl-people"><caption class="sr-only">사용자별 ${cols.map((c) => c.label).join(', ')}</caption>
       <thead><tr><th scope="col" class="l" data-sort="title">사용자</th>${cols.map((c) => html`<th scope="col" ${c.still ? '' : raw(`data-sort="${c.k}"`)}>${c.label}</th>`)}</tr></thead>
-      <tbody>${rows.length ? rows.slice((f.page - 1) * PAGE, f.page * PAGE).map((x) => html`<tr class="link" data-href="${hrefOf(x)}">${nameCell(x)}${cols.map((c) => html`<td class="${c.r ? 'r' : 'num'}">${cellOf(c, x, from ? 0 : d.seenStarts)}</td>`)}</tr>`)
+      <tbody>${rows.length ? rows.slice((f.page - 1) * PAGE, f.page * PAGE).map((x) => html`<tr class="link" data-href="${hrefOf(x)}">${nameCell(x)}${cols.map((c) => html`<td class="${c.k === 'patterns' ? 'pattern-cell' : c.r ? 'r' : 'num'}">${cellOf(c, x, from ? 0 : d.seenStarts)}</td>`)}</tr>`)
       : html`<tr class="tbl-empty"><td colspan="${cols.length + 1}">${lines.length ? empty('조건에 맞는 사용자가 없어요', '', 'search') : empty('아직 사용자가 없어요', '', 'users')}</td></tr>`}</tbody>
       ${rows.length ? html`<tfoot><tr><td class="l">합계 (${n}${deviceView ? '대' : '명'})</td>${cols.map((c) => html`<td class="r">${c.sum ? c.sum(sum(summed(rows, c, f.who, from), c.k)) : ''}</td>`)}</tr></tfoot>` : ''}</table>`.s;
     bindSort($('table', wide), f.sort, () => { f.page = 1; draw(); });
@@ -519,14 +519,14 @@ async function account({ el, ctx, on, off, again }, uid) {
           <dt>마지막 뜨개</dt><dd>${time(p.knitted)}</dd><dt>마지막 동기화</dt><dd>${time(p.synced)}</dd></dl></div></section>
     </div>
     ${d.seenFrom || history ? html`<section class="box"><div class="box-head"><h2>접속 기록</h2><span class="desc">${history ? history.confidence === 'estimated' ? '활동 시각과 로그인 방식으로 GA 기기를 추정했어요' : '로그인 시각과 GA 기기 기록을 연결했어요' : `${date(d.seenFrom)}부터`}</span></div><div class="box-body flush" id="use"></div></section>` : ''}
-    <section class="box"><div class="box-head"><h2>사용자 도안 · 진행</h2><span class="desc">동기화된 도안 이름과 서버 PDF 백업</span></div>
+    <section class="box"><div class="box-head"><h2>사용자 도안 · 진행</h2><span class="desc">동기화된 도안 이름, 미리보기와 서버 PDF 백업</span></div>
       <div class="box-body flush tbl-wrap">${list.length ? html`<table class="tbl"><caption class="sr-only">도안별 진행률과 마지막으로 뜬 시각</caption>
-        <thead><tr><th scope="col" class="l">도안 이름 · 파일 ID</th><th scope="col" class="l">진행</th><th scope="col">뜬 단</th><th scope="col">마지막 뜨개</th><th scope="col">상태</th><th scope="col">원본 PDF</th></tr></thead>
-        <tbody>${list.map((x, i) => html`<tr><td class="l"><strong>${x.name || `도안 ${i + 1}`}</strong>${sub(x.id)}</td>
+        <thead><tr><th scope="col" class="l">미리보기 · 도안 이름</th><th scope="col" class="l">진행</th><th scope="col">뜬 단</th><th scope="col">마지막 뜨개</th><th scope="col">상태</th><th scope="col">파일</th></tr></thead>
+        <tbody>${list.map((x, i) => html`<tr><td class="l pattern-detail"><span class="pattern-thumb" data-pattern-thumb="${x.id}" aria-label="도안 썸네일"></span><span class="pattern-title"><strong>${x.name || `도안 ${i + 1}`}</strong>${sub(x.id)}</span></td>
           <td class="l"><span class="rmini"><span style="width:${x.rows ? (x.done / x.rows) * 100 : 0}%"></span></span> <span class="num">${x.rows ? `${Math.round((x.done / x.rows) * 100)}%` : '—'}</span></td>
           <td class="r">${x.rows ? html`${num(x.done)}<span class="sub">${num(x.rows)}단 중</span>` : muted('—')}</td><td class="num nowrap">${ago(x.knitted)}</td>
           <td>${x.finished ? badge('완성', 'success') : x.done ? badge('뜨는 중', 'info') : badge(x.rows ? '시작 전' : '차트 없음', 'gray')}</td>
-          <td>${x.backedUp ? html`<button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${x.id}">PDF 받기</button>` : muted(x.pdf ? '백업 파일 없음' : '서버 백업 없음')}</td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>
+          <td class="file-actions">${x.backedUp ? html`<button type="button" class="btn btn-tertiary btn-sm" data-download-pattern="${x.id}">PDF 받기</button>` : muted(x.pdf ? '백업 파일 없음' : '서버 백업 없음')}<label class="btn btn-tertiary btn-sm thumb-upload">썸네일 올리기<input type="file" accept="image/png,image/jpeg,image/webp" data-upload-thumbnail="${x.id}" hidden></label></td></tr>`)}</tbody></table>` : empty('서버에 동기화된 도안이 없어요', '도안이 기기에만 있거나 아직 넣지 않았어요.')}</div></section>
     <section class="box"><div class="box-head"><h2>구매 · 문의</h2></div><div class="box-body">${failed ? errorBox(failed) : recordsOf(records)}</div></section>
   </div>`.s;
   $('#mark-account', el)?.addEventListener('click', async (e) => {
@@ -551,6 +551,35 @@ async function account({ el, ctx, on, off, again }, uid) {
       button.disabled = false;
     }
   }));
+  $$('[data-upload-thumbnail]', el).forEach((input) => input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { toast('썸네일은 2 MB 이하로 올려주세요', 'err', 5000); input.value = ''; return; }
+    const id = input.dataset.uploadThumbnail;
+    const preview = [...$$('[data-pattern-thumb]', el)].find((x) => x.dataset.patternThumb === id);
+    const previous = preview?.dataset.objectUrl;
+    const local = URL.createObjectURL(file);
+    if (preview) { preview.replaceChildren(Object.assign(document.createElement('img'), { src: local, alt: '' })); preview.dataset.objectUrl = local; }
+    try {
+      await ctx.api.uploadUserPatternThumbnail(uid, id, file);
+      if (previous) URL.revokeObjectURL(previous);
+      toast('썸네일을 저장했어요');
+    } catch (err) {
+      if (preview) { preview.replaceChildren(); delete preview.dataset.objectUrl; }
+      URL.revokeObjectURL(local);
+      if (preview && previous) { preview.replaceChildren(Object.assign(document.createElement('img'), { src: previous, alt: '' })); preview.dataset.objectUrl = previous; }
+      toast(`썸네일을 저장하지 못했어요: ${err.message}`, 'err', 6000);
+    } finally { input.value = ''; }
+  }));
+  $$('[data-pattern-thumb]', el).forEach(async (preview) => {
+    try {
+      const blob = await ctx.api.getUserPatternThumbnail(uid, preview.dataset.patternThumb);
+      if (!el.contains(preview) || preview.dataset.objectUrl) return;
+      const url = URL.createObjectURL(blob);
+      preview.dataset.objectUrl = url;
+      preview.replaceChildren(Object.assign(document.createElement('img'), { src: url, alt: '' }));
+    } catch { /* Keep the upload placeholder when no thumbnail exists yet. */ }
+  });
   if (!d.seenFrom && !history) return;
   const use = (names) => {
     $('#use', el).innerHTML = useOf(p, d.seenFrom || 0, names, history).s;

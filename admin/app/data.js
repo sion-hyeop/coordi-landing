@@ -120,6 +120,17 @@ export function firestoreApi({ F, db, auth }) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
     },
+    async uploadUserPatternThumbnail(uid, id, file) {
+      const token = await idToken();
+      const r = await fetch(`${MEDIA_BASE}/admin/library/${encodeURIComponent(uid)}/${encodeURIComponent(id)}/thumb`, {
+        method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': file.type }, body: file,
+      });
+      if (!r.ok) throw Object.assign(new Error(`파일 서버 ${r.status}: ${(await r.text()).slice(0, 120)}`), { status: r.status });
+      return r.json();
+    },
+    async getUserPatternThumbnail(uid, id) {
+      return (await media('GET', `/admin/library/${encodeURIComponent(uid)}/${encodeURIComponent(id)}/thumb`)).blob();
+    },
     updatePost(id, patch) { return updateDoc(doc(db, 'posts', id), { ...patch, updatedAt: serverTimestamp() }); },
     setPostHidden(id, hidden, reason) {
       return updateDoc(doc(db, 'posts', id), { hidden, hiddenReason: hidden ? reason : '', updatedAt: serverTimestamp() });
