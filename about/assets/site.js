@@ -2,6 +2,14 @@
 // those of the app are its own demo patterns.
 (function () {
   'use strict';
+  const oldLanding = location.hostname === 'about.coordi.dev' || (location.hostname === 'coordi.dev' && /^\/about\/?$/.test(location.pathname));
+  if (oldLanding) {
+    const next = new URL('https://landing.coordi.dev/');
+    next.search = location.search;
+    next.hash = location.hash;
+    location.replace(next.href);
+    return;
+  }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const fmt = (n) => n.toLocaleString('en-US');
@@ -10,7 +18,7 @@
   const T = {
     ko: {},
     en: {
-      pageTitle: 'Coordi · Knitting chart reader & row tracker for PDF patterns', brand: 'Coordi', navWeb: 'Web app',
+      pageTitle: 'Coordi · A calmer workspace for every knitting project', heroEyebrow: 'A thoughtful workspace for your knitting', brand: 'Coordi', navWeb: 'Web app',
       navProgress: 'Rows', navLibrary: 'Library', navTools: 'Patterns', navStats: 'Stats', navAnywhere: 'Web',
       heroTitle: 'Pick up where<br>you left off',
       heroLead: 'Open a PDF pattern and Coordi finds the charts and counts the stitches in every row. Tap the row you’ve finished to see the next one.',

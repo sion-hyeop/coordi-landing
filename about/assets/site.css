@@ -1,11 +1,12 @@
 :root { /* as in the app: mobile/lib/ui/theme.dart. The photos carry the colour. */
   --bg: #FFFFFF;
   --ink: #111111;
-  --body: #444444;
-  --muted: #6B6B6B;
-  --line: #E5E5E5;
-  --tile: #F5F5F5;
-  --next: #FF5A1F; /* the outline of the next row, in the app too */
+  --body: #514D48;
+  --muted: #77716A;
+  --line: #E8E3DC;
+  --tile: #F6F3EE;
+  --next: #D96545; /* the outline of the next row, in the app too */
+  --accent: #B9573E;
   --max: 1312px;
   --gutter: clamp(20px, 4.45vw, 64px);
   --side: max(var(--gutter), calc((100vw - var(--max)) / 2));
@@ -43,6 +44,8 @@ p { text-wrap: pretty; }
 .head.row { display: flex; align-items: end; justify-content: space-between; gap: 28px; }
 .head.center { text-align: center; }
 .head.center p { margin-inline: auto; }
+.eyebrow { margin-bottom: 18px; color: var(--accent); font-size: 12px; font-weight: 760; letter-spacing: .12em; }
+.eyebrow::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 9px 1px 0; border-radius: 50%; background: currentColor; }
 .new {
   display: inline-block; vertical-align: middle; margin-left: .2em; padding: 5px 9px 4px;
   background: var(--ink); color: #fff; border-radius: 4px;
@@ -85,7 +88,7 @@ p { text-wrap: pretty; }
 .phone::after { content: ""; position: absolute; left: 35.5%; top: 3.15%; width: 29%; height: 3.9%; border-radius: 99px; background: #121212; }
 
 /* ---------- opening ---------- */
-.hero { position: relative; overflow: hidden; height: clamp(600px, min(56.25vw, 100svh - 64px), 920px); }
+.hero { position: relative; overflow: hidden; height: clamp(600px, min(56.25vw, 100svh - 64px), 920px); background: #FBFAF8; }
 .stage { position: absolute; inset: 0 0 0 auto; height: 100%; aspect-ratio: 16 / 9; }
 .stage-photo { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(to right, transparent, #000 9%); mask-image: linear-gradient(to right, transparent, #000 9%); }
 .lying { position: absolute; left: 60.2%; top: 16.5%; width: 17.4%; transform: rotate(-5deg); }
@@ -129,19 +132,19 @@ section { margin-bottom: clamp(96px, 12vw, 184px); }
 .folders button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--tile); font-weight: 650; font-size: 15px; }
 .folders button:hover { background: #EAEAEA; }
 .folders [aria-pressed=true], .folders [aria-pressed=true]:hover { background: var(--ink); color: #fff; }
-.shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.35vw, 20px); padding-inline: var(--side); }
 .shelf figure { margin: 0; }
 .shelf figure[hidden] { display: none; }
-.shelf img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: var(--tile); }
-.shelf figcaption { position: relative; display: flex; justify-content: space-between; gap: 10px; padding: 15px clamp(12px, 1.4vw, 20px) 30px; font-size: 15px; line-height: 1.35; }
-.shelf figcaption::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--line); }
-.shelf i { position: absolute; left: 0; top: 0; height: 4px; background: var(--ink); }
+.shelf img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: var(--tile); border-radius: 8px; }
+.shelf figcaption { position: relative; display: flex; justify-content: space-between; gap: 10px; padding: 16px 2px 24px; font-size: 15px; line-height: 1.35; }
+.shelf figcaption::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--line); }
+.shelf i { position: absolute; left: 0; top: 0; height: 2px; background: var(--accent); }
 .shelf b { font-weight: 660; }
 .shelf span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- what the page of a pattern can do ---------- */
 .tiles { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; padding-inline: max(12px, calc((100vw - 1560px) / 2)); }
-.tile { position: relative; grid-column: span 5; height: clamp(560px, 50vw, 760px); overflow: hidden; background: var(--tile); border-radius: 8px; }
+.tile { position: relative; grid-column: span 5; height: clamp(560px, 50vw, 760px); overflow: hidden; background: var(--tile); border-radius: 12px; }
 .tile.wide { grid-column: span 7; }
 .tile-text { position: relative; z-index: 2; padding: clamp(24px, 2.7vw, 44px); }
 .tile p { margin-top: 10px; max-width: 24em; color: var(--body); }
@@ -158,7 +161,7 @@ section { margin-bottom: clamp(96px, 12vw, 184px); }
 
 /* ---------- statistics ---------- */
 .stats { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: clamp(36px, 6.5vw, 104px); padding-right: var(--side); }
-.stats-photo { position: relative; background: var(--tile); height: clamp(540px, 54vw, 820px); overflow: hidden; }
+.stats-photo { position: relative; background: var(--tile); height: clamp(540px, 54vw, 820px); overflow: hidden; border-radius: 12px; }
 .stats-photo > img { position: absolute; left: -7%; top: -2%; width: 76%; max-width: none; mix-blend-mode: multiply; }
 .stats-photo .phone { position: absolute; width: clamp(220px, 21vw, 326px); right: 8%; bottom: -7%; }
 .stats-text p { margin-top: 18px; color: var(--body); font-size: clamp(16px, 1.35vw, 19px); }
@@ -191,7 +194,7 @@ details[open] summary::after { transform: translateY(3px) rotate(225deg); }
 details p { color: var(--body); max-width: 46em; margin: -4px 0 26px; line-height: 1.75; }
 
 /* ---------- to end with ---------- */
-.download { position: relative; overflow: hidden; height: clamp(480px, 52vw, 980px); margin-bottom: 0; background: #F1F2F4; }
+.download { position: relative; overflow: hidden; height: clamp(480px, 52vw, 980px); margin-bottom: 0; background: #F4F1EC; }
 .download > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 60%; }
 .download-text { position: absolute; left: var(--side); top: 50%; transform: translateY(-50%); max-width: 56%; }
 .download p { margin: 16px 0 30px; color: var(--body); font-size: clamp(16px, 1.4vw, 20px); }
@@ -245,6 +248,7 @@ details p { color: var(--body); max-width: 46em; margin: -4px 0 26px; line-heigh
   .knit-state { justify-content: space-between; }
   .knit-buttons { display: grid; grid-template-columns: auto 1fr; }
   .shelf { grid-template-columns: 1fr 1fr; }
+  .shelf { gap: 8px 12px; }
   .shelf figcaption { font-size: 14px; flex-direction: column; gap: 0; padding-bottom: 24px; }
   .tiles { grid-template-columns: 1fr; gap: 10px; }
   .tile, .tile.wide { grid-column: auto; height: min(148vw, 620px); }
