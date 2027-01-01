@@ -12,7 +12,7 @@
 //   #/people · #/people/a/{uid} · #/people/d/{device key} · #/people/devices (the devices, chosen in the list)
 import { html, raw, num, won, bytes, date, dateTime, ago, duration, badge, statusBadge, loading, empty, errorBox, pager, bindSort, sideways, icon, fold, drop, bindDrops, shortId, toast, $, $$ } from '../ui.js';
 import { dayFigures, lineChart } from '../charts.js';
-import { ms } from '../data.js';
+import { ms } from '../data.js?v=20270101-user-patterns';
 import { CLASSES, DAY, dayPoint, deviceName, fromKst, kstDay, languageName, languageNames, lastDays, placeName, recordedAs, soldAs, unsigned, withMarks } from '../devices.js';
 import { ASKS_FROM, LOCKS_FROM, NOTICES_FROM, chosen, older } from '../appver.js';
 import { GA_SINCE, loadGa, sampleGa, explain, EVENT_LABEL, LOGIN_LABEL, PLATFORM_LABEL, SCREEN_LABEL } from '../ga.js';
