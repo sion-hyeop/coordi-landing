@@ -37,15 +37,31 @@ async function automaticPatternThumb(api, uid, id) {
       thumbnailEngine ||= engineAside();
       const doc = await thumbnailEngine.open(new Uint8Array(await pdf.arrayBuffer()), pdfiumAt());
       let picture;
-      try { picture = await doc.picture(0, 128); }
+      try { picture = await doc.picture(0, 160); }
       finally { await doc.close(); }
       const canvas = document.createElement('canvas');
       canvas.width = picture.width; canvas.height = picture.height;
       const context = canvas.getContext('2d');
       if (picture instanceof ImageData) context.putImageData(picture, 0, 0); else context.drawImage(picture, 0, 0);
-      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.78));
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.68));
       if (!blob) throw new Error('미리보기 이미지를 만들지 못했어요');
       await api.uploadUserPatternThumbnail(uid, id, blob);
+    }
+    if (blob.type !== 'image/webp' || blob.size > 32 * 1024) {
+      try {
+        const bitmap = await createImageBitmap(blob);
+        const scale = Math.min(1, 160 / bitmap.width, 220 / bitmap.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const smaller = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.76));
+        if (smaller && smaller.size < blob.size * 0.92) {
+          await api.uploadUserPatternThumbnail(uid, id, smaller);
+          blob = smaller;
+        }
+      } catch { /* Keep the already stored image if this browser cannot re-encode it. */ }
     }
     return URL.createObjectURL(blob);
   }).catch((error) => { patternThumbs.delete(key); throw error; });

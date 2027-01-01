@@ -324,7 +324,7 @@ img { max-width: 100%; }
 .tbl-people .pattern-cell { width: 174px; min-width: 160px; max-width: 190px; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .tbl-people .pattern-names { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.35; }
 .tbl-people .pattern-list-cell { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.tbl-people .pattern-list-thumb { display: inline-grid; width: 34px; height: 44px; flex: 0 0 34px; place-items: center; overflow: hidden; border: 1px solid var(--g20); border-radius: 5px; background: var(--g5); }
+.tbl-people .pattern-list-thumb { display: inline-grid; width: 52px; height: 72px; flex: 0 0 52px; place-items: center; overflow: hidden; border: 1px solid var(--g20); border-radius: 6px; background: var(--g5); }
 .tbl-people .pattern-list-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .tbl-people .pattern-list-copy { min-width: 0; max-width: 125px; }
 .tbl-wide th:first-child, .tbl-wide td:first-child { position: sticky; left: 0; z-index: 1; min-width: 210px; max-width: 280px; white-space: normal; }
@@ -664,7 +664,7 @@ img { max-width: 100%; }
   .tbl-people th:first-child, .tbl-people td:first-child { min-width: 118px; max-width: 124px; padding-left: 8px; }
   .tbl-people .sub, .tbl-people span.added { font-size: 12px; }
   .tbl-people .pattern-cell { width: 150px; min-width: 136px; max-width: 158px; }
-  .tbl-people .pattern-list-thumb { width: 30px; height: 40px; flex-basis: 30px; }
+  .tbl-people .pattern-list-thumb { width: 46px; height: 64px; flex-basis: 46px; }
   .tbl-people .pattern-list-copy { max-width: 112px; }
   .picks { gap: 10px 14px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
