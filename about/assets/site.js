@@ -35,7 +35,7 @@
       toolsTitle: 'Easier than paper', isNew: 'New',
       recTitle: 'It finds the charts', recBody: 'Coordi reads the grid on every page and lists row numbers and stitch counts, even when the width changes as you shape a sleeve.',
       cntTitle: 'Count with a fingertip', cntBody: 'Hold a square and slide across to count stitches, or up and down to count rows.', altCount: 'Twelve stitches counted by sliding a finger',
-      noteTitle: 'Stick a note on it', noteBody: 'Drag it anywhere and pick its colour and text size.', noteLabel: 'Next row', noteRows: 'From row 28', altNotes: 'A yellow and a blue sticky note on a chart',
+      noteTitle: 'Stick a note on it', noteBody: 'Drag it anywhere and pick its colour and text size.', altNotes: 'A yellow and a blue sticky note on a chart',
       inkTitle: 'Draw on the pattern', inkBody: 'Write with a finger or Apple Pencil. Hold at the end of a stroke to straighten it.', altInk: 'A circle and an arrow drawn in red on a photo of a bag',
       statTitle: 'See it add up', statBody: 'Just check your rows. The Stats tab does the rest.', altStats: 'The Stats tab with this week’s knitting time as bars',
       stat1: 'Knitting time', stat1s: 'by week and by pattern', stat2: 'Knitting calendar', stat2s: 'every day you knitted',
@@ -164,7 +164,7 @@
     const canvas = $('#knit'), g = canvas.getContext('2d'), next = $('#knitNext'), undo = $('#knitUndo');
     const ROWS = 31, FLAT = 0.86; // a stitch is wider than it is high
     const YARN = { red: '#D0141B', blue: '#143FC4', green: '#2C8A37', pink: '#EC6B9C', black: '#232325' }, WHITE = '#F4F1EA';
-    let yarn = 'red', cols = 0, cell = 0, high = 0, left = 0, top = 0, dpr = 1, done = 0, goal = 0, cursor = 0, frame = 0, touched = false, sprites = {}, lastFrame = 0, rowMs = 520;
+    let yarn = 'red', cols = 0, cell = 0, high = 0, left = 0, top = 0, dpr = 1, done = 0, goal = 0, cursor = 0, frame = 0, touched = false, sprites = {};
 
     // White stitches of row r (0 is the lowest) in column c: a band of eight-pointed stars, 24 stitches apart.
     function white(c, r) {
@@ -232,6 +232,38 @@
       draw();
     }
     const wool = (color) => sprites[color] ||= [1, 2, 3, 4].map((i) => stitch(color, i));
+    /** A loop as it lies over the needle. */
+    function loop(color) {
+      if (sprites['loop' + color]) return sprites['loop' + color];
+      const thick = Math.max(5, high * 0.56), s = document.createElement('canvas'), x = s.getContext('2d');
+      s.width = Math.ceil(cell * 0.64 * dpr); s.height = Math.ceil(thick * 1.7 * dpr);
+      x.scale(dpr, dpr);
+      x.translate(s.width / dpr / 2, s.height / dpr / 2);
+      const round = x.createLinearGradient(-cell * 0.24, 0, cell * 0.24, 0);
+      round.addColorStop(0, mix(color, '#000000', 0.28)); round.addColorStop(0.45, mix(color, '#FFFFFF', 0.14)); round.addColorStop(1, mix(color, '#000000', 0.34));
+      x.fillStyle = round;
+      x.beginPath(); x.ellipse(0, 0, cell * 0.25, thick * 0.74, 0.16, 0, 7); x.fill();
+      return (sprites['loop' + color] = s);
+    }
+    /** A needle from its point at (x, y) towards way (1 right, -1 left). Near the work it leans by [lean]; then it runs level at [base]. */
+    function needle(x, y, way, long, lean, thick, base = y) {
+      const tip = Math.max(22, cell * 1.6), bend = cell * 9, end = x + way * long, half = thick / 2, W = canvas.clientWidth;
+      const mid = lean ? (q) => base + (y - base) * Math.exp(-q / (bend * 0.5)) : () => base;
+      g.save();
+      g.shadowColor = 'rgba(0,0,0,.32)'; g.shadowBlur = 5; g.shadowOffsetY = 3 * dpr;
+      const metal = g.createLinearGradient(0, base - half, 0, base + half);
+      metal.addColorStop(0, '#5A5A5E'); metal.addColorStop(0.32, '#1D1D1F'); metal.addColorStop(1, '#050505');
+      g.fillStyle = metal;
+      const path = [];
+      for (let i = 0; i <= 24; i++) { const q = (i / 24) ** 1.6 * Math.min(long, bend * 2.5); path.push([x + way * q, mid(q), half * Math.min(1, Math.sqrt(q / tip) * 0.96 + 0.04)]); }
+      g.beginPath();
+      path.forEach(([px, py, r], i) => (i ? g.lineTo(px, py - r) : g.moveTo(px, py)));
+      g.lineTo(end, base - half); g.lineTo(end, base + half);
+      path.reverse().forEach(([px, py, r]) => g.lineTo(px, py + r));
+      g.fill();
+      if (end > -thick && end < W + thick) { g.beginPath(); g.arc(end, base, thick * 0.95, 0, 7); g.fill(); }
+      g.restore();
+    }
     const yOf = (r) => top + (ROWS - 1 - r) * high; // the upper edge of row r
 
     function draw() {
@@ -259,77 +291,51 @@
           g.drawImage((white(c, r) ? b : a)[(c * 7 + r * 13) % 4], left + (c + 0.5) * cell - w / 2, yOf(r) + high / 2 - h / 2, w, h);
         }
       }
-      // the live row: each little loop settles into wool as the working yarn advances
-      const active = Math.min(cols, cursor), activeRow = done;
-      if (activeRow < ROWS && active > 0) {
-        const a = wool(color), b = wool(WHITE), sw = a[0].width / dpr, sh = a[0].height / dpr;
-        const reverse = activeRow % 2 === 1;
-        for (let i = 0; i < Math.floor(active); i++) {
-          const c = reverse ? cols - 1 - i : i;
-          g.drawImage((white(c, activeRow) ? b : a)[(c * 7 + activeRow * 13) % 4], left + (c + 0.5) * cell - sw / 2, yOf(activeRow) + high / 2 - sh / 2, sw, sh);
-        }
-      }
-      // the needle that holds the last row
-      const y = yOf(done) + high * (done ? 1.02 : 1), thick = Math.max(5, high * 0.56), end = left + cols * cell + 6;
-      if (done < ROWS) {
+      // The row being knitted. Two needles, as in the hand: one gives up its loops while the other, a row higher, takes the
+      // new ones, and they cross where the work is. Every other row is worked from the other side.
+      const across = cols * cell, right = left + across, thick = Math.max(5, high * 0.56), busy = cursor > 0 && done < ROWS;
+      const fromLeft = done % 2 === 0, at = fromLeft ? left + cursor * cell : right - cursor * cell;
+      const low = yOf(done) + high * (done ? 1.02 : 1), up = yOf(done) + high * 0.02;
+      if (done < ROWS) { // the row to knit, as the app marks it; it steps back while the needles are there
+        g.globalAlpha = Math.max(0, 1 - Math.min(cursor, cols - cursor) / (cols * 0.08));
+        g.fillStyle = 'rgba(255,90,31,.12)';
+        g.fillRect(left, yOf(done), across, high);
         g.strokeStyle = '#FF5A1F';
         g.lineWidth = 2;
-        g.fillStyle = 'rgba(255,90,31,.1)';
-        g.fillRect(left, yOf(done), cols * cell, high);
-        g.strokeRect(left - 1, yOf(done) - 1, cols * cell + 2, high + 1);
+        g.strokeRect(left - 1, yOf(done) - 1, across + 2, high + 1);
+        g.globalAlpha = 1;
       }
-      g.save();
-      g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 5; g.shadowOffsetY = 3;
-      const metal = g.createLinearGradient(0, y - thick / 2, 0, y + thick / 2);
-      metal.addColorStop(0, '#4A4A4D'); metal.addColorStop(0.35, '#1B1B1D'); metal.addColorStop(1, '#050505');
-      g.fillStyle = metal;
-      g.beginPath();
-      g.moveTo(1, y); // the tip
-      g.quadraticCurveTo(left * 0.5, y - thick / 2, left, y - thick / 2);
-      g.lineTo(end, y - thick / 2); g.lineTo(end, y + thick / 2); g.lineTo(left, y + thick / 2);
-      g.quadraticCurveTo(left * 0.5, y + thick / 2, 1, y);
-      g.fill();
-      g.beginPath(); g.arc(end + thick * 0.5, y, thick * 0.95, 0, 7); g.fill();
-      g.restore();
-      if (done) for (let c = 0; c < cols; c++) { // the loops on it
-        const k = white(c, done - 1) ? WHITE : color, x = left + (c + 0.5) * cell;
-        const loop = g.createLinearGradient(x - cell * 0.24, 0, x + cell * 0.24, 0);
-        loop.addColorStop(0, mix(k, '#000000', 0.28)); loop.addColorStop(0.45, mix(k, '#FFFFFF', 0.14)); loop.addColorStop(1, mix(k, '#000000', 0.34));
-        g.fillStyle = loop;
-        g.beginPath(); g.ellipse(x, y, cell * 0.25, thick * 0.74, 0.16, 0, 7); g.fill();
+      if (busy) {
+        const a = wool(color), b = wool(WHITE), w = a[0].width / dpr, h = a[0].height / dpr, soft = Math.min(6, cols / 8);
+        for (let i = 0; i < cursor; i++) {
+          const c = fromLeft ? i : cols - 1 - i, k = Math.min(1, (cursor - i) / soft), ease = 1 - (1 - k) * (1 - k); // the newest are still loops
+          g.globalAlpha = Math.min(1, k * 2.2);
+          g.drawImage((white(c, done) ? b : a)[(c * 7 + done * 13) % 4], left + (c + 0.5) * cell - w / 2, yOf(done) + high / 2 - (h / 2) * ease + (1 - ease) * high * 0.4, w, h * ease);
+        }
+        g.globalAlpha = 1;
       }
-      // a live yarn loop and a few soft fibres at the needle tip
-      if (activeRow < ROWS && active > 0 && active < cols + 0.01) {
-        const i = Math.min(cols - 1, Math.floor(active)), progress = active - Math.floor(active);
-        const c = activeRow % 2 ? cols - 1 - i : i;
-        const x = left + (c + (activeRow % 2 ? 1 - progress : progress)) * cell;
-        const stitchColor = white(c, activeRow) ? WHITE : color;
+      const loops = (row, y, has) => { for (let c = 0; c < cols; c++) if (row >= 0 && has(c)) { const k = loop(white(c, row) ? WHITE : color); g.drawImage(k, left + (c + 0.5) * cell - k.width / dpr / 2, y((c + 0.5) * cell + left) - k.height / dpr / 2, k.width / dpr, k.height / dpr); } };
+      const knob = across + thick * 1.6; // from the point to the knob
+      if (!busy) {
+        const side = done % 2 ? -1 : 1; // the knob is where the last row began
+        needle(side > 0 ? left - 24 : right + 24, low, side, knob + 24, 0, thick);
+        loops(done - 1, () => low, () => true);
+      } else {
+        const way = fromLeft ? 1 : -1, tilt = high * 0.5, reach = cell * 1.5;
+        const old = (x) => low - tilt * Math.exp(-Math.abs(x - at) / (cell * 5)), fresh = (x) => up + tilt * Math.exp(-Math.abs(x - at) / (cell * 5));
+        needle(at - way * reach, old(at) - high * 0.16, way, knob, (old(at) - low - high * 0.16) / (cell * 9), thick, low);
+        loops(done - 1, old, (c) => (fromLeft ? c + 0.5 > cursor : cols - c - 0.5 > cursor));
+        needle(at + way * reach, fresh(at) + high * 0.16, -way, knob, (fresh(at) - up + high * 0.16) / (cell * 9), thick, up);
+        loops(done, fresh, (c) => (fromLeft ? c + 0.5 < cursor - 0.6 : cols - c - 0.5 < cursor - 0.6));
+        // the needles are longer than the picture: they fade where it ends
         g.save();
-        g.lineCap = 'round';
-        g.strokeStyle = mix(stitchColor, '#FFFFFF', 0.2);
-        g.lineWidth = Math.max(1.4, cell * 0.13);
-        g.shadowColor = mix(stitchColor, '#000000', 0.18); g.shadowBlur = 4;
-        g.beginPath();
-        g.moveTo(x, y - thick * 0.8);
-        g.bezierCurveTo(x + cell * 0.34, y - high * 0.5, x - cell * 0.36, y - high * 0.78, x, yOf(activeRow) + high * 0.54);
-        g.stroke();
-        // the forming V is drawn with a wool-soft double strand
-        const settle = 0.62 + 0.38 * Math.min(1, progress * 1.8);
-        g.globalAlpha = 0.68 + 0.32 * Math.min(1, progress * 2);
-        g.lineWidth = Math.max(1.3, cell * 0.11);
-        g.beginPath();
-        g.moveTo(x - cell * 0.22, yOf(activeRow) + high * 0.34);
-        g.quadraticCurveTo(x - cell * 0.19, yOf(activeRow) + high * 0.34 + high * 0.3 * settle, x, yOf(activeRow) + high * 0.79);
-        g.quadraticCurveTo(x + cell * 0.19, yOf(activeRow) + high * 0.34 + high * 0.3 * settle, x + cell * 0.22, yOf(activeRow) + high * 0.34);
-        g.stroke();
-        const tick = performance.now() / 230;
-        for (let f = 0; f < 4; f++) {
-          const drift = (tick + f * 0.73) % 1;
-          const fx = x + Math.sin(tick * 2 + f * 4) * cell * (0.23 + f * 0.06);
-          const fy = yOf(activeRow) + high * (0.45 - drift * 0.52);
-          g.globalAlpha = (1 - drift) * 0.66;
-          g.fillStyle = f % 2 ? mix(stitchColor, '#FFFFFF', 0.45) : stitchColor;
-          g.beginPath(); g.ellipse(fx, fy, Math.max(0.8, cell * 0.035), Math.max(1, high * 0.075), f * 0.7, 0, 7); g.fill();
+        g.globalCompositeOperation = 'destination-out';
+        g.globalAlpha = Math.min(1, Math.min(cursor, cols - cursor) / (cols * 0.08));
+        for (const [from, to] of [[0, left], [W, right]]) {
+          const edge = g.createLinearGradient(from, 0, to, 0);
+          edge.addColorStop(0, '#000'); edge.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = edge;
+          g.fillRect(Math.min(from, to), up - thick * 2, Math.abs(to - from), high + thick * 4);
         }
         g.restore();
       }
@@ -339,7 +345,7 @@
       g.textBaseline = 'middle';
       for (let r = 0; r < ROWS; r++) if ((r + 1) % 5 === 0 || r === 0) {
         const at = yOf(r) + high / 2;
-        if (Math.abs(at - y) > high * 1.3) g.fillText(r + 1, left + cols * cell + 9, at);
+        if (Math.abs(at - low) > high * 1.3 && (!busy || Math.abs(at - up) > high * 1.3)) g.fillText(r + 1, left + cols * cell + 9, at);
       }
     }
 
@@ -350,28 +356,24 @@
       next.textContent = goal < ROWS ? t('nextRow', goal + 1) : t('again');
       undo.disabled = !goal;
     }
-    function go(to, pace = 520) {
+    /** Knits (or takes back) up to row [to] in [ms]: gently off, steady over the rows, gently to rest. */
+    function go(to, ms) {
       goal = Math.max(0, Math.min(ROWS, to));
-      tell();
       cancelAnimationFrame(frame);
-      if (reduce) { done = goal; cursor = 0; draw(); tell(); return; }
-      rowMs = pace;
-      lastFrame = 0;
+      const from = done + cursor / cols, way = goal - from;
+      const place = (p) => { done = Math.min(ROWS, Math.floor(p + 1e-6)); cursor = Math.max(0, (p - done) * cols); if (cursor < 1e-3) cursor = 0; draw(); tell(); };
+      if (reduce || !way) { place(goal); return; }
+      const time = ms || (Math.abs(way) <= 1.01 ? 1050 : Math.min(2600, 480 * Math.abs(way)));
+      let first = 0;
       const step = (now) => {
-        if (!lastFrame) lastFrame = now;
-        const dt = Math.min(48, now - lastFrame); lastFrame = now;
-        const direction = Math.sign(goal - done);
-        if (!direction) { cursor = 0; draw(); tell(); return; }
-        cursor += direction * (dt / rowMs) * cols;
-        if (cursor >= cols) { done++; cursor = Math.max(0, cursor - cols); }
-        if (cursor < 0) { done--; cursor = cols + cursor; }
-        cursor = Math.max(0, Math.min(cols, cursor));
-        draw(); tell();
-        frame = requestAnimationFrame(step);
+        first ||= now;
+        const x = Math.min(1, (now - first) / time), e = 0.5 - Math.cos(Math.PI * x) / 2;
+        place(x < 1 ? from + way * (0.35 * x + 0.65 * e) : goal);
+        if (x < 1) frame = requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
     }
-    next.addEventListener('click', () => { touched = true; go(goal < ROWS ? goal + 1 : 0, goal < ROWS ? 520 : 210); });
+    next.addEventListener('click', () => { touched = true; go(goal < ROWS ? goal + 1 : 0, goal < ROWS ? 0 : 1100); });
     undo.addEventListener('click', () => { touched = true; go(goal - 1); });
     const rowAt = (e) => Math.floor((canvas.getBoundingClientRect().top + top + ROWS * high - e.clientY) / high);
     canvas.addEventListener('click', (e) => { // a tap on the last row takes it back
@@ -389,7 +391,7 @@
       const to = Math.max(0, Math.min(ROWS, rowAt(e) + 1));
       if (!moved && Math.abs(to - goal) < 1) return;
       moved = touched = true;
-      go(to, 14);
+      go(to, 130);
     });
     canvas.addEventListener('lostpointercapture', () => { held = false; });
     $$('[data-yarn]').forEach((b) => b.addEventListener('click', () => {
@@ -405,7 +407,7 @@
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      if (!touched) go(7, 360);
+      if (!touched) go(7, 3600);
     }, { threshold: 0.45 });
     io.observe(canvas);
   })();

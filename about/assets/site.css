@@ -91,19 +91,14 @@ p { text-wrap: pretty; }
 }
 .phone img { position: absolute; inset: 1.25% 2.6%; width: 94.8%; height: 97.5%; max-width: none; object-fit: cover; object-position: top; border-radius: 13.6cqi; background: #fff; }
 .phone::after { content: ""; position: absolute; left: 35.5%; top: 3.15%; width: 29%; height: 3.9%; border-radius: 99px; background: #121212; }
+/* the part of the screen that moves, drawn over the picture at the same place (demo.js) */
+.demo { position: absolute; inset: 1.25% 2.6%; width: 94.8%; height: 97.5%; border-radius: 13.6cqi; overflow: hidden; pointer-events: none; font-family: inherit; letter-spacing: 0; font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+.demo.over { z-index: 3; overflow: visible; border-radius: 0; }
 
 /* ---------- opening ---------- */
 .hero { position: relative; overflow: hidden; height: clamp(600px, min(56.25vw, 100svh - 64px), 920px); background: #FBFAF8; }
 .stage { position: absolute; inset: 0 0 0 auto; height: 100%; aspect-ratio: 16 / 9; }
 .stage-photo { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(to right, transparent, #000 9%); mask-image: linear-gradient(to right, transparent, #000 9%); }
-.thread-stage { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.thread-shadow, .thread-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.thread-shadow { stroke: rgba(53, 40, 32, .16); stroke-width: 13; stroke-dasharray: 1; stroke-dashoffset: 1; filter: blur(5px); transform: translateY(5px); animation: yarnDraw 2.3s .98s cubic-bezier(.45,0,.2,1) forwards; }
-.thread-line { stroke: #B87858; stroke-width: 7; stroke-dasharray: 1; stroke-dashoffset: 1; animation: yarnDraw 2.3s 1.05s cubic-bezier(.45,0,.2,1) forwards; }
-.thread-knot { fill: none; stroke: #E8C6AE; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform-box: fill-box; transform-origin: center; animation: stitchPop .56s 2.65s cubic-bezier(.16,1.25,.35,1) forwards; }
-.thread-knot.second { stroke: #A8694D; stroke-width: 6; animation-delay: 2.92s; }
-.fiber-dot { fill: #D09270; opacity: 0; animation: fiberLift 1.25s 2.35s ease-out forwards; }
-.dot-b { animation-delay: 2.52s; }.dot-c { animation-delay: 2.7s; }
 .lying { position: absolute; left: 60.2%; top: 16.5%; width: 17.4%; transform: rotate(-5deg); }
 .hero-text { position: absolute; z-index: 1; left: var(--side); bottom: clamp(36px, 7.5%, 76px); }
 .hero-text > * { animation: heroTextIn .72s cubic-bezier(.2,.72,.2,1) both; }
@@ -182,44 +177,15 @@ section { margin-bottom: clamp(96px, 12vw, 184px); }
 .granny { left: -1%; top: 31%; width: 58%; }
 .tile.to-right .phone { left: auto; right: 7%; translate: none; }
 .tile.to-left .phone { left: 7%; translate: none; }
-.tile.count-tile { height: clamp(720px, 62vw, 900px); }
-.tile.to-right .count-phone { width: clamp(280px, 22vw, 360px); right: 5%; top: 18%; }
-.phone-motion { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.count-trail { fill: none; stroke: #2568A9; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .9; }
-.count-ring { fill: none; stroke: #2568A9; stroke-width: 7; stroke-dasharray: 276; stroke-dashoffset: 276; transform-box: fill-box; transform-origin: center; }
-.count-spark { fill: #E7AD54; opacity: 0; transform-box: fill-box; transform-origin: center; }
-.tile.come .count-trail { animation: countSwipe 1.05s .45s cubic-bezier(.55,.08,.2,1) forwards; }
-.tile.come .count-ring { animation: drawCircle .88s 1.25s cubic-bezier(.2,.7,.2,1) forwards, ringBreathe 2.6s 2.2s ease-in-out infinite; }
-.tile.come .count-spark { animation: sparkPop .45s 2.02s cubic-bezier(.16,1.3,.3,1) forwards; }
-.ink-highlight, .ink-circle, .ink-glint { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.ink-highlight { stroke: #E8C76D; stroke-width: 18; opacity: .54; }
-.ink-circle { stroke: #D96545; stroke-width: 7; }
-.ink-glint { stroke: #D96545; stroke-width: 5; }
-.tile.come .ink-highlight { animation: inkDraw .5s .35s ease-out forwards; }
-.tile.come .ink-circle { animation: inkDraw 1.05s .85s cubic-bezier(.4,0,.2,1) forwards; }
-.tile.come .ink-glint { animation: inkDraw .42s 1.75s ease-out forwards; }
-.note-float { position: absolute; z-index: 3; left: 52%; top: 54%; display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 24%; min-height: 10%; padding: 4% 3%; overflow: hidden; color: #312B21; background: #F6DD86; box-shadow: 1cqi 1.2cqi 3.2cqi rgba(31,26,18,.2); rotate: 3deg; opacity: 0; font-size: 5.2cqi; line-height: 1.25; }
-.note-float::after { content: ""; position: absolute; right: 0; bottom: 0; border-style: solid; border-width: 0 0 4cqi 4cqi; border-color: transparent transparent rgba(162,125,51,.25) transparent; }
-.note-float span, .note-float i { display: block; width: 0; overflow: hidden; white-space: nowrap; font-style: normal; }
-.note-float i { font-size: .82em; color: #625A49; }
-.tile.come .note-float { animation: noteStick .82s .35s cubic-bezier(.16,1.28,.32,1) forwards; }
-.tile.come .note-float span { animation: noteType .48s steps(4,end) 1.12s forwards; }
-.tile.come .note-float i { animation: noteType .62s steps(5,end) 1.62s forwards; }
+.tile:not(.wide) .phone { width: clamp(250px, 24.5vw, 380px); }
+@media (min-width: 1081px) { .tile:not(.wide) .phone { top: 28%; } }
+.note-card { position: absolute; z-index: 3; right: 5%; bottom: 5.5%; width: min(54%, 340px); overflow: visible; border-radius: 4.6% / 11.5%; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 18px 44px -10px rgba(0, 0, 0, .3); pointer-events: none; opacity: 0; }
 
 /* ---------- statistics ---------- */
 .stats { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center; gap: clamp(36px, 6.5vw, 104px); padding-right: var(--side); }
 .stats-photo { position: relative; background: var(--tile); height: clamp(540px, 54vw, 820px); overflow: hidden; border-radius: 12px; }
 .stats-photo > img { position: absolute; left: -7%; top: -2%; width: 76%; max-width: none; mix-blend-mode: multiply; }
 .stats-photo .phone { position: absolute; width: clamp(220px, 21vw, 326px); right: 8%; bottom: -7%; }
-.stats-motion circle { fill: #F8F4EC; stroke: #B9573E; stroke-width: 5; transform-box: fill-box; transform-origin: center; opacity: 0; scale: .15; }
-.stats-photo.come .stats-motion circle { animation: statPop .54s cubic-bezier(.16,1.25,.35,1) forwards; }
-.stats-photo.come .stats-motion circle:nth-child(1) { animation-delay: .18s; }
-.stats-photo.come .stats-motion circle:nth-child(2) { animation-delay: .32s; }
-.stats-photo.come .stats-motion circle:nth-child(3) { animation-delay: .46s; }
-.stats-photo.come .stats-motion circle:nth-child(4) { animation-delay: .6s; }
-.stats-photo.come .stats-motion circle:nth-child(5) { animation-delay: .74s; }
-.stats-photo.come .stats-motion circle:nth-child(6) { animation-delay: .88s; }
-.stats-photo.come .stats-motion circle:nth-child(7) { animation-delay: 1.02s; }
 .stats-text p { margin-top: 18px; color: var(--body); font-size: clamp(16px, 1.35vw, 19px); }
 .stats ul { list-style: none; margin: 34px 0 0; padding: 0; border-top: 1px solid var(--ink); }
 .stats li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
@@ -269,20 +235,8 @@ details[open] p { animation: answerIn .28s ease both; }
 .shelf figure.come img { transform: scale(1); }
 @keyframes heroTextIn { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 @keyframes heroPhoneIn { from { opacity: 0; transform: translate3d(0, -24px, 0) rotate(-1deg) scale(1.04); } to { opacity: 1; transform: translate3d(0, 0, 0) rotate(-5deg) scale(1); } }
-@keyframes heroFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
-@keyframes yarnDraw { to { stroke-dashoffset: 0; } }
-@keyframes stitchPop { 0% { opacity: 0; scale: .25; } 68% { opacity: 1; scale: 1.13; } 100% { opacity: 1; scale: 1; } }
-@keyframes fiberLift { 0% { opacity: 0; translate: 0 8px; scale: .25; } 30% { opacity: .85; } 100% { opacity: 0; translate: 0 -18px; scale: 1; } }
-@keyframes countSwipe { 0% { stroke-dashoffset: 1; opacity: 0; } 12% { opacity: .9; } 100% { stroke-dashoffset: 0; opacity: .58; } }
-@keyframes drawCircle { to { stroke-dashoffset: 0; } }
-@keyframes ringBreathe { 0%,100% { scale: 1; } 50% { scale: 1.055; } }
-@keyframes sparkPop { 0% { opacity: 0; scale: .1; } 70% { opacity: 1; scale: 1.25; } 100% { opacity: .92; scale: 1; } }
-@keyframes inkDraw { to { stroke-dashoffset: 0; } }
-@keyframes noteStick { 0% { opacity: 0; translate: -42px -54px; rotate: -13deg; scale: .58; } 72% { opacity: 1; translate: 4px 3px; rotate: 5deg; scale: 1.04; } 100% { opacity: 1; translate: 0 0; rotate: 3deg; scale: 1; } }
-@keyframes noteType { to { width: 7em; } }
-@keyframes statPop { 0% { opacity: 0; scale: .15; } 68% { opacity: 1; scale: 1.3; } 100% { opacity: 1; scale: 1; } }
 @keyframes answerIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: no-preference) { .lying { animation: heroPhoneIn .9s .32s cubic-bezier(.2,.75,.25,1) both, heroFloat 7s 1.35s ease-in-out infinite; } }
+@media (prefers-reduced-motion: no-preference) { .lying { animation: heroPhoneIn .9s .32s cubic-bezier(.2,.75,.25,1) both; } }
 
 @media (max-width: 1080px) {
   .nav-links { display: none; }
@@ -326,10 +280,8 @@ details[open] p { animation: answerIn .28s ease both; }
   .shelf figcaption { font-size: 14px; flex-direction: column; gap: 0; padding-bottom: 24px; }
   .tiles { grid-template-columns: 1fr; gap: 10px; }
   .tile, .tile.wide { grid-column: auto; height: min(148vw, 620px); }
-  .tile.count-tile { height: clamp(760px, 120vw, 920px); }
   .tile.wide .tile-text, .tile-text { max-width: none; padding: 26px 24px; }
   .tile .phone, .tile.wide .phone { width: min(58vw, 250px); left: 50%; right: auto; top: 33%; translate: -50% 0; }
-  .tile.to-right .count-phone { width: min(70vw, 300px); left: auto; right: 5%; top: 22%; translate: none; }
   .tile.wide .phone { left: auto; right: 6%; translate: none; }
   .cable { left: -24%; top: 31%; width: 92%; }
   .granny { left: -30%; top: 38%; width: 92%; }
