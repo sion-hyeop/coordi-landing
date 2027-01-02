@@ -35,7 +35,7 @@
       toolsTitle: 'Easier than paper', isNew: 'New',
       recTitle: 'It finds the charts', recBody: 'Coordi reads the grid on every page and lists row numbers and stitch counts, even when the width changes as you shape a sleeve.',
       cntTitle: 'Count with a fingertip', cntBody: 'Hold a square and slide across to count stitches, or up and down to count rows.', altCount: 'Twelve stitches counted by sliding a finger',
-      noteTitle: 'Stick a note on it', noteBody: 'Drag it anywhere and pick its colour and text size.', altNotes: 'A yellow and a blue sticky note on a chart',
+      noteTitle: 'Stick a note on it', noteBody: 'Drag it anywhere and pick its colour and text size.', noteLabel: 'Next row', noteRows: 'From row 28', altNotes: 'A yellow and a blue sticky note on a chart',
       inkTitle: 'Draw on the pattern', inkBody: 'Write with a finger or Apple Pencil. Hold at the end of a stroke to straighten it.', altInk: 'A circle and an arrow drawn in red on a photo of a bag',
       statTitle: 'See it add up', statBody: 'Just check your rows. The Stats tab does the rest.', altStats: 'The Stats tab with this week’s knitting time as bars',
       stat1: 'Knitting time', stat1s: 'by week and by pattern', stat2: 'Knitting calendar', stat2s: 'every day you knitted',
