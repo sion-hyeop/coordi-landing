@@ -96,6 +96,14 @@ p { text-wrap: pretty; }
 .hero { position: relative; overflow: hidden; height: clamp(600px, min(56.25vw, 100svh - 64px), 920px); background: #FBFAF8; }
 .stage { position: absolute; inset: 0 0 0 auto; height: 100%; aspect-ratio: 16 / 9; }
 .stage-photo { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(to right, transparent, #000 9%); mask-image: linear-gradient(to right, transparent, #000 9%); }
+.thread-stage { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.thread-shadow, .thread-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.thread-shadow { stroke: rgba(53, 40, 32, .16); stroke-width: 13; stroke-dasharray: 1; stroke-dashoffset: 1; filter: blur(5px); transform: translateY(5px); animation: yarnDraw 2.3s .98s cubic-bezier(.45,0,.2,1) forwards; }
+.thread-line { stroke: #B87858; stroke-width: 7; stroke-dasharray: 1; stroke-dashoffset: 1; animation: yarnDraw 2.3s 1.05s cubic-bezier(.45,0,.2,1) forwards; }
+.thread-knot { fill: none; stroke: #E8C6AE; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform-box: fill-box; transform-origin: center; animation: stitchPop .56s 2.65s cubic-bezier(.16,1.25,.35,1) forwards; }
+.thread-knot.second { stroke: #A8694D; stroke-width: 6; animation-delay: 2.92s; }
+.fiber-dot { fill: #D09270; opacity: 0; animation: fiberLift 1.25s 2.35s ease-out forwards; }
+.dot-b { animation-delay: 2.52s; }.dot-c { animation-delay: 2.7s; }
 .lying { position: absolute; left: 60.2%; top: 16.5%; width: 17.4%; transform: rotate(-5deg); }
 .hero-text { position: absolute; z-index: 1; left: var(--side); bottom: clamp(36px, 7.5%, 76px); }
 .hero-text > * { animation: heroTextIn .72s cubic-bezier(.2,.72,.2,1) both; }
@@ -230,6 +238,9 @@ details[open] p { animation: answerIn .28s ease both; }
 @keyframes heroTextIn { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 @keyframes heroPhoneIn { from { opacity: 0; transform: translate3d(0, -24px, 0) rotate(-1deg) scale(1.04); } to { opacity: 1; transform: translate3d(0, 0, 0) rotate(-5deg) scale(1); } }
 @keyframes heroFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes yarnDraw { to { stroke-dashoffset: 0; } }
+@keyframes stitchPop { 0% { opacity: 0; scale: .25; } 68% { opacity: 1; scale: 1.13; } 100% { opacity: 1; scale: 1; } }
+@keyframes fiberLift { 0% { opacity: 0; translate: 0 8px; scale: .25; } 30% { opacity: .85; } 100% { opacity: 0; translate: 0 -18px; scale: 1; } }
 @keyframes answerIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: no-preference) { .lying { animation: heroPhoneIn .9s .32s cubic-bezier(.2,.75,.25,1) both, heroFloat 7s 1.35s ease-in-out infinite; } }
 

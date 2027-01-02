@@ -164,7 +164,7 @@
     const canvas = $('#knit'), g = canvas.getContext('2d'), next = $('#knitNext'), undo = $('#knitUndo');
     const ROWS = 31, FLAT = 0.86; // a stitch is wider than it is high
     const YARN = { red: '#D0141B', blue: '#143FC4', green: '#2C8A37', pink: '#EC6B9C', black: '#232325' }, WHITE = '#F4F1EA';
-    let yarn = 'red', cols = 0, cell = 0, high = 0, left = 0, top = 0, dpr = 1, done = 0, goal = 0, timer = 0, touched = false, sprites = {};
+    let yarn = 'red', cols = 0, cell = 0, high = 0, left = 0, top = 0, dpr = 1, done = 0, goal = 0, cursor = 0, frame = 0, touched = false, sprites = {}, lastFrame = 0, rowMs = 520;
 
     // White stitches of row r (0 is the lowest) in column c: a band of eight-pointed stars, 24 stitches apart.
     function white(c, r) {
@@ -259,6 +259,16 @@
           g.drawImage((white(c, r) ? b : a)[(c * 7 + r * 13) % 4], left + (c + 0.5) * cell - w / 2, yOf(r) + high / 2 - h / 2, w, h);
         }
       }
+      // the live row: each little loop settles into wool as the working yarn advances
+      const active = Math.min(cols, cursor), activeRow = done;
+      if (activeRow < ROWS && active > 0) {
+        const a = wool(color), b = wool(WHITE), sw = a[0].width / dpr, sh = a[0].height / dpr;
+        const reverse = activeRow % 2 === 1;
+        for (let i = 0; i < Math.floor(active); i++) {
+          const c = reverse ? cols - 1 - i : i;
+          g.drawImage((white(c, activeRow) ? b : a)[(c * 7 + activeRow * 13) % 4], left + (c + 0.5) * cell - sw / 2, yOf(activeRow) + high / 2 - sh / 2, sw, sh);
+        }
+      }
       // the needle that holds the last row
       const y = yOf(done) + high * (done ? 1.02 : 1), thick = Math.max(5, high * 0.56), end = left + cols * cell + 6;
       if (done < ROWS) {
@@ -288,6 +298,41 @@
         g.fillStyle = loop;
         g.beginPath(); g.ellipse(x, y, cell * 0.25, thick * 0.74, 0.16, 0, 7); g.fill();
       }
+      // a live yarn loop and a few soft fibres at the needle tip
+      if (activeRow < ROWS && active > 0 && active < cols + 0.01) {
+        const i = Math.min(cols - 1, Math.floor(active)), progress = active - Math.floor(active);
+        const c = activeRow % 2 ? cols - 1 - i : i;
+        const x = left + (c + (activeRow % 2 ? 1 - progress : progress)) * cell;
+        const stitchColor = white(c, activeRow) ? WHITE : color;
+        g.save();
+        g.lineCap = 'round';
+        g.strokeStyle = mix(stitchColor, '#FFFFFF', 0.2);
+        g.lineWidth = Math.max(1.4, cell * 0.13);
+        g.shadowColor = mix(stitchColor, '#000000', 0.18); g.shadowBlur = 4;
+        g.beginPath();
+        g.moveTo(x, y - thick * 0.8);
+        g.bezierCurveTo(x + cell * 0.34, y - high * 0.5, x - cell * 0.36, y - high * 0.78, x, yOf(activeRow) + high * 0.54);
+        g.stroke();
+        // the forming V is drawn with a wool-soft double strand
+        const settle = 0.62 + 0.38 * Math.min(1, progress * 1.8);
+        g.globalAlpha = 0.68 + 0.32 * Math.min(1, progress * 2);
+        g.lineWidth = Math.max(1.3, cell * 0.11);
+        g.beginPath();
+        g.moveTo(x - cell * 0.22, yOf(activeRow) + high * 0.34);
+        g.quadraticCurveTo(x - cell * 0.19, yOf(activeRow) + high * 0.34 + high * 0.3 * settle, x, yOf(activeRow) + high * 0.79);
+        g.quadraticCurveTo(x + cell * 0.19, yOf(activeRow) + high * 0.34 + high * 0.3 * settle, x + cell * 0.22, yOf(activeRow) + high * 0.34);
+        g.stroke();
+        const tick = performance.now() / 230;
+        for (let f = 0; f < 4; f++) {
+          const drift = (tick + f * 0.73) % 1;
+          const fx = x + Math.sin(tick * 2 + f * 4) * cell * (0.23 + f * 0.06);
+          const fy = yOf(activeRow) + high * (0.45 - drift * 0.52);
+          g.globalAlpha = (1 - drift) * 0.66;
+          g.fillStyle = f % 2 ? mix(stitchColor, '#FFFFFF', 0.45) : stitchColor;
+          g.beginPath(); g.ellipse(fx, fy, Math.max(0.8, cell * 0.035), Math.max(1, high * 0.075), f * 0.7, 0, 7); g.fill();
+        }
+        g.restore();
+      }
       // the numbers of the rows
       g.fillStyle = '#6B6B6B';
       g.font = `${cell > 12 ? 11 : 10}px "Pretendard Variable", sans-serif`;
@@ -299,26 +344,34 @@
     }
 
     function tell() {
-      const p = Math.round((goal / ROWS) * 1000) / 10;
+      const p = Math.round(((done + cursor / cols) / ROWS) * 1000) / 10;
       $('#knitPct').textContent = (Number.isInteger(p) ? p : p.toFixed(1)) + '%';
-      $('#knitNums').textContent = t('nums', goal, ROWS, goal * cols, ROWS * cols);
+      $('#knitNums').textContent = t('nums', Math.min(goal, done + Math.floor(cursor / cols)), ROWS, Math.min(goal, done + Math.floor(cursor / cols)) * cols, ROWS * cols);
       next.textContent = goal < ROWS ? t('nextRow', goal + 1) : t('again');
       undo.disabled = !goal;
     }
-    function go(to, pace = 42) {
+    function go(to, pace = 520) {
       goal = Math.max(0, Math.min(ROWS, to));
       tell();
-      clearInterval(timer);
-      if (reduce) { done = goal; draw(); return; }
-      const step = () => {
-        if (done === goal) { clearInterval(timer); return; }
-        done += Math.sign(goal - done);
-        draw();
+      cancelAnimationFrame(frame);
+      if (reduce) { done = goal; cursor = 0; draw(); tell(); return; }
+      rowMs = pace;
+      lastFrame = 0;
+      const step = (now) => {
+        if (!lastFrame) lastFrame = now;
+        const dt = Math.min(48, now - lastFrame); lastFrame = now;
+        const direction = Math.sign(goal - done);
+        if (!direction) { cursor = 0; draw(); tell(); return; }
+        cursor += direction * (dt / rowMs) * cols;
+        if (cursor >= cols) { done++; cursor = Math.max(0, cursor - cols); }
+        if (cursor < 0) { done--; cursor = cols + cursor; }
+        cursor = Math.max(0, Math.min(cols, cursor));
+        draw(); tell();
+        frame = requestAnimationFrame(step);
       };
-      timer = setInterval(step, pace);
-      step();
+      frame = requestAnimationFrame(step);
     }
-    next.addEventListener('click', () => { touched = true; go(goal < ROWS ? goal + 1 : 0, goal < ROWS ? 42 : 16); });
+    next.addEventListener('click', () => { touched = true; go(goal < ROWS ? goal + 1 : 0, goal < ROWS ? 520 : 210); });
     undo.addEventListener('click', () => { touched = true; go(goal - 1); });
     const rowAt = (e) => Math.floor((canvas.getBoundingClientRect().top + top + ROWS * high - e.clientY) / high);
     canvas.addEventListener('click', (e) => { // a tap on the last row takes it back
@@ -352,7 +405,7 @@
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      if (!touched) go(15, 90);
+      if (!touched) go(7, 360);
     }, { threshold: 0.45 });
     io.observe(canvas);
   })();
